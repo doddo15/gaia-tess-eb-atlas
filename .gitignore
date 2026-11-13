@@ -1,0 +1,27 @@
+# --- Python / tooling ---
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# --- Downloads and caches (all re-creatable) ---
+cache/
+*.fits
+data/datalink_samples/
+
+# --- Catalogs and derived data products (large, or not ours to redistribute) ---
+data/*.csv
+data/*.ecsv
+data/*.npz
+
+# --- Run outputs (pages, CSVs, figures from scripts) ---
+# Convention: point --out / --oc-dir at runs/<name>/ and nothing below needs updating.
+runs/
+atlas*/
+verify_dr3*/
+refit_oc/
+*_oc/
+
+# --- Pre-release Gaia data: never commit ---
+tests/private/
+private_figures/
