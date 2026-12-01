@@ -117,3 +117,15 @@ def test_failed_downloads_are_not_cached_as_no_data(tmp_path, monkeypatch):
         tess.fetch_tess_lc(99, cache_dir=tmp_path)
     assert not (tmp_path / "TIC99.none").exists() and not (tmp_path / "TIC99.npz").exists()
     assert not any(p.name.startswith("dl_") for p in tmp_path.iterdir())    # temp download dir cleaned up
+
+
+def test_concurrent_saves_of_same_tic(tmp_path):
+    """Two workers saving the same TIC at once (TEBC lists some TICs twice) must not collide."""
+    from concurrent.futures import ThreadPoolExecutor
+    n = 20000
+    lc = TessLC(np.linspace(1500, 1527, n), np.ones(n), np.full(n, 1e-3), np.full(n, 14),
+                np.full(n, 120.0), np.array(["SPOC"] * n, dtype=object))
+    with ThreadPoolExecutor(8) as ex:
+        list(ex.map(lambda _: save_compact(lc, tmp_path / "TIC7.npz"), range(16)))
+    assert load_compact(tmp_path / "TIC7.npz").t.size == n
+    assert not list(tmp_path.glob("*.tmp.npz"))

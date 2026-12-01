@@ -60,7 +60,10 @@ def save_compact(lc, path):
     path = Path(path); path.parent.mkdir(parents=True, exist_ok=True)
     authors = np.asarray(lc.author).astype(str)
     names, codes = np.unique(authors, return_inverse=True)
-    tmp = path.with_suffix(".tmp.npz")
+    # unique temporary name per writer: two processes saving the same TIC (TEBC lists some
+    # TICs twice) must not share a temp file, or one rename fails
+    import uuid
+    tmp = path.with_name(f"{path.stem}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp.npz")
     np.savez_compressed(tmp, t=np.asarray(lc.t, float), flux=np.asarray(lc.flux, np.float32),
                         err=np.asarray(lc.err, np.float32), sector=np.asarray(lc.sector, np.int16),
                         exptime=np.asarray(lc.exptime, np.float32), author_code=codes.astype(np.uint8),

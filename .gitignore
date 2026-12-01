@@ -25,3 +25,6 @@ refit_oc/
 # --- Pre-release Gaia data: never commit ---
 tests/private/
 private_figures/
+# figures written next to data products
+data/*.png
+slurm_logs/
