@@ -57,3 +57,63 @@ def test_compact_cache_roundtrip(tmp_path):
     save_compact(lc, tmp_path / "TIC1.npz")
     back = load_compact(tmp_path / "TIC1.npz")
     assert np.allclose(back.t, lc.t, rtol=0, atol=1e-9) and list(back.author[[0, -1]]) == ["SPOC", "QLP"]
+
+
+def test_shards_offline_retry_and_merge(tmp_path):
+    import pytest
+    from ebatlas.refit_catalog import shard, part_path, merge_parts
+    from ebatlas.tess import fetch_tess_lc, NotDownloaded
+    th = _lc_factory()
+    cat = _cat(th)
+    shards = [shard(cat, i, 2) for i in range(2)]
+    assert sorted(sum([list(p["eb_id"]) for p in shards], [])) == sorted(cat["eb_id"])   # disjoint, complete
+    assert part_path(tmp_path / "r.csv", 3, 50).name == "r_part003of050.csv"
+
+    cache = tmp_path / "tess"; cache.mkdir()
+    save_compact(th._lc([th._sector(s) for s in (1, 27, 54, 80)]), cache / "TIC1.npz")
+    (cache / "TIC2.none").touch()                                   # searched: no TESS data
+    assert fetch_tess_lc(1, cache_dir=cache, offline=True) is not None
+    assert fetch_tess_lc(2, cache_dir=cache, offline=True) is None
+    with pytest.raises(NotDownloaded):
+        fetch_tess_lc(3, cache_dir=cache, offline=True)             # never downloaded: no network call
+
+    out = tmp_path / "refit.csv"
+    for i in range(2):
+        refit_catalog(shard(cat, i, 2), part_path(out, i, 2), tess_cache=cache, offline=True, workers=1)
+    t0 = Table.read(part_path(out, 0, 2), format="ascii.csv")
+    assert dict(zip(t0["eb_id"], t0["status"]))["TIC3.01"] == "not_downloaded"
+    save_compact(th._lc([th._sector(s) for s in (1, 40, 80)]), cache / "TIC3.npz")   # "download" it later
+    refit_catalog(shard(cat, 0, 2), part_path(out, 0, 2), tess_cache=cache, offline=True, workers=1)
+    merge_parts(out)
+    m = Table.read(out, format="ascii.csv")
+    assert dict(zip(m["eb_id"], m["status"])) == {"TIC1.01": "ok", "TIC2.01": "no_tess", "TIC3.01": "ok"}
+    tim = Table.read(tmp_path / "refit_timings.csv", format="ascii.csv")
+    assert set(tim["eb_id"]) == {"TIC1.01", "TIC3.01"} and len(tim) == 7
+    t = summarize_refit(part_path(out, 0, 2), figure=False)           # duplicates (retry) collapse to one row
+    assert len(t) == len(set(t["eb_id"]))
+
+
+def test_failed_downloads_are_not_cached_as_no_data(tmp_path, monkeypatch):
+    """A network outage must not leave a permanent 'no TESS data' marker."""
+    import sys, types, time
+    import pytest
+    from ebatlas import tess
+
+    class Product:
+        def download(self, **kw):
+            raise ConnectionError("MAST unreachable")
+
+    class Search:
+        mission = ["TESS Sector 14", "TESS Sector 40"]
+        author = ["SPOC", "QLP"]
+        exptime = np.array([120.0, 600.0])
+        def __len__(self): return 2
+        def __getitem__(self, i): return Product()
+
+    fake_lk = types.SimpleNamespace(search_lightcurve=lambda *a, **k: Search())
+    monkeypatch.setitem(sys.modules, "lightkurve", fake_lk)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    with pytest.raises(RuntimeError, match="will retry"):
+        tess.fetch_tess_lc(99, cache_dir=tmp_path)
+    assert not (tmp_path / "TIC99.none").exists() and not (tmp_path / "TIC99.npz").exists()
+    assert not any(p.name.startswith("dl_") for p in tmp_path.iterdir())    # temp download dir cleaned up

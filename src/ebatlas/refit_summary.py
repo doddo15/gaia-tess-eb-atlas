@@ -13,6 +13,10 @@ def _b(col):
 
 def summarize_refit(path, figure=True):
     t = Table.read(path, format="ascii.csv")
+    # retried targets (not_downloaded / error, then ok) appear more than once: keep the last row
+    ids = np.asarray(t["eb_id"]).astype(str)
+    last = {k: i for i, k in enumerate(ids)}
+    t = t[sorted(last.values())]
     n = len(t)
     st = {str(k): int(v) for k, v in zip(*np.unique(np.asarray(t["status"]).astype(str), return_counts=True))}
     print(f"\n{n} EBs: {st}")

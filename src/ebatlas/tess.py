@@ -75,18 +75,21 @@ def load_compact(path):
                   d["exptime"].astype(float), names[d["author_code"]].astype(object))
 
 
+class NotDownloaded(Exception):
+    """Offline mode: the target is not in the cache (neither data nor a no-data marker)."""
+
+
 def fetch_tess_lc(tic_id, authors=AUTHOR_PRIORITY, quality_bitmask="default", sigma_upper=5.0,
-                  sectors=None, cache_dir=None, keep_raw=False):
+                  sectors=None, cache_dir=None, keep_raw=False, offline=False):
     """All sectors of TESS photometry for one TIC, one product per sector, or None.
 
     `sectors` optionally restricts to a list of sector numbers. With `cache_dir`, the
     result is stored as <cache_dir>/TIC<id>.npz and reused (a TIC<id>.none marker
     records targets with no data). Unless `keep_raw`, the FITS files are downloaded to a
     temporary folder inside cache_dir and deleted afterwards, instead of accumulating in
-    lightkurve's own cache.
+    lightkurve's own cache. With `offline`, only the cache is read (for compute nodes
+    without internet): a target that was never downloaded raises NotDownloaded.
     """
-    import lightkurve as lk
-
     cache = Path(cache_dir) if cache_dir else None
     if cache is not None and sectors is None:
         npz, none = cache / f"TIC{int(tic_id)}.npz", cache / f"TIC{int(tic_id)}.none"
@@ -94,6 +97,12 @@ def fetch_tess_lc(tic_id, authors=AUTHOR_PRIORITY, quality_bitmask="default", si
             return load_compact(npz)
         if none.exists():
             return None
+        if offline:
+            raise NotDownloaded(f"TIC {int(tic_id)} not in {cache}")
+    elif offline:
+        raise NotDownloaded("offline mode needs cache_dir and no sector selection")
+    import lightkurve as lk
+    if cache is not None and sectors is None:
         cache.mkdir(parents=True, exist_ok=True)
         lc = _fetch(lk, tic_id, authors, quality_bitmask, sigma_upper, sectors, cache, keep_raw)
         if lc is None:
@@ -125,15 +134,24 @@ def _fetch_into(lk, tic_id, authors, quality_bitmask, sigma_upper, sectors, down
     if not chosen:
         return None
 
-    parts = []
+    parts, failed = [], []
     for r in chosen:
-        try:
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore")
-                kw = {"download_dir": download_dir} if download_dir else {}
-                lc = sr[r["index"]].download(quality_bitmask=quality_bitmask, **kw)
-        except Exception as exc:                      # one bad file should not lose the target
-            warnings.warn(f"TIC {tic_id} sector {r['sector']} ({r['author']}): download failed ({exc})")
+        lc, last_exc = None, None
+        for attempt in range(3):                      # transient MAST/network errors: retry with backoff
+            try:
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    kw = {"download_dir": download_dir} if download_dir else {}
+                    lc = sr[r["index"]].download(quality_bitmask=quality_bitmask, **kw)
+                last_exc = None
+                break
+            except Exception as exc:
+                last_exc = exc
+                import time
+                time.sleep(5 * (attempt + 1))
+        if last_exc is not None:                      # one bad file should not lose the target
+            warnings.warn(f"TIC {tic_id} sector {r['sector']} ({r['author']}): download failed ({last_exc})")
+            failed.append(int(r["sector"]))
             continue
         if lc is None:
             continue
@@ -148,10 +166,16 @@ def _fetch_into(lk, tic_id, authors, quality_bitmask, sigma_upper, sectors, down
                       np.asarray(lc.flux_err.value, float), np.full(n, r["sector"]),
                       np.full(n, r["exptime"]), np.full(n, r["author"], dtype=object)))
     if not parts:
+        if failed:                                    # products exist but none could be fetched: not "no data"
+            raise RuntimeError(f"TIC {tic_id}: all {len(failed)} sector downloads failed (will retry next run)")
         return None
     cat = [np.concatenate([p[k] for p in parts]) for k in range(6)]
     o = np.argsort(cat[0])
-    return TessLC(*[c[o] for c in cat])
+    out = TessLC(*[c[o] for c in cat])
+    if failed:
+        warnings.warn(f"TIC {tic_id}: cached without sectors {failed} (downloads failed); "
+                      f"delete its .npz to retry them")
+    return out
 
 
 def as_tesslc(lc):

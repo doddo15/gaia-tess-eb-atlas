@@ -42,10 +42,10 @@ def _f(x):
         return float("nan")
 
 
-def refit_one(row, tess_cache="cache/tess", keep_raw=False, lc_getter=None, oc_dir=None):
+def refit_one(row, tess_cache="cache/tess", keep_raw=False, lc_getter=None, oc_dir=None, offline=False):
     """Refit one catalog row (a dict). Returns (summary, timing_rows, sector_rows); never raises."""
     from .ephemeris_fit import refit_ephemeris, oc_figure
-    from .tess import fetch_tess_lc
+    from .tess import fetch_tess_lc, NotDownloaded
 
     t_start = time.time()
     s = {k: "" for k in SUMMARY_FIELDS}
@@ -54,7 +54,12 @@ def refit_one(row, tess_cache="cache/tess", keep_raw=False, lc_getter=None, oc_d
     try:
         cat = Ephemeris(_f(row["period"]), _f(row["t0_btjd"]), np.nan_to_num(_f(row["period_err"])),
                         np.nan_to_num(_f(row["t0_err"])))
-        lc = (lc_getter or (lambda tic: fetch_tess_lc(tic, cache_dir=tess_cache, keep_raw=keep_raw)))(int(row["tic_id"]))
+        getter = lc_getter or (lambda tic: fetch_tess_lc(tic, cache_dir=tess_cache, keep_raw=keep_raw, offline=offline))
+        try:
+            lc = getter(int(row["tic_id"]))
+        except NotDownloaded:
+            s.update(status="not_downloaded", elapsed_s=time.time() - t_start)
+            return s, [], []
         if lc is None:
             s.update(status="no_tess", elapsed_s=time.time() - t_start)
             return s, [], []
@@ -111,22 +116,78 @@ class _Appender:
         self.fh.close()
 
 
-def done_ids(path):
+def done_ids(path, skip_status=()):
+    """eb_ids already in `path`, except rows whose status is in skip_status (those get retried)."""
     p = Path(path)
     if not p.exists():
         return set()
     with open(p, newline="") as fh:
-        return {r["eb_id"] for r in csv.DictReader(fh)}
+        return {r["eb_id"] for r in csv.DictReader(fh) if r.get("status") not in skip_status}
+
+
+def shard(cat, index, n):
+    """Rows of `cat` for shard `index` of `n`, interleaved: the catalog is sorted by period,
+    so contiguous blocks would give some array tasks all the slow long-period systems."""
+    if n <= 1:
+        return cat
+    if not 0 <= index < n:
+        raise ValueError(f"shard index {index} not in 0..{n - 1}")
+    return cat[np.arange(len(cat)) % n == index]
+
+
+def part_path(out, index, n):
+    """Per-shard output file, <stem>_part007of050.csv (no two array tasks share a file)."""
+    out = Path(out)
+    return out if n <= 1 else out.with_name(f"{out.stem}_part{index:03d}of{n:03d}{out.suffix}")
+
+
+def download_catalog(cat, tess_cache="cache/tess", workers=2, keep_raw=False, progress_every=25):
+    """Only fill the TESS cache (needs internet). Resumable: cached targets are skipped.
+
+    Returns [(tic, error message)] for failures; rerunning retries exactly those.
+    Keep `workers` small (2-4): MAST is a shared service.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+    from .tess import fetch_tess_lc
+
+    cache = Path(tess_cache)
+    tics = sorted({int(t) for t in cat["tic_id"]})
+    todo = [t for t in tics if not (cache / f"TIC{t}.npz").exists() and not (cache / f"TIC{t}.none").exists()]
+    print(f"{len(tics) - len(todo)} TICs already cached, {len(todo)} to download into {cache}", flush=True)
+    t0, failed = time.time(), []
+
+    def one(t):
+        try:
+            fetch_tess_lc(t, cache_dir=tess_cache, keep_raw=keep_raw)
+            return t, None
+        except Exception as exc:
+            return t, f"{type(exc).__name__}: {exc}"
+
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:      # I/O bound: threads are enough
+        for i, (t, err) in enumerate(ex.map(one, todo), 1):
+            if err:
+                failed.append((t, err))
+            if i % progress_every == 0:
+                _progress(i, len(todo), t0)
+    if failed:
+        print(f"{len(failed)} downloads failed; rerun the same command to retry them. "
+              f"First: TIC {failed[0][0]}: {failed[0][1][:150]}")
+    return failed
 
 
 def refit_catalog(cat, out, workers=4, tess_cache="cache/tess", keep_raw=False, lc_getter=None,
-                  oc_dir=None, progress_every=25):
-    """Refit every row of a unified catalog (rows with has_ephemeris only). Resumes from `out`."""
+                  oc_dir=None, progress_every=25, offline=False):
+    """Refit every row of a unified catalog (rows with has_ephemeris only). Resumes from `out`.
+
+    `offline`: read the TESS cache only (compute nodes without internet). Targets missing
+    from the cache get status 'not_downloaded'; those, and 'error' rows, are retried on the
+    next run instead of counting as done.
+    """
     out = Path(out)
     stem = out.with_suffix("")
     todo_rows = [{k: r[k] for k in cat.colnames} for r in cat
                  if ("has_ephemeris" not in cat.colnames or r["has_ephemeris"])]
-    done = done_ids(out)
+    done = done_ids(out, skip_status=("not_downloaded", "error"))
     todo_rows = [r for r in todo_rows if r["eb_id"] not in done]
     print(f"{len(done)} already done, {len(todo_rows)} to refit")
     summ = _Appender(out, SUMMARY_FIELDS)
@@ -135,7 +196,7 @@ def refit_catalog(cat, out, workers=4, tess_cache="cache/tess", keep_raw=False, 
     t0 = time.time()
     try:
         if workers <= 1 or lc_getter is not None:
-            results = (refit_one(r, tess_cache, keep_raw, lc_getter, oc_dir) for r in todo_rows)
+            results = (refit_one(r, tess_cache, keep_raw, lc_getter, oc_dir, offline) for r in todo_rows)
             for i, (s, tr, sr) in enumerate(results, 1):
                 summ.write([s]); tim.write(tr); sec.write(sr)
                 if i % progress_every == 0:
@@ -143,7 +204,7 @@ def refit_catalog(cat, out, workers=4, tess_cache="cache/tess", keep_raw=False, 
         else:
             from concurrent.futures import ProcessPoolExecutor, as_completed
             with ProcessPoolExecutor(max_workers=workers) as ex:
-                futs = [ex.submit(refit_one, r, tess_cache, keep_raw, None, oc_dir) for r in todo_rows]
+                futs = [ex.submit(refit_one, r, tess_cache, keep_raw, None, oc_dir, offline) for r in todo_rows]
                 for i, fu in enumerate(as_completed(futs), 1):
                     s, tr, sr = fu.result()
                     summ.write([s]); tim.write(tr); sec.write(sr)
@@ -157,3 +218,45 @@ def refit_catalog(cat, out, workers=4, tess_cache="cache/tess", keep_raw=False, 
 def _progress(i, n, t0):
     el = time.time() - t0
     print(f"  {i}/{n} done, {el / 60:.1f} min elapsed, ~{el / i * (n - i) / 60:.0f} min left", flush=True)
+
+
+def merge_parts(out, pattern=None):
+    """Combine per-shard outputs (summary, timings, sectors) into single files next to `out`.
+
+    The last row per eb_id wins, so a target retried in a later run (not_downloaded or
+    error first, ok later) appears once with its final result; timings and sector rows
+    are kept one per (eb_id, sector) from the latest run.
+    """
+    import glob
+    out = Path(out)
+    stem = out.with_suffix("")
+    pattern = pattern or f"{stem}_part*of*{out.suffix}"
+    parts = sorted(p for p in glob.glob(str(pattern)) if not p.endswith(("_timings.csv", "_sectors.csv")))
+    if not parts:
+        raise FileNotFoundError(f"no part files match {pattern}")
+    summary = {}
+    for p in parts:
+        with open(p, newline="") as fh:
+            for r in csv.DictReader(fh):
+                summary[r["eb_id"]] = r
+    with open(out, "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=SUMMARY_FIELDS, extrasaction="ignore"); w.writeheader()
+        for k in sorted(summary):
+            w.writerow(summary[k])
+    for kind, fields in (("timings", TIMING_FIELDS), ("sectors", SECTOR_FIELDS)):
+        rows = {}
+        for p in parts:
+            q = Path(p).with_name(Path(p).stem + f"_{kind}.csv")
+            if q.exists():
+                with open(q, newline="") as fh:
+                    for r in csv.DictReader(fh):
+                        rows.setdefault(r["eb_id"], {})[r["sector"]] = r
+        with open(f"{stem}_{kind}.csv", "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=fields, extrasaction="ignore"); w.writeheader()
+            for k in sorted(rows):
+                if k in summary:
+                    for sec in sorted(rows[k], key=lambda x: int(float(x))):
+                        w.writerow(rows[k][sec])
+    n_ok = sum(1 for r in summary.values() if r["status"] == "ok")
+    print(f"merged {len(parts)} parts: {len(summary)} EBs ({n_ok} ok) -> {out}")
+    return out
