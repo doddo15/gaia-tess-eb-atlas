@@ -141,37 +141,47 @@ def part_path(out, index, n):
     return out if n <= 1 else out.with_name(f"{out.stem}_part{index:03d}of{n:03d}{out.suffix}")
 
 
+def _download_one(t, tess_cache, keep_raw):
+    """Fetch one TIC into the cache (runs in a worker process). Never raises."""
+    from .tess import fetch_tess_lc
+    try:
+        fetch_tess_lc(t, cache_dir=tess_cache, keep_raw=keep_raw)
+        return t, None
+    except Exception as exc:
+        return t, f"{type(exc).__name__}: {exc}"
+
+
 def download_catalog(cat, tess_cache="cache/tess", workers=2, keep_raw=False, progress_every=25):
     """Only fill the TESS cache (needs internet). Resumable: cached targets are skipped.
 
     Returns [(tic, error message)] for failures; rerunning retries exactly those.
     Keep `workers` small (2-4): MAST is a shared service.
+
+    Downloads run in separate *processes*, not threads: lightkurve silences its output
+    by temporarily replacing sys.stdout, which is not thread-safe. With threads, one
+    download can "restore" another's already-closed stand-in, leaving the whole
+    program's stdout closed ("I/O operation on closed file").
     """
-    from concurrent.futures import ThreadPoolExecutor
-    from .tess import fetch_tess_lc
+    from concurrent.futures import ProcessPoolExecutor, as_completed
 
     cache = Path(tess_cache)
     tics = sorted({int(t) for t in cat["tic_id"]})
     todo = [t for t in tics if not (cache / f"TIC{t}.npz").exists() and not (cache / f"TIC{t}.none").exists()]
-    print(f"{len(tics) - len(todo)} TICs already cached, {len(todo)} to download into {cache}", flush=True)
+    _say(f"{len(tics) - len(todo)} TICs already cached, {len(todo)} to download into {cache}")
     t0, failed = time.time(), []
-
-    def one(t):
-        try:
-            fetch_tess_lc(t, cache_dir=tess_cache, keep_raw=keep_raw)
-            return t, None
-        except Exception as exc:
-            return t, f"{type(exc).__name__}: {exc}"
-
-    with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:      # I/O bound: threads are enough
-        for i, (t, err) in enumerate(ex.map(one, todo), 1):
+    with ProcessPoolExecutor(max_workers=max(1, workers)) as ex:
+        futs = [ex.submit(_download_one, t, str(tess_cache), keep_raw) for t in todo]
+        for i, fu in enumerate(as_completed(futs), 1):
+            t, err = fu.result()
             if err:
                 failed.append((t, err))
-            if i % progress_every == 0:
-                _progress(i, len(todo), t0)
+            if i % progress_every == 0 or i == len(todo):
+                _progress(i, len(todo), t0, n_failed=len(failed))
     if failed:
-        print(f"{len(failed)} downloads failed; rerun the same command to retry them. "
-              f"First: TIC {failed[0][0]}: {failed[0][1][:150]}")
+        _say(f"{len(failed)} downloads failed; rerun the same command to retry them. "
+             f"First: TIC {failed[0][0]}: {failed[0][1][:150]}")
+    else:
+        _say("all downloads done")
     return failed
 
 
@@ -215,9 +225,17 @@ def refit_catalog(cat, out, workers=4, tess_cache="cache/tess", keep_raw=False, 
     return out
 
 
-def _progress(i, n, t0):
+def _say(msg):
+    """Print to the real terminal (sys.__stdout__): libraries that swap sys.stdout can't break it."""
+    import sys
+    out = sys.__stdout__ if sys.__stdout__ is not None and not sys.__stdout__.closed else sys.stderr
+    print(msg, file=out, flush=True)
+
+
+def _progress(i, n, t0, n_failed=0):
     el = time.time() - t0
-    print(f"  {i}/{n} done, {el / 60:.1f} min elapsed, ~{el / i * (n - i) / 60:.0f} min left", flush=True)
+    extra = f", {n_failed} failed so far" if n_failed else ""
+    _say(f"  {i}/{n} done, {el / 60:.1f} min elapsed, ~{el / i * (n - i) / 60:.0f} min left{extra}")
 
 
 def merge_parts(out, pattern=None):

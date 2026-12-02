@@ -129,3 +129,35 @@ def test_concurrent_saves_of_same_tic(tmp_path):
         list(ex.map(lambda _: save_compact(lc, tmp_path / "TIC7.npz"), range(16)))
     assert load_compact(tmp_path / "TIC7.npz").t.size == n
     assert not list(tmp_path.glob("*.tmp.npz"))
+
+
+def test_download_survives_lightkurve_stdout_swapping(tmp_path, monkeypatch):
+    """Regression: lightkurve's suppress_stdout swaps sys.stdout, which broke threaded downloads
+    ("I/O operation on closed file" at the first progress message). Downloads now run in
+    processes and progress goes to sys.__stdout__."""
+    import os, sys, time
+    from functools import wraps
+    import ebatlas.tess as tess
+    from ebatlas.refit_catalog import download_catalog
+
+    def suppress_stdout(f):                     # same pattern as lightkurve.utils.suppress_stdout
+        @wraps(f)
+        def wrapper(*a, **k):
+            with open(os.devnull, "w") as devnull:
+                old, sys.stdout = sys.stdout, devnull
+                try:
+                    return f(*a, **k)
+                finally:
+                    sys.stdout = old
+        return wrapper
+
+    @suppress_stdout
+    def fake_fetch(tic, cache_dir=None, keep_raw=False):
+        time.sleep(0.02)
+        (tmp_path / f"TIC{tic}.none").touch()
+
+    monkeypatch.setattr(tess, "fetch_tess_lc", fake_fetch)      # inherited by forked workers
+    cat = Table({"tic_id": list(range(1000, 1060))})
+    failed = download_catalog(cat, tmp_path, workers=4, progress_every=10)
+    assert failed == [] and len(list(tmp_path.glob("TIC*.none"))) == 60
+    print("stdout still usable")                                  # would raise if stdout were closed
