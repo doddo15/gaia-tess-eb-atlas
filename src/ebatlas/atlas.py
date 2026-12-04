@@ -98,8 +98,11 @@ def build_atlas_dr3(cat, out_dir, with_tess=True):
     return build_pages(cat, ids, epochs, out_dir, ctx, tess.fetch_tess_lc if with_tess else None, "DR3")
 
 
-def build_atlas_dr4(cat, xmatch_dr3, out_dir, with_tess=True, cache_dir="cache/dr4_epoch_photometry"):
-    """DR4 flow (release day): stage-1 file -> DR4 IDs -> epoch photometry -> pages."""
+def build_atlas_dr4(cat, xmatch_dr3, out_dir, with_tess=True, cache_dir="cache/dr4_epoch_photometry",
+                    tess_cache="cache/tess", offline_tess=True):
+    """DR4 flow: stage-1 file -> DR4 IDs -> epoch photometry -> pages. TESS from the cache only
+    (offline_tess) so release-day runs never re-download light curves."""
+    from functools import partial
     from . import crossmatch, tess
     from .dr4_photometry import fetch_dr4_epoch_photometry
     cat = cat[cat["has_ephemeris"]] if "has_ephemeris" in cat.colnames else cat
@@ -112,13 +115,22 @@ def build_atlas_dr4(cat, xmatch_dr3, out_dir, with_tess=True, cache_dir="cache/d
         c = {k: r[k] for k in xmatch_dr3.colnames if k not in ("eb_id", "tic_id")}
         if m is not None:
             c.update(dr4_source_id=int(m["dr4_source_id"]), n_dr4_candidates=int(m["n_dr4_candidates"]),
-                     in_gaia_source=bool(m["in_gaia_source"]), in_dr4_vari_eb=bool(m["in_dr4_vari_eb"]),
                      dr4_has_epoch_photometry=bool(m["has_epoch_photometry"]))
+            for k in m.colnames:
+                if k.startswith("in_") and not np.ma.is_masked(m[k]):
+                    c[k] = bool(m[k])
             if m["has_epoch_photometry"]:
                 ids[r["eb_id"]] = int(m["dr4_source_id"])
         ctx[r["eb_id"]] = c
     epochs = fetch_dr4_epoch_photometry(sorted(set(ids.values())), cache_dir=cache_dir)
-    return build_pages(cat, ids, epochs, out_dir, ctx, tess.fetch_tess_lc if with_tess else None, "DR4")
+    getter = partial(tess.fetch_tess_lc, cache_dir=tess_cache, offline=offline_tess) if with_tess else None
+
+    def safe_getter(tic):
+        try:
+            return getter(tic)
+        except tess.NotDownloaded:
+            return None
+    return build_pages(cat, ids, epochs, out_dir, ctx, safe_getter if with_tess else None, "DR4")
 
 
 def main(argv=None):

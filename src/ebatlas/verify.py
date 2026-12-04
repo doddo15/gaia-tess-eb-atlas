@@ -273,7 +273,9 @@ def _truthy(v):
 
 
 def verify_dr3(cat, xmatch, out_dir, fetcher=None, lc_getter=None, cache_dir="cache/dr3_epoch_photometry",
-               pages=True, limit=None, n_boot=10, refit=True, noise_curve=None, tess_cache="cache/tess"):
+               pages=True, limit=None, n_boot=10, refit=True, noise_curve=None, tess_cache="cache/tess",
+               release="DR3", id_col="dr3_source_id", has_col="dr3_has_epoch_photometry",
+               freq_col="dr3_eb_frequency"):
     """Run the three checks for every catalog EB that has DR3 epoch photometry.
 
     `noise_curve`: Table from noise.noise_curve (or a path to one) giving the instrumental
@@ -285,6 +287,12 @@ def verify_dr3(cat, xmatch, out_dir, fetcher=None, lc_getter=None, cache_dir="ca
     dr3_has_epoch_photometry, dr3_eb_frequency). fetcher(ids) -> {sid: table}
     and lc_getter(tic) -> (t, f, e) | None can be swapped for offline runs.
     Writes verification.csv, verification_summary.png and (optionally) pages.
+
+    Other releases: pass `release` (used in titles and column names), `id_col` / `has_col`
+    for the source-ID and epoch-photometry columns of `xmatch`, and a `fetcher` for that
+    release. `freq_col` is the DR3 EB frequency used for the period check in every case.
+    For catalogs whose ephemerides are already refit (catalogs.apply_refit), refit=False
+    avoids repeating the TESS refit.
     """
     from .catalogs import row_to_ephemeris
     from .plotting import summarize, atlas_page
@@ -301,18 +309,20 @@ def verify_dr3(cat, xmatch, out_dir, fetcher=None, lc_getter=None, cache_dir="ca
         lc_getter = partial(fetch_tess_lc, cache_dir=tess_cache)
 
     by_eb = {r["eb_id"]: r for r in cat}
-    keep = [r for r in xmatch if int(r["dr3_source_id"]) > 0 and _truthy(r["dr3_has_epoch_photometry"])
-            and r["eb_id"] in by_eb]
+    rel = release.lower()
+    keep = [r for r in xmatch if int(r[id_col]) > 0 and _truthy(r[has_col]) and r["eb_id"] in by_eb]
     if limit:
         keep = keep[:limit]
-    epochs = fetcher(sorted({int(r["dr3_source_id"]) for r in keep}))
+    epochs = fetcher(sorted({int(r[id_col]) for r in keep}))
 
     rows, lc_cache, sector_rows = [], {}, []
     for x in keep:
-        row = by_eb[x["eb_id"]]; sid = int(x["dr3_source_id"]); tic = int(row["tic_id"])
-        rec = {"eb_id": x["eb_id"], "tic_id": tic, "gaia_dr3_id": sid, "period": float(row["period"]),
-               "has_dr3_epochs": sid in epochs, "has_tess": False, "adopted_period_factor": 1}
-        ratio, pclass = period_agreement(row["period"], x["dr3_eb_frequency"] if "dr3_eb_frequency" in xmatch.colnames else np.nan)
+        row = by_eb[x["eb_id"]]; sid = int(x[id_col]); tic = int(row["tic_id"])
+        rec = {"eb_id": x["eb_id"], "tic_id": tic, f"gaia_{rel}_id": sid, "period": float(row["period"]),
+               f"has_{rel}_epochs": sid in epochs, "has_tess": False, "adopted_period_factor": 1}
+        if "ephem_source" in row.colnames:
+            rec["ephem_source"] = str(row["ephem_source"])
+        ratio, pclass = period_agreement(row["period"], x[freq_col] if freq_col in xmatch.colnames else np.nan)
         rec.update(dr3_period_ratio=ratio, period_check=pclass)
         if sid not in epochs:
             rows.append(rec); continue
@@ -366,7 +376,9 @@ def verify_dr3(cat, xmatch, out_dir, fetcher=None, lc_getter=None, cache_dir="ca
         if pages:
             tag = "  (2× catalog P)" if rec["adopted_period_factor"] == 2 else ""
             tag += "  [refit]" if fit is not None and fit["status"] == "ok" else ""
-            atlas_page(eph, epochs[sid], tess=lc, title=f"{x['eb_id']} / Gaia DR3 {sid}{tag}",
+            if not refit and rec.get("ephem_source") == "refit":
+                tag += "  [refit ephemeris]"
+            atlas_page(eph, epochs[sid], tess=lc, title=f"{x['eb_id']} / Gaia {release} {sid}{tag}",
                        out=out_dir / f"{x['eb_id']}.png")
             if fit is not None and len(fit["timings"]):
                 gp = None

@@ -31,9 +31,40 @@ def tic_to_gaia_dr2(tic_ids, chunk=500):
     return Table(rows=rows, names=("tic_id", "gaia_dr2_id"), dtype=(np.int64, np.int64))
 
 
-def _adql(query):
+import re as _re
+
+# Waits (s) before each retry of a query refused for load (429 Too Many Requests, 5xx).
+# Release-day archives throttle hard, so these are long. Override: export EBATLAS_RETRY_WAITS=30,60
+ADQL_RETRY_WAITS = [60, 120, 300, 600, 900]
+ADQL_PAUSE_S = 3.0          # pause between consecutive queries, to stay under the rate limit
+_TRANSIENT = _re.compile(r"\b(429|5\d\d)\b|Too Many Requests|Service Unavailable|Bad Gateway|"
+                         r"Gateway Time-?out|timed? ?out|Connection ?(Error|reset|aborted)|"
+                         r"Max retries exceeded|RemoteDisconnected", _re.I)
+
+
+def _adql(query, waits=None, sleep=None):
+    """Run an async ADQL job; retry with growing waits (plus jitter) on 429 / 5xx / timeouts.
+
+    Permanent errors (bad query, unknown table) are raised immediately.
+    """
+    import os, random, sys, time
     from astroquery.gaia import Gaia
-    return Gaia.launch_job_async(query).get_results()
+    sleep = sleep or time.sleep
+    if waits is None:
+        env = os.environ.get("EBATLAS_RETRY_WAITS")
+        waits = [int(x) for x in env.split(",") if x.strip()] if env else ADQL_RETRY_WAITS
+    for attempt in range(len(waits) + 1):
+        try:
+            res = Gaia.launch_job_async(query).get_results()
+            sleep(ADQL_PAUSE_S)
+            return res
+        except Exception as exc:
+            if not _TRANSIENT.search(f"{exc!r} {exc}") or attempt == len(waits):
+                raise
+            w = waits[attempt] + random.uniform(0, 15)
+            print(f"  archive busy ({str(exc).splitlines()[0][:60]}); retry {attempt + 1}/{len(waits)} "
+                  f"in {w:.0f} s", file=sys.__stderr__, flush=True)
+            sleep(w)
 
 
 def dr2_to_dr3(dr2_ids, chunk=2000):
@@ -266,56 +297,154 @@ def prepare_dr3_crossmatch(cat, positional_fallback=True, tic_dr3=None):
 
 
 # --- Stage 2: release day -------------------------------------------------------------
-# TODO(relay): confirm these against the published DR4 schema. Only
-# `all_source_flags.has_epoch_photometry` is confirmed by the draft data model.
+# Confirmed against the live archive on 2026-12-02: schema gaiadr4; dr3_neighbourhood has
+# columns source_id (the DR4 ID), dr3_source_id, angular_distance, magnitude_difference,
+# proper_motion_propagation, probable_match.
 DR4_XMATCH = {
     "schema": "gaiadr4",
     "table": "dr3_neighbourhood",
     "dr3_col": "dr3_source_id",
-    "dr4_col": "dr4_source_id",
+    "dr4_col": "source_id",
     "dist_col": "angular_distance",
     "dmag_col": "magnitude_difference",
+    "probable_col": "probable_match",
 }
+# Optional membership checks: each is its own query, so a table that does not exist (or is
+# named differently) costs a warning, not the cross-match.
+DR4_MEMBERSHIP = ("gaia_source", "vari_eclipsing_binary", "nss_two_body_orbit", "nss_acceleration_astro")
 
 
-def dr4_crossmatch_query(cfg=None):
+def _in_list_query(template, ids, chunk=2000):
+    """Run `template` (with an {ids} placeholder) over chunks of an ID list; vstack results."""
+    parts = []
+    ids = [int(i) for i in ids]
+    for block in _chunks(ids, chunk):
+        parts.append(_adql(template.format(ids=",".join(map(str, block)))))
+    parts = [p for p in parts if len(p)]
+    return vstack(parts) if parts else Table()
+
+
+def _bool_col(col):
+    a = np.ma.filled(np.ma.asarray(col), False)
+    if a.dtype.kind in "US":
+        return np.isin(np.char.lower(np.char.strip(a.astype(str))), ["true", "t", "1"])
+    return a.astype(bool)
+
+
+def dr4_neighbours(dr3_ids, cfg=None):
+    """All DR4 candidates for each DR3 ID: dr3_source_id, dr4_source_id, angular_distance,
+    magnitude_difference, probable_match."""
     c = {**DR4_XMATCH, **(cfg or {})}
-    s = c["schema"]
-    return f"""
-    SELECT u.dr3_source_id,
-           n.{c['dr4_col']} AS dr4_source_id,
-           n.{c['dist_col']} AS angular_distance,
-           n.{c['dmag_col']} AS magnitude_difference,
-           f.has_epoch_photometry, f.has_epoch_astrometry,
-           g.source_id AS gaia_source_id,
-           e.source_id AS vari_eb_id
-    FROM tap_upload.ids AS u
-    JOIN {s}.{c['table']} AS n ON n.{c['dr3_col']} = u.dr3_source_id
-    LEFT JOIN {s}.all_source_flags AS f ON f.source_id = n.{c['dr4_col']}
-    LEFT JOIN {s}.gaia_source AS g ON g.source_id = n.{c['dr4_col']}
-    LEFT JOIN {s}.vari_eclipsing_binary AS e ON e.source_id = n.{c['dr4_col']}
-    """
+    q = (f"SELECT {c['dr3_col']} AS dr3_source_id, {c['dr4_col']} AS dr4_source_id, "
+         f"{c['dist_col']} AS angular_distance, {c['dmag_col']} AS magnitude_difference, "
+         f"{c['probable_col']} AS probable_match "
+         f"FROM {c['schema']}.{c['table']} WHERE {c['dr3_col']} IN ({{ids}})")
+    return _in_list_query(q, dr3_ids)
 
 
 def resolve_dr4_matches(t):
-    """Keep the closest DR4 counterpart per DR3 ID; add n_dr4_candidates and booleans."""
+    """One DR4 counterpart per DR3 ID: a probable_match first, then the smallest distance.
+
+    Adds n_dr4_candidates and best_is_probable_match. Ambiguous cases are kept but counted.
+    """
     if len(t) == 0:
         return t
     t = t.copy()
-    t.sort(["dr3_source_id", "angular_distance"])
+    prob = _bool_col(t["probable_match"]) if "probable_match" in t.colnames else np.zeros(len(t), bool)
+    t["_rank"] = (~prob).astype(int)
+    t.sort(["dr3_source_id", "_rank", "angular_distance"])
     d3 = np.asarray(t["dr3_source_id"])
     first = np.r_[True, d3[1:] != d3[:-1]]
     counts = dict(zip(*np.unique(d3, return_counts=True)))
     out = t[first]
     out["n_dr4_candidates"] = [int(counts[int(x)]) for x in out["dr3_source_id"]]
-    out["in_gaia_source"] = ~np.ma.getmaskarray(np.ma.asarray(out["gaia_source_id"]))
-    out["in_dr4_vari_eb"] = ~np.ma.getmaskarray(np.ma.asarray(out["vari_eb_id"]))
-    hp = np.ma.filled(np.ma.asarray(out["has_epoch_photometry"]), False)
-    out["has_epoch_photometry"] = np.array([str(x).lower() in ("true", "1", "t") for x in hp])
+    out["best_is_probable_match"] = out["_rank"] == 0
+    out.remove_column("_rank")
+    if "probable_match" in out.colnames:
+        out.remove_column("probable_match")
     return out
 
 
-def dr3_to_dr4(dr3_ids, cfg=None):
-    """Stage 2: map DR3 IDs to DR4 and flag epoch-photometry availability (one query)."""
-    raw = _launch_with_upload(dr4_crossmatch_query(cfg), dr3_ids, "dr3_source_id")
-    return resolve_dr4_matches(raw)
+def dr4_flags(dr4_ids, schema="gaiadr4"):
+    """all_source_flags rows for DR4 IDs (all columns; we do not guess names).
+
+    Returns (table, column used for epoch-photometry availability or None).
+    """
+    t = _in_list_query(f"SELECT * FROM {schema}.all_source_flags WHERE source_id IN ({{ids}})", dr4_ids)
+    col = None
+    if len(t):
+        low = {c.lower(): c for c in t.colnames}
+        col = low.get("has_epoch_photometry") or next(
+            (c for l, c in low.items() if "epoch_photometry" in l and "ccd" not in l), None)
+    return t, col
+
+
+def dr4_membership(dr4_ids, table, schema="gaiadr4"):
+    """Set of DR4 IDs present in `table`, or None if the query fails (table missing/renamed)."""
+    import warnings
+    try:
+        t = _in_list_query(f"SELECT source_id FROM {schema}.{table} WHERE source_id IN ({{ids}})", dr4_ids)
+    except Exception as exc:
+        warnings.warn(f"membership check skipped: {schema}.{table} ({str(exc).splitlines()[0][:120]})")
+        return None
+    return {int(x) for x in t["source_id"]} if len(t) else set()
+
+
+def dr3_to_dr4(dr3_ids, cfg=None, membership=DR4_MEMBERSHIP):
+    """Stage 2: DR3 IDs -> best DR4 counterpart + epoch-photometry availability + memberships.
+
+    Columns: dr3_source_id, dr4_source_id, angular_distance, magnitude_difference,
+    n_dr4_candidates, best_is_probable_match, has_epoch_photometry (bool, or all False with a
+    warning if all_source_flags has no such column), flag_* (all_source_flags has_* columns),
+    in_<table> for each membership table (masked -> table unavailable).
+    """
+    import warnings
+    c = {**DR4_XMATCH, **(cfg or {})}
+    best = resolve_dr4_matches(dr4_neighbours(dr3_ids, c))
+    if len(best) == 0:
+        return best
+    d4 = [int(x) for x in best["dr4_source_id"]]
+    flags, col = dr4_flags(d4, c["schema"])
+    fl = {int(r["source_id"]): r for r in flags} if len(flags) else {}
+    if col is None:
+        warnings.warn("all_source_flags has no epoch-photometry column; columns are: "
+                      + ", ".join(flags.colnames[:40] if len(flags) else []))
+    best["has_epoch_photometry"] = [bool(_bool_col([fl[i][col]])[0]) if (col and i in fl) else False for i in d4]
+    for fc in (flags.colnames if len(flags) else []):
+        if fc.lower().startswith("has_") and fc != col:
+            best[f"flag_{fc.lower()}"] = [bool(_bool_col([fl[i][fc]])[0]) if i in fl else False for i in d4]
+    for tbl in membership:
+        mem = dr4_membership(d4, tbl, c["schema"])
+        if mem is None:
+            best[f"in_{tbl}"] = np.ma.masked_all(len(best), dtype=bool)
+        else:
+            best[f"in_{tbl}"] = [i in mem for i in d4]
+    return best
+
+
+def dr4_day_one_summary(xm3, xm4):
+    """Human-readable day-one statistics joining the stage-1 (DR3) and DR4 cross-matches."""
+    by4 = {int(r["dr3_source_id"]): r for r in xm4}
+    d3 = np.asarray(xm3["dr3_source_id"], dtype=np.int64)
+    matched3 = d3 > 0
+    had3 = _bool_col(xm3["dr3_has_epoch_photometry"]) if "dr3_has_epoch_photometry" in xm3.colnames \
+        else np.zeros(len(xm3), bool)
+    eb3 = np.isfinite(np.asarray(xm3["dr3_eb_frequency"], float)) if "dr3_eb_frequency" in xm3.colnames \
+        else np.zeros(len(xm3), bool)
+    in4 = np.array([int(x) in by4 for x in d3])
+    has4 = np.array([bool(by4[int(x)]["has_epoch_photometry"]) if int(x) in by4 else False for x in d3])
+    lines = [f"{len(xm3)} catalog EBs; {matched3.sum()} with a DR3 ID; {in4.sum()} of those found in DR4",
+             f"  DR4 epoch photometry: {has4.sum()}",
+             f"    of which had NO DR3 epoch photometry (new in DR4): {np.sum(has4 & ~had3)}",
+             f"    of which DR3 had already classified as EB: {np.sum(has4 & eb3)}"]
+    if len(xm4):
+        lines.append(f"  more than one DR4 candidate: {np.sum(np.asarray(xm4['n_dr4_candidates']) > 1)}; "
+                     f"best match not flagged probable_match: {np.sum(~np.asarray(xm4['best_is_probable_match']))}")
+        for c in xm4.colnames:
+            if c.startswith("in_"):
+                v = np.ma.asarray(xm4[c])
+                if np.ma.getmaskarray(v).all():
+                    lines.append(f"  {c[3:]}: table not available (check its name)")
+                else:
+                    lines.append(f"  in {c[3:]}: {int(np.sum(np.ma.filled(v, False)))} of {len(xm4)}")
+    return "\n".join(lines)

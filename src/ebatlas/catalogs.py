@@ -179,11 +179,14 @@ def apply_refit(cat, refit, require_status="ok"):
     src = []
     for i, r in enumerate(out):
         x = by.get(str(r["eb_id"]))
-        if x is None:
-            src.append("catalog"); continue
-        for col, rc in (("period", "refit_period"), ("period_err", "refit_period_err"),
-                        ("t0_btjd", "refit_t0"), ("t0_err", "refit_t0_err")):
-            out[col][i] = float(x[rc])
+        val = lambda c: (np.nan if (x is None or np.ma.is_masked(x[c]) or str(x[c]).strip() == "")
+                         else float(x[c]))
+        if x is None or not (np.isfinite(val("refit_period")) and np.isfinite(val("refit_t0"))):
+            src.append("catalog"); continue                  # no usable refit: keep the catalog ephemeris
+        out["period"][i], out["t0_btjd"][i] = val("refit_period"), val("refit_t0")
+        for col, rc in (("period_err", "refit_period_err"), ("t0_err", "refit_t0_err")):
+            if np.isfinite(val(rc)):
+                out[col][i] = val(rc)
         for col in ("primary_width", "secondary_phase", "secondary_width"):
             if col in refit.colnames and not np.isfinite(out[col][i]) and np.isfinite(x[col]):
                 out[col][i] = float(x[col])

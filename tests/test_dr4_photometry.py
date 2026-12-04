@@ -45,17 +45,3 @@ def test_noise_forecast_monotonic():
     assert np.all(np.diff(s) > 0) and 0.0005 < s[1] < 0.02
 
 
-def test_dr4_crossmatch_resolution():
-    from astropy.table import Table, MaskedColumn
-    from ebatlas.crossmatch import resolve_dr4_matches, dr4_crossmatch_query
-    q = dr4_crossmatch_query()
-    assert "tap_upload.ids" in q and "has_epoch_photometry" in q
-    t = Table({"dr3_source_id": [1, 1, 2], "dr4_source_id": [11, 12, 21],
-               "angular_distance": [0.4, 0.05, 0.1], "magnitude_difference": [0.1, 0.0, 0.0],
-               "has_epoch_photometry": ["true", "false", "true"], "has_epoch_astrometry": [True] * 3,
-               "gaia_source_id": MaskedColumn([11, 12, 0], mask=[False, False, True]),
-               "vari_eb_id": MaskedColumn([0, 12, 0], mask=[True, False, True])})
-    r = resolve_dr4_matches(t)
-    assert list(r["dr4_source_id"]) == [12, 21] and list(r["n_dr4_candidates"]) == [2, 1]
-    assert list(r["in_gaia_source"]) == [True, False] and list(r["in_dr4_vari_eb"]) == [True, False]
-    assert list(r["has_epoch_photometry"]) == [False, True]

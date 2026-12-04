@@ -60,15 +60,62 @@ def _col(tab, name, fill=np.nan):
     return np.ma.filled(np.ma.asarray(tab[name]).astype(float), fill)
 
 
+# DR3-style names that the DR4 data model renamed (g_transit_* -> g_*)
+_DR3_STYLE = {"g_transit_time": "g_obs_time", "g_transit_flux": "g_flux", "g_transit_flux_error": "g_flux_error",
+              "g_transit_flux_over_error": "g_flux_over_error", "g_transit_mag": "g_mag",
+              "g_transit_n_obs": "g_n_obs"}
+
+
+def _explode_per_source(tab):
+    """One row per source with per-transit arrays (DR3's DATAMODEL_GAIA layout) -> one row per transit.
+
+    Columns whose cells are arrays with one entry per transit are flattened (2-D cells such as
+    phot_ccd_proc_flags keep one row of CCD values per transit); scalars are repeated.
+    """
+    from astropy.table import vstack
+    ref = "g_obs_time" if "g_obs_time" in tab.colnames else "transit_id"
+    parts = []
+    for row in tab:
+        nt = int(np.size(row[ref]))
+        cols = {}
+        for c in tab.colnames:
+            v = row[c]
+            a = np.ma.asarray(v)
+            if a.ndim >= 1 and a.shape[0] == nt and nt > 1:
+                cols[c] = a
+            elif a.ndim >= 1 and nt == 1 and a.size >= 1:
+                cols[c] = a.reshape((1,) + a.shape[1:]) if a.ndim > 1 else a[:1]
+            else:
+                cols[c] = np.ma.asarray([v] * nt)
+        parts.append(Table(cols))
+    return vstack(parts) if parts else Table()
+
+
 def standardize_dr4(tab):
-    """DR4 DATAMODEL_GAIA epoch photometry -> long standard table."""
+    """DR4 epoch photometry -> long standard table.
+
+    Accepts (all seen or plausible, since the served layout is not documented here):
+    one row per transit with g_/bp_/rp_ columns (DR4 data model); one row per source with
+    per-transit arrays (DR3 DATAMODEL_GAIA style); DR3-style g_transit_* names; and IVOA
+    long format (band, time, flux), which goes through the DR3 reader.
+    """
     from .gaia_epochs import standardize_dr3, STANDARD_COLUMNS
 
     cols = set(tab.colnames)
     if {"band", "time", "flux"} <= cols:          # IVOA-style long format: reuse DR3 path
         return standardize_dr3(tab)
+    ren = {k: v for k, v in _DR3_STYLE.items() if k in cols and v not in cols}
+    if ren:
+        tab = tab.copy()
+        for k, v in ren.items():
+            tab.rename_column(k, v)
+        cols = set(tab.colnames)
     if "g_obs_time" not in cols:
-        raise ValueError(f"Not DR4 epoch photometry: {sorted(cols)[:10]} ...")
+        raise ValueError(f"Not DR4 epoch photometry: {sorted(cols)[:12]} ...")
+    first = tab["g_obs_time"][0] if len(tab) else None
+    if first is not None and np.ndim(np.ma.asarray(first)) >= 1:
+        tab = _explode_per_source(tab)
+        cols = set(tab.colnames)
 
     n = len(tab)
     tid = np.asarray(tab["transit_id"], dtype=np.int64)
@@ -131,29 +178,46 @@ def read_epoch_photometry(src):
     return out
 
 
-def fetch_dr4_epoch_photometry(source_ids, cache_dir="cache/dr4_epoch_photometry", chunk=200,
-                               retries=3, pause=5.0, **datalink_overrides):
-    """Fetch DR4 epoch photometry with per-source caching and retries.
+def fetch_dr4_epoch_photometry(source_ids, cache_dir="cache/dr4_epoch_photometry", chunk=10,
+                               retries=4, pause=60.0, between=3.0, **datalink_overrides):
+    """Fetch DR4 epoch photometry with per-source caching; never dies on a failed request.
 
-    Each source is cached as <cache_dir>/<source_id>.ecsv, so a crashed or
-    interrupted run resumes where it stopped. Sources the archive returns
-    nothing for are recorded in <cache_dir>/_empty.txt and not re-requested.
-    Returns {source_id: standard table}.
+    Requests go out `chunk` sources at a time (small: DR4 epoch files are large, and big
+    requests get dropped by a busy archive with "Remote end closed connection"). A request
+    is retried `retries` times, waiting pause, 2*pause, ... seconds. If it still fails, its
+    sources are skipped for this run (not marked empty) and the next batch is tried, so
+    rerunning the same command fetches only what is still missing.
+
+    Each source is cached as <cache_dir>/<source_id>.ecsv. Sources the archive answers with
+    no data are listed in <cache_dir>/_empty.txt and not re-requested.
+    Returns {source_id: standard table} for every source now in the cache.
     """
+    import sys
+    import time
     from . import datalink
     from .datalink import iter_tables, split_by_source
 
+    say = lambda m: print(m, file=sys.__stdout__, flush=True)
     p = {**DR4_DATALINK, **datalink_overrides}
     cache = Path(cache_dir); cache.mkdir(parents=True, exist_ok=True)
     empty_file = cache / "_empty.txt"
     empty = set(int(x) for x in empty_file.read_text().split()) if empty_file.exists() else set()
     ids = [int(s) for s in source_ids]
     todo = [s for s in ids if s not in empty and not (cache / f"{s}.ecsv").exists()]
+    say(f"DR4 epoch photometry: {len(ids) - len(todo)} of {len(ids)} already cached, "
+        f"{len(todo)} to fetch in batches of {chunk}")
 
+    failed = []
     for i in range(0, len(todo), chunk):
         block = todo[i:i + chunk]
-        res, _ = datalink.load(block, p["retrieval_type"], p["data_release"], structures=p["structures"],
-                               retries=retries, pause=pause)
+        try:
+            res, _ = datalink.load(block, p["retrieval_type"], p["data_release"], structures=p["structures"],
+                                   retries=retries, pause=pause)
+        except Exception as exc:
+            failed += block
+            say(f"  batch {i // chunk + 1}: gave up after {retries} tries "
+                f"({type(exc).__name__}: {str(exc).splitlines()[0][:80]}); continuing")
+            continue
         got = set()
         for key, raw in iter_tables(res):
             for sid, sub in split_by_source(raw, key).items():
@@ -163,6 +227,10 @@ def fetch_dr4_epoch_photometry(source_ids, cache_dir="cache/dr4_epoch_photometry
         if new_empty:
             empty |= new_empty
             empty_file.write_text("\n".join(map(str, sorted(empty))))
+        say(f"  batch {i // chunk + 1}/{(len(todo) + chunk - 1) // chunk}: {len(got)} fetched")
+        time.sleep(between)
+    if failed:
+        say(f"  {len(failed)} sources not fetched this time: rerun the same command to retry them")
 
     out = {}
     for s in ids:
