@@ -1,10 +1,12 @@
 """Release-day DR4 run on the subset we already have (refit ephemerides + cached TESS).
 
 `dr4_crossmatch_all` maps every catalog EB's DR3 ID to DR4 once (cached to a file);
-`select_subset` keeps the EBs that have a refit ephemeris, a cached TESS light curve and
-DR4 epoch photometry, ordered so the most informative pages come first:
-  1. new in DR4 (no DR3 epoch photometry), then the rest;
-  2. within each, wider eclipses first (more Gaia transits land in eclipse).
+`select_subset` keeps the EBs that have a refit ephemeris of the required grade, a cached
+TESS light curve and DR4 epoch photometry, and (by default) well-defined eclipses, i.e. a
+detached-like system with a measured primary eclipse width between 0.003 and 0.2 of the
+orbit. Near-sinusoidal systems (width ~0.5) are left out: their "eclipse" is the whole
+orbit, timing is ill-defined, and they dominated the first DR4 sample. Order: new in DR4
+first, then wider eclipses first (more Gaia transits land in eclipse).
 """
 from __future__ import annotations
 
@@ -31,7 +33,11 @@ def dr4_crossmatch_all(xm3, path, refresh=False):
     return xm4
 
 
-def select_subset(cat, xm3, xm4, tess_cache="cache/tess", require_refit=True, require_tess=True):
+DETACHED_WIDTH = (0.003, 0.2)
+
+
+def select_subset(cat, xm3, xm4, tess_cache="cache/tess", require_refit=True, require_tess=True,
+                  grades=("A",), detached_only=True):
     """Rows (eb_id, tic_id, dr3_source_id, dr4_source_id, dr4_has_epoch_photometry, new_in_dr4,
     dr3_eb_frequency, primary_width, ephem_source) for EBs worth a DR4 page now, best first.
 
@@ -42,8 +48,8 @@ def select_subset(cat, xm3, xm4, tess_cache="cache/tess", require_refit=True, re
     by3 = {str(r["eb_id"]): r for r in xm3}
     by4 = {int(r["dr3_source_id"]): r for r in xm4}
     cache = Path(tess_cache)
-    counts = {"catalog": len(cat), "dr3_match": 0, "in_dr4": 0, "dr4_epoch_phot": 0,
-              "refit": 0, "tess_cached": 0}
+    counts = {"catalog": len(cat), "dr3_match": 0, "in_dr4": 0, "dr4_epoch_phot": 0, "refit": 0,
+              "grade_" + "".join(grades or ()): 0, "detached": 0, "tess_cached": 0}
     rows = []
     for eb, r in by_eb.items():
         x = by3.get(eb)
@@ -61,6 +67,13 @@ def select_subset(cat, xm3, xm4, tess_cache="cache/tess", require_refit=True, re
         if require_refit and src != "refit":
             continue
         counts["refit"] += 1
+        if require_refit and "refit_grade" in cat.colnames and grades and str(r["refit_grade"]) not in grades:
+            continue
+        counts["grade_" + "".join(grades)] = counts.get("grade_" + "".join(grades), 0) + 1
+        w = float(r["primary_width"]) if np.isfinite(float(r["primary_width"])) else np.nan
+        if detached_only and not (DETACHED_WIDTH[0] < w < DETACHED_WIDTH[1]):
+            continue
+        counts["detached"] = counts.get("detached", 0) + 1
         if require_tess and not (cache / f"TIC{int(r['tic_id'])}.npz").exists():
             continue
         counts["tess_cached"] += 1
@@ -71,7 +84,8 @@ def select_subset(cat, xm3, xm4, tess_cache="cache/tess", require_refit=True, re
                      "dr3_eb_frequency": float(x["dr3_eb_frequency"]) if "dr3_eb_frequency" in xm3.colnames
                      and np.isfinite(float(x["dr3_eb_frequency"])) else np.nan,
                      "primary_width": float(r["primary_width"]) if np.isfinite(float(r["primary_width"])) else np.nan,
-                     "ephem_source": src})
+                     "ephem_source": src,
+                     "refit_grade": str(r["refit_grade"]) if "refit_grade" in cat.colnames else ""})
     if not rows:
         return Table(), counts
     sub = Table(rows=rows)

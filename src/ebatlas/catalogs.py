@@ -165,24 +165,27 @@ def row_to_ephemeris(row, **overrides):
     )
 
 
-def apply_refit(cat, refit, require_status="ok"):
+def apply_refit(cat, refit, require_status="ok", grades=("A", "B")):
     """Copy of `cat` with ephemerides replaced by refit ones (matched on eb_id).
 
-    `refit`: table or path from scripts/04_refit_tebc.py. Rows whose refit status is not
-    `require_status` keep the catalog ephemeris. Adds `ephem_source` ('refit'|'catalog')
+    `refit`: table or path from scripts/04_refit_tebc.py or 07_grade_refit.py. Rows whose refit
+    status is not `require_status`, or (graded files) whose grade is not in `grades`, keep the
+    catalog ephemeris. Adds `ephem_source` ('refit'|'catalog')
     and copies measured eclipse geometry when the catalog has none.
     """
     if not isinstance(refit, Table):
         refit = Table.read(refit)
-    by = {str(r["eb_id"]): r for r in refit if str(r["status"]) == require_status}
+    use = lambda r: (str(r["status"]) == require_status and
+                     ("refit_grade" not in refit.colnames or str(r["refit_grade"]) in grades))
+    by = {str(r["eb_id"]): r for r in refit if use(r)}
     out = cat.copy()
-    src = []
+    src, grades_col = [], []
     for i, r in enumerate(out):
         x = by.get(str(r["eb_id"]))
         val = lambda c: (np.nan if (x is None or np.ma.is_masked(x[c]) or str(x[c]).strip() == "")
                          else float(x[c]))
         if x is None or not (np.isfinite(val("refit_period")) and np.isfinite(val("refit_t0"))):
-            src.append("catalog"); continue                  # no usable refit: keep the catalog ephemeris
+            src.append("catalog"); grades_col.append(""); continue   # no usable refit: keep the catalog ephemeris
         out["period"][i], out["t0_btjd"][i] = val("refit_period"), val("refit_t0")
         for col, rc in (("period_err", "refit_period_err"), ("t0_err", "refit_t0_err")):
             if np.isfinite(val(rc)):
@@ -191,5 +194,7 @@ def apply_refit(cat, refit, require_status="ok"):
             if col in refit.colnames and not np.isfinite(out[col][i]) and np.isfinite(x[col]):
                 out[col][i] = float(x[col])
         src.append("refit")
+        grades_col.append(str(x["refit_grade"]) if "refit_grade" in refit.colnames else "")
     out["ephem_source"] = src
+    out["refit_grade"] = grades_col
     return out

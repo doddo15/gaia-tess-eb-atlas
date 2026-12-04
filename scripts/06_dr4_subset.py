@@ -1,11 +1,11 @@
 """Preliminary DR4 atlas on the subset we already have (needs network for Gaia only).
 
     python scripts/06_dr4_subset.py data/TEBC.csv data/tebc_dr3_xmatch.ecsv \\
-        --refit data/tebc_refit.csv --out runs/dr4_prelim --limit 20
+        --refit data/tebc_refit_graded.csv --out runs/dr4_prelim --limit 20
 
 1. DR3 -> DR4 cross-match for ALL of TEBC (one-time, cached in --dr4-xmatch) + day-one counts.
-2. Subset: refit ephemeris + cached TESS light curve + DR4 epoch photometry; new-in-DR4
-   systems first, then wider eclipses first. --limit takes the top N.
+2. Subset: graded refit ephemeris (default grade A) + well-defined eclipses + cached TESS +
+   DR4 epoch photometry; new-in-DR4 first, then wider eclipses first. --limit takes the top N.
 3. DR4 epoch photometry for the subset (DataLink, cached per source in --gaia-cache).
 4. Pages + verification.csv: are the Gaia DR4 eclipses where the refit ephemeris predicts?
 TESS is read from --tess-cache only (no downloads). Rerunning is cheap: everything is cached.
@@ -26,7 +26,11 @@ from ebatlas.verify import verify_dr3
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("catalog"); ap.add_argument("xmatch3")
-ap.add_argument("--refit", default="data/tebc_refit.csv")
+ap.add_argument("--refit", default="data/tebc_refit_graded.csv",
+                help="graded refit from scripts/07_grade_refit.py (only grades in --grades are used)")
+ap.add_argument("--grades", default="A", help="refit grades to include, e.g. A or AB")
+ap.add_argument("--all-morphologies", action="store_true",
+                help="also include near-sinusoidal (contact-like) systems; default: well-defined eclipses only")
 ap.add_argument("--dr4-xmatch", default="data/tebc_dr4_xmatch.ecsv")
 ap.add_argument("--refresh-xmatch", action="store_true", help="redo the DR4 cross-match even if cached")
 ap.add_argument("--tess-cache", default="cache/tess")
@@ -56,8 +60,11 @@ if a.xmatch_only:
 # 2. subset
 cat = load_catalog(a.catalog, "tebc")
 cat = cat[cat["has_ephemeris"]]
-cat = apply_refit(cat, a.refit) if Path(a.refit).exists() else cat
-sub, counts = select_subset(cat, xm3, xm4, a.tess_cache, require_refit=not a.include_catalog_ephem)
+if not Path(a.refit).exists():
+    raise SystemExit(f"{a.refit} not found: run scripts/07_grade_refit.py first")
+cat = apply_refit(cat, a.refit, grades=tuple(a.grades))
+sub, counts = select_subset(cat, xm3, xm4, a.tess_cache, require_refit=not a.include_catalog_ephem,
+                            grades=tuple(a.grades), detached_only=not a.all_morphologies)
 print("\nstep 2: subset " + " -> ".join(f"{k} {v}" for k, v in counts.items()))
 if not len(sub):
     raise SystemExit("nothing to do: check the counts above")

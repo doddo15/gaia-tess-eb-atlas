@@ -26,6 +26,9 @@ def _oot_mask(ephem, t):
 # point at twice the median cannot be eclipse signal; such points are usually BP/RP
 # contamination or failed photometry that slipped past the pipeline flags.
 MAX_NORM_FLUX = 2.0
+# Normalised fluxes below this are failed measurements (an eclipse never removes ~all the light
+# of a source Gaia detected); treated as rejected like the bright ones.
+MIN_NORM_FLUX = 0.02
 
 
 def normalize_band(ephem, tab, band, max_norm=MAX_NORM_FLUX):
@@ -33,7 +36,8 @@ def normalize_band(ephem, tab, band, max_norm=MAX_NORM_FLUX):
 
     Flux is divided by the median of non-rejected points outside eclipse (all
     non-rejected points when eclipse widths are unknown or cover most of the orbit).
-    Points brighter than `max_norm` after normalising are added to `rejected`.
+    Points brighter than `max_norm` or fainter than MIN_NORM_FLUX after normalising are
+    added to `rejected`.
     """
     sel = (tab["band"] == band) & np.isfinite(tab["flux"])
     t = np.asarray(tab["btjd"][sel]); f = np.asarray(tab["flux"][sel])
@@ -41,7 +45,7 @@ def normalize_band(ephem, tab, band, max_norm=MAX_NORM_FLUX):
     oot = _oot_mask(ephem, t) & ~rej
     ref = np.median(f[oot]) if oot.any() else (np.median(f[~rej]) if (~rej).any() else np.median(f))
     fn = f / ref
-    return t, fn, e / ref, rej | (fn > max_norm)
+    return t, fn, e / ref, rej | (fn > max_norm) | (fn < MIN_NORM_FLUX)
 
 
 def normalize_tess(ephem, t, flux):
@@ -56,18 +60,28 @@ def normalize_tess(ephem, t, flux):
     return flux / ref
 
 
-def _display_limits(tess_flux, gaia_good):
-    """y-limits from the TESS light curve (0.2-99.8 percentiles) and all good Gaia points."""
-    vals = []
-    if tess_flux is not None and np.isfinite(tess_flux).any():
-        vals += list(np.nanpercentile(tess_flux, [0.2, 99.8]))
-    for f in gaia_good:
-        if len(f):
-            vals += [np.nanmin(f), np.nanmax(f)]
-    if not vals:
+def _display_limits(tess_flux, g_flux, g_err):
+    """y-limits that a single outlier cannot stretch.
+
+    Base range: TESS 0.5-99.5 percentiles (else Gaia G 1-99 percentiles). Gaia G points are
+    added only if they lie within half the light-curve amplitude (+4 sigma) of that range,
+    so a real eclipse point a bit deeper than TESS still shows while a wild point does not.
+    BP and RP never set the limits. Everything outside is drawn as a triangle at the edge.
+    """
+    g = np.asarray(g_flux, float); g = g[np.isfinite(g)]
+    noise = float(np.nanmedian(g_err)) if len(g) else 0.0
+    if tess_flux is not None and np.isfinite(tess_flux).sum() > 20:
+        lo, hi = np.nanpercentile(tess_flux, [0.5, 99.5])
+    elif len(g) >= 5:
+        lo, hi = np.nanpercentile(g, [1, 99])
+    else:
         return 0.0, 1.5
-    lo, hi = min(vals), max(vals)
-    pad = 0.06 * max(hi - lo, 0.02)
+    amp = hi - lo
+    if len(g):
+        inside = (g > lo - 0.5 * amp - 4 * noise) & (g < hi + 0.5 * amp + 4 * noise)
+        if inside.any():
+            lo, hi = min(lo, g[inside].min()), max(hi, g[inside].max())
+    pad = 0.08 * max(hi - lo, 0.005)
     return lo - pad, hi + pad
 
 
@@ -111,6 +125,15 @@ def summarize(ephem, tab, band="G"):
     return row
 
 
+def _offscale_markers(ax, x, f, lo, hi, color):
+    """Triangles at the top/bottom edge for points outside [lo, hi]. Drawn clipped to the axes
+    (so zoom panels only show their own phase range) and inset enough to be seen whole."""
+    edge = 0.04 * (hi - lo)
+    for m, y, sym in ((f >= hi, hi - edge, "^"), (f <= lo, lo + edge, "v")):
+        if m.any():
+            ax.plot(x[m], np.full(m.sum(), y), sym, color=color, ms=6, mec="k", mew=0.4, zorder=7)
+
+
 def atlas_page(ephem, gaia_tab, tess=None, title="", bands=("G", "BP", "RP"), out=None):
     """Three-row atlas page.
 
@@ -138,7 +161,12 @@ def atlas_page(ephem, gaia_tab, tess=None, title="", bands=("G", "BP", "RP"), ou
     for band in bands:
         if np.any(gaia_tab["band"] == band):
             data[band] = normalize_band(ephem, gaia_tab, band)
-    lo, hi = _display_limits(tnorm, [d[1][~d[3]] for d in data.values()])
+    ref_band = "G" if "G" in data else (next(iter(data)) if data else None)   # G sets limits when present
+    if ref_band:
+        _, gf, ge, gr = data[ref_band]
+        lo, hi = _display_limits(tnorm, gf[~gr], ge[~gr])
+    else:
+        lo, hi = _display_limits(tnorm, [], [])
 
     if tnorm is not None:
         tph = ephem.phase(tt)
@@ -149,27 +177,21 @@ def atlas_page(ephem, gaia_tab, tess=None, title="", bands=("G", "BP", "RP"), ou
 
     n_off = 0
     for band, (t, f, e, rej) in data.items():
-        ph, sph = ephem.phase(t), ephem.phase_sigma(t)
+        ph = ephem.phase(t)
         st = BAND_STYLE.get(band, {})
         inr = (f > lo) & (f < hi)
         good, bad = ~rej & inr, rej & inr
         off_hi, off_lo = f >= hi, f <= lo
         n_off += int(off_hi.sum() + off_lo.sum())
         for ax, x in panels(ph):
-            ax.errorbar(x[good], f[good], yerr=e[good], xerr=sph[good], fmt="o", lw=0.8,
+            ax.errorbar(x[good], f[good], yerr=e[good], fmt="o", lw=0.8,
                         mec="k", mew=0.4, color=st.get("color"), ms=st.get("ms", 4),
                         zorder=st.get("zorder", 3),
                         label=f"Gaia {band} ({(~rej).sum()})" if ax is ax_full else None)
             if bad.any():
                 ax.plot(x[bad], f[bad], "o", mfc="none", mec=st.get("color"), ms=st.get("ms", 4),
                         label=f"{band} rejected ({rej.sum()})" if ax is ax_full else None)
-            edge = 0.015 * (hi - lo)
-            if off_hi.any():
-                ax.plot(x[off_hi], np.full(off_hi.sum(), hi - edge), "^", color=st.get("color"), ms=6,
-                        mec="k", mew=0.4, zorder=7, clip_on=False)
-            if off_lo.any():
-                ax.plot(x[off_lo], np.full(off_lo.sum(), lo + edge), "v", color=st.get("color"), ms=6,
-                        mec="k", mew=0.4, zorder=7, clip_on=False)
+            _offscale_markers(ax, x, f, lo, hi, st.get("color"))
             if band == "G" and "rejected_by_variability" in gaia_tab.colnames:
                 sel_g = (gaia_tab["band"] == "G") & np.isfinite(gaia_tab["flux"])
                 vr = np.asarray(gaia_tab["rejected_by_variability"][sel_g]).astype(bool) & inr
@@ -180,23 +202,34 @@ def atlas_page(ephem, gaia_tab, tess=None, title="", bands=("G", "BP", "RP"), ou
         ax_full.plot([], [], "^", color="0.5", mec="k", mew=0.4, label=f"off-scale ({n_off})")
     ax_full.set_ylim(lo, hi)
 
-    w1 = ephem.primary_width or 0.05
-    w2 = ephem.secondary_width or w1
-    ax_p.set_xlim(-min(2 * w1, 0.5), min(2 * w1, 0.5))
-    ax_s.set_xlim(-min(2 * w2, 0.5), min(2 * w2, 0.5))
+    # Zoom half-width: twice the eclipse width, kept between 0.05 and 0.25 of the orbit
+    # (narrower is unreadable; wider means near-sinusoidal variation, where the zoom adds nothing).
+    def half(w):
+        return 0.25 if (w is None or not np.isfinite(w) or w > 0.25) else float(np.clip(2 * w, 0.05, 0.25))
+    hp = half(ephem.primary_width)
+    hs = half(ephem.secondary_width if ephem.secondary_width else ephem.primary_width)
+    ax_p.set_xlim(-hp, hp)
+    ax_s.set_xlim(-hs, hs)
     ax_s.set_xlabel(f"Phase − {sec:.3f}"); ax_p.set_xlabel("Phase")
     ax_full.set_xlim(-0.5, 0.5)
     ax_full.set_ylabel("Normalised flux")
     ax_full.set_xlabel("Phase")
     ax_p.set_title("Primary", fontsize=10); ax_s.set_title("Secondary", fontsize=10)
     ax_full.legend(fontsize=8, ncol=2, loc="lower left", framealpha=0.85)
-    ax_full.set_title(f"{title}   P = {ephem.period:.6f} d", fontsize=11)
+    sig = float(np.nanmedian(ephem.phase_sigma(data["G"][0]))) if "G" in data and len(data["G"][0]) else np.nan
+    sig_txt = "" if not np.isfinite(sig) else f"   σφ(Gaia) = {sig:.3f}"
+    warn = "   ⚠ ephemeris too uncertain at Gaia epochs" if np.isfinite(sig) and sig > 0.05 else ""
+    ax_full.set_title(f"{title}   P = {ephem.period:.6f} d{sig_txt}{warn}", fontsize=10,
+                      color="#b00020" if warn else "black")
 
     if "G" in data:
         t, f, e, rej = data["G"]
         yr = Time(t + 2457000.0, format="jd", scale="tdb").decimalyear
-        sc = ax_t.scatter(yr[~rej], f[~rej], c=ephem.phase(t)[~rej], cmap="twilight",
+        inr = ~rej & (f > lo) & (f < hi)
+        sc = ax_t.scatter(yr[inr], f[inr], c=ephem.phase(t)[inr], cmap="twilight",
                           vmin=-0.5, vmax=0.5, s=18, edgecolor="k", linewidth=0.3)
+        _offscale_markers(ax_t, yr[~rej], f[~rej], lo, hi, "0.5")
+        ax_t.set_ylim(lo, hi)
         fig.colorbar(sc, ax=ax_t, label="Phase", pad=0.01)
         ax_t.set_xlabel("Year"); ax_t.set_ylabel("Gaia G (norm.)")
 
