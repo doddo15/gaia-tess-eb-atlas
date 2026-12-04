@@ -1,172 +1,239 @@
 # ebatlas: Repository Guide
 
-Nov 4, 2026 · @Dom
+Updated Dec 4, 2026 · @Dom
+
+What every file in the repo is for and how to use it. For the step-by-step plan (refit, DR4
+atlas, moving to another computer) see [RUNBOOK.md](RUNBOOK.md); for what changed when, see
+[RELAY_LOG.md](RELAY_LOG.md).
 
 ## The big picture
 
-The repo is one pipeline: each catalog EB is cross-matched to Gaia, its Gaia epochs are folded on the catalog ephemeris, and the result is one atlas page plus one row of summary.csv.
+One pipeline, run in numbered steps. Each catalog EB gets a Gaia ID, its ephemeris is refit
+from every TESS sector and graded, and Gaia epoch photometry is folded on that ephemeris
+(first DR3 as a check, then DR4). The output is one atlas page and one summary row per EB.
 
-&#91;embedded content: ebatlas pipeline · 8 steps, 1 extension\]
-
-The catalog's ephemeris also drives the eclipse-geometry step and the fold. DR4 epoch astrometry uses the same Gaia IDs but doesn't feed the pages yet.
+```
+TEBC.csv ──01──> tebc_dr3_xmatch.ecsv ─────────────06 (step 1)──> tebc_dr4_xmatch.ecsv
+    │                                                                    │
+    ├──04 --download-only──> cache/tess/  (desktop, needs internet)      │
+    │                            │                                       │
+    │            04 --offline on SLURM, 50 shards ──05 merge──>          │
+    │                 tebc_refit.csv + _timings.csv + _sectors.csv       │
+    │                            │                                       │
+    │                    07 grade──> tebc_refit_graded.csv               │
+    │                            │                                       │
+    ├──03 DR3 verification <─────┤                                       │
+    └──────────────────────────06 DR4 subset atlas <─────────────────────┘
+                               02 full DR4 atlas (ebatlas-build)
+```
 
 Two standard tables let the pieces swap in and out:
 
-- **Catalog table** (`catalogs.UNIFIED_COLUMNS`): eb\_id, tic\_id, period, t0 in BTJD, their errors, eclipse widths. Rows key on eb\_id (e.g. TIC441794509.02) because a few TICs host two signals.
-- **Epoch table** (`gaia_epochs.STANDARD_COLUMNS`): one row per band per transit with band, time\_gaia, btjd, flux, flux\_err, mag, rejected. DR4 adds transit\_id, fov, n\_ccd, n\_ccd\_outlier and suspect.
+- **Catalog table** (`catalogs.UNIFIED_COLUMNS`): eb_id, tic_id, period, t0 in BTJD, their
+  errors, eclipse widths and secondary phase. Rows key on eb_id (e.g. TIC441794509.02)
+  because a few TICs host two signals. `apply_refit` adds `ephem_source` (refit/catalog) and
+  `refit_grade`.
+- **Epoch table** (`gaia_epochs.STANDARD_COLUMNS`): one row per band per transit with band,
+  time_gaia, btjd, flux, flux_err, mag, rejected. DR4 adds transit_id, fov, n_ccd,
+  n_ccd_outlier and suspect.
 
-Every reader converts into these, and everything downstream reads only these. A new catalog or data release needs one converter, not changes to the plotting.
+Every reader converts into these, and everything downstream reads only these. A new catalog or
+data release needs one converter, not changes to the plotting.
+
+Time conventions used everywhere: Gaia time = BJD_TCB − 2455197.5; TESS BTJD = BJD_TDB −
+2457000; the ~19 s TCB−TDB offset is handled in `ephemeris.py`. DR4 epoch times are barycentric.
+
+## Scripts, in the order you run them
+
+All scripts run from the repo root. "Network" means the Gaia archive or MAST.
+
+| Script | What it does | Reads → writes | Network? |
+| --- | --- | --- | --- |
+| scripts/01_prepare_dr3_xmatch.py | Stage 1: TIC → Gaia DR3 IDs plus DR3 context (RUWE, epoch-photometry flag, DR3 EB class). Add `--tic-dr3 <file>` to use the Hardegree-Ullman et al. table first. | TEBC.csv → data/tebc_dr3_xmatch.ecsv | Yes |
+| scripts/04_refit_tebc.py | Refits every ephemeris from all TESS sectors. `--download-only` fills the TESS cache (desktop); `--offline --shard i --nshards N` refits from the cache (cluster). Resumable: finished targets are skipped. `--sample 100` for a trial. | TEBC.csv, cache/tess/ → data/tebc_refit_part*.csv, runs/refit_oc/ | Download step only |
+| scripts/05_merge_refit.py | Merges the shard files and prints a summary. | parts → data/tebc_refit.csv, _timings.csv, _sectors.csv, _summary.png | No |
+| scripts/07_grade_refit.py | Re-fits each ephemeris robustly from its sector timings and grades it A/B/C/– (see refit_grade.py). Takes seconds. | data/tebc_refit*.csv → data/tebc_refit_graded.csv | No |
+| scripts/03_verify_dr3.py | DR3 verification: folds DR3 epoch photometry on the refit ephemerides, scans for a phase offset, writes pages and verification.csv. `--limit`, `--sample`, `--min/max-period`, `--no-refit`. | TEBC.csv, xmatch → verify_dr3*/ | Gaia only (TESS from cache) |
+| scripts/06_dr4_subset.py | DR4 day-one: cross-matches all of TEBC DR3 → DR4 (cached), prints day-one counts, then folds DR4 epoch photometry for a subset. Defaults: grade-A, detached EBs, new-in-DR4 first, `--limit 20`. Widen with `--grades AB`, `--all-morphologies`. `--xmatch-only` stops after the cross-match. | TEBC.csv, both xmatches, graded refit, cache/tess → data/tebc_dr4_xmatch.ecsv, cache/dr4_epoch_photometry/, runs/dr4_prelim/ | Gaia only |
+| scripts/02_release_day.sh | Full DR4 atlas via `ebatlas-build --release dr4`, using the graded refit. Extra flags pass through, e.g. `--limit 10`. | → atlas_dr4/ | Gaia only |
+
+Helper scripts (run as needed):
+
+| Script | Purpose |
+| --- | --- |
+| scripts/check_data.py | Lists the gitignored data files that `git clone` does not bring (essential / useful / private / other), writes a checksum manifest, and checks a copy against it. Use it when moving computers (RUNBOOK Part 4). |
+| scripts/check_tess_cache.py | Is every TEBC target in the TESS cache? Run before and after copying the cache to the cluster. |
+| scripts/diagnose_errors.py | Where the Gaia-vs-TESS misfit comes from (in vs out of eclipse, by magnitude). `--noise-curve` builds data/dr3_noise_curve.ecsv from DR3 constant stars the first time. |
+| scripts/audit_tess_coverage.py | Which sectors each star fell on (tess-point) vs what MAST has vs what the refit used. |
+| scripts/inspect_datalink.py | Downloads a few DataLink products and prints their real layout. Saves to data/datalink_samples/. |
+
+## Cluster files (slurm/)
+
+| File | Purpose |
+| --- | --- |
+| slurm/_env.sh | Sourced by every job: `module load miniconda3; source activate ebatlas`, `cd` to the submit directory, one BLAS thread per process, `TESS_CACHE` (default cache/tess). |
+| slurm/submit_all.sh | `bash slurm/submit_all.sh`: checks TEBC.csv and the cache are present, submits the refit array and a merge job that runs after it. |
+| slurm/refit_array.sbatch | 50-shard offline refit (4 cores, 8 GB, 2 h each; at most 25 running). |
+| slurm/merge.sbatch | Runs 05_merge_refit.py after the array. |
+| slurm/test.sbatch | 20-EB offline test (~10 min). |
+| slurm/README.md | Short version of the above. |
+
+Always submit with `sbatch` from the repo root; logs go to slurm_logs/.
 
 ## Package modules (src/ebatlas/)
 
-The package has 13 modules in four groups. Core logic runs offline; data access needs the Gaia archive or MAST.
-
-**Core logic (offline)**
+**Time and ephemerides**
 
 | File | What it does | Main calls |
 | --- | --- | --- |
-| ephemeris.py | Gaia time (BJD\_TCB − 2455197.5) to and from TESS BTJD, handling the \~19 s TCB/TDB offset. The Ephemeris class gives phase, propagated phase uncertainty, and in-eclipse tests in three modes: nominal, secure (in eclipse even with 2σ drift), possible. | `Ephemeris(...)`, `.phase(t)`, `.phase_sigma(t)`, `.in_primary(t, mode)`, `gaia_time_to_btjd()` |
-| catalogs.py | Loads EB catalogs into the catalog table. `read_tebc` handles every TEBC quirk: trailing commas, swapped Galactic columns, duplicate TICs, −1 placeholders, errors rounded to zero. Other catalogs use a column mapping (only an `example` template so far). | `load_catalog(path, "tebc")`, `row_to_ephemeris(row)` |
-| eclipses.py | Measures eclipse width, depth and secondary phase from a folded TESS light curve. TEBC lacks these, and they decide which Gaia points are in eclipse. | `measure_eclipses(ephem, t, flux)` |
+| ephemeris.py | Gaia time ↔ BTJD (with the TCB/TDB offset). `Ephemeris` gives phase, propagated phase uncertainty and in-eclipse tests (nominal, secure, possible). | `Ephemeris(...)`, `.phase(t)`, `.phase_sigma(t)`, `.in_primary(t, mode)`, `gaia_time_to_btjd()` |
+| eclipses.py | Measures eclipse widths, depths and secondary phase from a folded TESS light curve (TEBC lacks these). | `measure_eclipses(ephem, t, flux)` |
 | planning.py | Phase uncertainty of each ephemeris at DR4 start, middle and end. | `phase_sigma_table(cat)` |
-| plotting.py | `summarize` computes per-target statistics (epoch counts, in-eclipse counts, depth S/N, Gaia-flagged outliers in eclipse). `atlas_page` draws the three-row figure. | `summarize(ephem, epochs)`, `atlas_page(...)` |
-| synthetic.py | Simulated EB light curves, Gaia-like sampling, and complete DR4 epoch\_photometry files with the exact data-model columns. Used by tests and the rehearsal. | `make_dr4_epoch_photometry(ephem, source_id)` |
 
-**Data access (network)**
+**Catalogs and cross-matching**
 
 | File | What it does | Main calls |
 | --- | --- | --- |
-| crossmatch.py | Stage 1 maps TIC → DR3 (from the Hardegree-Ullman et al. 2026 table if you have it, else TIC → DR2 → DR3 queries, else position) and attaches DR3 context. Stage 2 maps DR3 → DR4 and checks `has_epoch_photometry` in one uploaded-table query. Also finds Gaia neighbours of a target. Unconfirmed DR4 names live in `DR4_XMATCH`. | `prepare_dr3_crossmatch(cat)`, `load_tic_dr3_table(path, tic_ids)`, `dr3_to_dr4(ids)`, `gaia_neighbours(ra, dec)` |
-| gaia\_epochs.py | DR3 epoch photometry fetch and conversion; its DR4 function forwards to dr4\_photometry. | `fetch_dr3_epoch_photometry(ids)` |
-| dr4\_photometry.py | DR4 epoch photometry: converts the data-model format and its flags, reads downloaded files, downloads with a per-source cache and retries, forecasts per-transit noise with PyGaia. Unconfirmed release string lives in `DR4_DATALINK`. | `read_epoch_photometry(file)`, `fetch_dr4_epoch_photometry(ids)`, `per_transit_g_noise_forecast(G)` |
-| tess.py | Pulls and stitches TESS light curves through lightkurve, SPOC first. | `fetch_tess_lc(tic)` |
-| dr4\_tables.py | Reference list of DR4 tables relevant to the project, with the assumed schema name. Nothing to run. | — |
+| catalogs.py | Loads EB catalogs into the catalog table; `read_tebc` handles TEBC's quirks. `apply_refit` swaps in refit ephemerides (status ok and grade A/B only; catalog values elsewhere). | `load_catalog(path, "tebc")`, `row_to_ephemeris(row)`, `apply_refit(cat, refit)` |
+| crossmatch.py | Stage 1 TIC → DR3 (published table, else TIC → DR2 → DR3 queries, else position) with DR3 context. Stage 2 DR3 → DR4 through `gaiadr4.dr3_neighbourhood` plus flags and memberships (vari_eclipsing_binary, nss_two_body_orbit, nss_acceleration_astro). ADQL calls retry on 429. | `prepare_dr3_crossmatch(cat)`, `dr3_to_dr4(ids)`, `dr4_day_one_summary(xm)`, `gaia_neighbours(ra, dec)` |
+| dr4_subset.py | DR4 cross-match for the whole catalog (cached) and the subset choice for 06 (grade, detached width 0.003–0.2, new-in-DR4 first). | `dr4_crossmatch_all(...)`, `select_subset(...)` |
+| dr4_tables.py | Reference list of DR4 archive tables used by the project. Nothing to run. | `qualified(name)` |
+
+**Gaia data access**
+
+| File | What it does | Main calls |
+| --- | --- | --- |
+| datalink.py | Shared DataLink access: falls back between data structures, retries only transient errors, parses multi-source tables. | `load(...)`, `iter_tables(...)`, `split_by_source(...)` |
+| gaia_epochs.py | DR3 epoch photometry fetch (cached per source) and conversion to the epoch table; applies DR3 photometry flags. | `fetch_dr3_epoch_photometry(ids, cache_dir=...)` |
+| dr4_photometry.py | DR4 epoch photometry: converts the data-model columns and flags, reads files, downloads in batches of 10 with waits and a per-source cache (failed batches are retried next run, not marked empty), PyGaia noise forecast. | `read_epoch_photometry(file)`, `fetch_dr4_epoch_photometry(ids, cache_dir)` |
+| noise.py | Empirical per-transit G noise from DR3 constant stars (the instrumental floor). | `fetch_constant_stars()`, `noise_curve(stars)`, `interp_curve(curve, G)` |
+
+**TESS data and the refit**
+
+| File | What it does | Main calls |
+| --- | --- | --- |
+| tess.py | One light curve per sector from SPOC, TESS-SPOC or QLP (in that order); compact .npz cache (~0.5 MB a target); `offline=True` reads only the cache. | `fetch_tess_lc(tic, cache_dir, offline)`, `save_compact`, `load_compact` |
+| templates.py | Light-curve templates from folded TESS data, shared by refit and verification. | `tess_template(...)`, `GriddedTemplate` |
+| ephemeris_fit.py | Per-sector eclipse timings against the template (depth-aligned, with a whole-orbit retry), sector quality control, linear fit with ML jitter and outlier clipping, O−C figure. | `refit_ephemeris(...)`, `sector_timing(...)`, `linear_fit(...)`, `oc_figure(...)` |
+| errors.py | Error model shared by refit and Gaia fits: ML jitter and the instrumental floor. | `jitter_ml(...)`, `instrumental_floor(...)` |
+| refit_catalog.py | Runs the refit over a catalog: parallel processes, resumable, sharded, per-target error capture; also the download-only pass and the shard merge. | `refit_catalog(...)`, `download_catalog(...)`, `merge_parts(...)` |
+| refit_summary.py | Summary numbers and figure for a merged refit. | `summarize_refit(path)` |
+| refit_grade.py | Robust re-fit from the sector timings (Theil–Sen start, 4σ clipping with a 1%-of-orbit floor, none below 4 timings) and grades: A rms O−C ≤ 0.005 of the orbit, B ≤ 0.02, C timings disagree, – fewer than 2 timings. | `grade_refit(summary, timings)`, `robust_ephemeris(E, T, err)` |
+| coverage.py | Which sectors a star fell on vs what MAST has vs what was used. | `audit_target(...)`, `coverage_figure(...)` |
+
+**Verification, plots and the atlas**
+
+| File | What it does | Main calls |
+| --- | --- | --- |
+| verify.py | Folds Gaia epochs on TESS ephemerides and checks the eclipses land where TESS says: period agreement, phase-offset scan against the TESS template, χ² split in/out of eclipse. Works for DR3 and DR4 (`release=`, `id_col=`). | `verify_dr3(cat, xmatch, out_dir, ...)`, `phase_offset_scan(...)` |
+| plotting.py | `summarize` gives per-target statistics; `atlas_page` draws the page (full fold, primary and secondary zooms, G vs time). Y-limits come from TESS (or G), never one wild point; off-scale points are edge triangles; the title shows the ephemeris phase uncertainty at Gaia epochs and warns above 0.05. | `summarize(ephem, epochs)`, `atlas_page(ephem, tab, tess=...)` |
+| atlas.py | `build_pages` does the per-target work; `build_atlas_dr3`/`build_atlas_dr4` are the full flows; `main` is the `ebatlas-build` command (`--refit` takes the graded file). | `ebatlas-build ...` |
+| synthetic.py | Simulated EB light curves, Gaia-like sampling and DR4-format files, for tests and rehearsals. | `eb_model(...)`, `make_dr4_epoch_photometry(...)` |
 
 **DR4 epoch astrometry (the tertiary-companion extension)**
 
 | File | What it does | Main calls |
 | --- | --- | --- |
-| dr4\_astrometry.py | Reads EPOCH\_ASTROMETRY files, builds barycentric times (filling missing corrections), flattens to along-scan CCD measurements, and fits a single-star model, a circular-orbit periodogram and an eccentric orbit grid. Use `include_excess_noise=False` when hunting binarity. | `read_epoch_astrometry`, `transit_times`, `al_observations`, `fit_five_parameter_al`, `astrometric_periodogram`, `orbit_grid_fit` |
+| dr4_astrometry.py | Reads EPOCH_ASTROMETRY files, builds barycentric times, flattens to along-scan CCD measurements, fits a single-star model, a circular-orbit periodogram and an eccentric orbit grid. Use `include_excess_noise=False` when hunting binarity. | `read_epoch_astrometry`, `al_observations`, `fit_five_parameter_al`, `orbit_grid_fit` |
 
-**Orchestration**
-
-| File | What it does | Main calls |
-| --- | --- | --- |
-| atlas.py | `build_pages` does the per-target work: light curve, eclipse geometry if missing, fold, summary, figure, summary.csv. `build_atlas_dr3` and `build_atlas_dr4` are the two full flows; `main` is the `ebatlas-build` command. | `build_pages(...)`, `ebatlas-build` |
-
-## Scripts, examples and tests
-
-Scripts are the two release steps; examples are self-contained demos; tests check everything offline.
+## Examples and tests
 
 | File | Purpose | Network? |
 | --- | --- | --- |
-| scripts/01\_prepare\_dr3\_xmatch.py | Stage 1 for all of TEBC; writes data/tebc\_dr3\_xmatch.ecsv. Pass `--tic-dr3 <file>` to use the Hardegree-Ullman et al. table instead of per-target queries. Run before the relay. | Yes (DR3 context query) |
-| scripts/02\_release\_day.sh | Stage 2, fetch and pages via `ebatlas-build --release dr4`. Extra flags pass through, e.g. `--limit 10`. | Yes |
-| examples/synthetic\_demo.py | Quickest install check; makes docs/synthetic\_demo.png. | No |
-| examples/tebc\_ephemeris\_precision.py | Phase precision of TEBC ephemerides at DR4 epochs; makes docs/tebc\_phase\_precision.png. | No |
-| examples/release\_day\_rehearsal.py | Full DR4 dress rehearsal on synthetic data-model files; writes docs/release\_rehearsal/. | No |
-| examples/dr4\_astrometry\_sample.py | Diagnostics on a DR4 epoch-astrometry file; writes to private\_figures/. | No |
+| examples/synthetic_demo.py | Quickest install check; makes docs/synthetic_demo.png. | No |
+| examples/tebc_ephemeris_precision.py | Phase precision of the catalog ephemerides at DR4 epochs; makes docs/tebc_phase_precision.png. | No |
+| examples/release_day_rehearsal.py | DR4 dress rehearsal on synthetic data-model files; writes docs/release_rehearsal/. | No |
+| examples/dr4_astrometry_sample.py | Diagnostics on a DR4 epoch-astrometry file; writes to private_figures/. | No |
 
-The tests run with `pytest`:
+`pytest -q` runs everything offline (72 pass, 1 skipped without the private sample):
 
 | Test file | Covers |
 | --- | --- |
-| test\_ephemeris.py | Time conversion, phase wrapping, phase-uncertainty growth, eclipse masks |
-| test\_catalogs.py, test\_tebc\_and\_eclipses.py | TEBC quirks (7-row fixture in tests/data/), eclipse measurement, ragged summaries |
-| test\_gaia\_epochs.py | DR3 epoch-photometry conversion |
-| test\_dr4\_photometry.py | DR4 reader and flags, file round trip, outlier counting, DR3→DR4 match resolution, TIC/DR3 table loading |
-| test\_dr4\_astrometry.py | Synthetic fits always; one extra test runs only when your pre-release file is in tests/private/ |
+| test_ephemeris.py | Time conversion, phase wrapping, phase-uncertainty growth, eclipse masks |
+| test_catalogs.py, test_tebc_and_eclipses.py | Catalog mapping, TEBC quirks (fixture in tests/data/), eclipse measurement |
+| test_gaia_epochs.py, test_datalink.py | DR3 conversion; DataLink fallbacks, retries and parsing |
+| test_dr4_photometry.py, test_dr4_release.py | DR4 reader and flags; DR3→DR4 match, day-one summary, subset run, 429 retries, dropped connections |
+| test_outliers_and_periods.py | Gaia flags, file-name source IDs, plot limits, double-period refold, shared normalisation |
+| test_ephemeris_fit.py, test_refit_hardening.py | Refit recovers periods, sector QC, wide retry, diluted sectors, jitter, outlier sectors |
+| test_refit_catalog.py | Resume, shards, offline retry, merge, cache safety under parallel downloads |
+| test_refit_grade.py | Grades, robust clipping, `apply_refit` grade filter, plot limits with one wild point |
+| test_verify.py, test_diagnostics.py | Phase-offset recovery, verification offline, error diagnostics, coverage audit |
+| test_dr4_astrometry.py | Synthetic fits; one test runs only when the private sample is in tests/private/ |
 
-## Docs, config and data folders
+## Docs and configuration
 
-Everything public lives in docs/; anything from pre-release data or large downloads is gitignored.
+| Path | What it is |
+| --- | --- |
+| README.md | Public face: science case, quick start, caveats, roadmap |
+| docs/RUNBOOK.md | The plan as numbered steps, including moving to another computer |
+| docs/Repo_Guide.md | This file |
+| docs/RELAY_LOG.md | Dated notes for the next person in the relay |
+| docs/DR4_NOTES.md | What we learned from the draft data model and the pre-release sample |
+| docs/release_rehearsal/, docs/*.png | Synthetic outputs (fake source IDs 9000…), safe to publish |
+| CONTRIBUTING.md, CONTRIBUTORS.md | How to join in, pre-release data rules, contributor list |
+| environment.yml | Conda environment `ebatlas` (Python 3.12, astroquery ≥ 0.4.11, lightkurve, PyGaia, tess-point, the repo itself in editable mode) |
+| pyproject.toml | Package definition and the `ebatlas-build` command |
+| .gitignore | Keeps data, caches, run outputs and pre-release material out of git |
 
-| Path | What it is | In git? |
-| --- | --- | --- |
-| README.md | Public face: science case, status table, release-day plan, figures, pitfalls | Yes |
-| docs/DR4\_NOTES.md | What we learned from the draft data model and the pre-release sample. It paraphrases the draft, so move it to a private location if the draft isn't public yet. | Yes |
-| docs/RELAY\_LOG.md | Dated handoff notes for the next person in the relay | Yes |
-| docs/release\_rehearsal/ | Synthetic rehearsal output (fake source IDs 9000…), safe to publish | Yes |
-| CONTRIBUTING.md, CONTRIBUTORS.md | Good first issues, pre-release data rules, contributor list | Yes |
-| pyproject.toml | Package definition and the `ebatlas-build` command; `pip install -e ".[dev,online]"` adds pytest, astroquery, lightkurve, PyGaia and Polars | Yes |
-| LICENSE | MIT; put your name in | Yes |
-| data/ | Catalog files and cross-match outputs (TEBC.csv, tebc\_dr3\_xmatch.ecsv, the TIC/DR3 table) | README only |
-| tests/private/ | Pre-release Gaia files | No |
-| private\_figures/ | Figures made from pre-release data | No |
-| cache/, atlas\*/ | Per-source DR4 downloads and atlas output | No |
+## Data files (gitignored)
 
-The rule for pre-release data: files go only in tests/private/ and figures only in private\_figures/. Never post either before the release.
+None of these are in git, so a fresh clone has none of them. `python scripts/check_data.py`
+lists what is present; RUNBOOK Part 4 shows how to carry them to another computer.
 
-## How to use it
+| Path | Made by | Used by | If lost |
+| --- | --- | --- | --- |
+| data/TEBC.csv | Download (Prša et al. 2022) | everything | Re-download |
+| data/tebc_dr3_xmatch.ecsv | 01 | 03, 06, 02 | ~4,600 archive queries |
+| data/tebc_dr4_xmatch.ecsv | 06 (step 1) | 06, inspect_datalink | Rerun 06 `--refresh-xmatch` (archive may 429) |
+| data/tebc_refit.csv, _timings.csv, _sectors.csv | 05 (cluster) | 07, 03, apply_refit | Full cluster refit |
+| data/tebc_refit_graded.csv | 07 | 06, 02 | Seconds |
+| data/dr3_noise_curve.ecsv | diagnose_errors `--noise-curve` | 03, 06 | One archive query set |
+| cache/tess/ | 04 `--download-only` | 04, 03, 06, 02 | Days of MAST downloads (3–6 GB) |
+| cache/dr3_epoch_photometry/, cache/dr4_epoch_photometry/ | 03, 06 | same | Slow DataLink fetches |
+| runs/refit_oc/ | 04 (cluster) | looking by eye | Full cluster refit |
+| runs/, verify_dr3*/, atlas*/ | 03, 06, 02 | your notes | Rerun the script |
+| tests/private/, private_figures/ | You (pre-release sample) | test_dr4_astrometry, astrometry example | Not replaceable |
 
-There are four ways in: install and test, prepare now, run on release day, and work interactively.
+**Pre-release data rule:** files go only in tests/private/ and figures from them only in
+private_figures/. Never commit or post either.
 
-1. Install and check: `pip install -e ".[dev,online]"`, then `pytest`. All tests should pass.
-2. Rehearse offline anytime: `python examples/release_day_rehearsal.py data/TEBC.csv`.
-3. Prepare before the relay: `python scripts/01_prepare_dr3_xmatch.py data/TEBC.csv data/tebc_dr3_xmatch.ecsv`, adding `--tic-dr3 <path>` if you downloaded the TIC/DR3 table.
-4. On release day: confirm `DR4_XMATCH` and `DR4_DATALINK`, run `scripts/02_release_day.sh --limit 10`, check the pages, then run without `--limit`.
-
-For notebook work the pieces combine directly:
+## Working in a notebook
 
 ```python
-from ebatlas.catalogs import load_catalog, row_to_ephemeris
+from ebatlas.catalogs import load_catalog, apply_refit, row_to_ephemeris
 from ebatlas.dr4_photometry import read_epoch_photometry
+from ebatlas.tess import load_compact
 from ebatlas.plotting import summarize, atlas_page
 
-cat = load_catalog("data/TEBC.csv", "tebc")
-eph = row_to_ephemeris(cat[0], primary_width=0.03)   # widths: catalog, measured, or yours
-epochs = read_epoch_photometry("some_dr4_file.xml")  # {source_id: table}
+cat = apply_refit(load_catalog("data/TEBC.csv", "tebc"), "data/tebc_refit_graded.csv")
+row = cat[cat["refit_grade"] == "A"][0]
+eph = row_to_ephemeris(row)
+epochs = read_epoch_photometry("cache/dr4_epoch_photometry/<file>")   # {source_id: table}
 sid, tab = next(iter(epochs.items()))
 print(summarize(eph, tab))
 atlas_page(eph, tab, out="page.png")
 ```
 
-For the astrometry extension, `read_epoch_astrometry` → `al_observations(tab, include_excess_noise=False)` → `fit_five_parameter_al` per source; a UWE well above 1 is a cue to run `orbit_grid_fit`.
+For the astrometry extension: `read_epoch_astrometry` → `al_observations(tab,
+include_excess_noise=False)` → `fit_five_parameter_al` per source; a UWE well above 1 is a cue
+to run `orbit_grid_fit`.
 
-## Cross-matching TIC to Gaia: our route vs. the published table
+## Background: TIC → Gaia DR3 cross-matching
 
-The published TIC/Gaia DR3 table (Hardegree-Ullman et al. 2026, RNAAS 10, 77) follows the same route as our stage 1, so the repo now uses it first and keeps our queries as the fallback. Both start from TIC v8.2's Gaia DR2 IDs and go through `gaiadr3.dr2_neighbourhood`. They differ in what they keep.
+The published TIC/Gaia DR3 table (Hardegree-Ullman et al. 2026, RNAAS 10, 77;
+doi:10.3847/2515-5172/ae5b91, table doi:10.26134/exofop6) follows the same route as stage 1
+(TIC v8.2 → DR2 → dr2_neighbourhood → DR3) but keeps only matches within 100 mas and |ΔG| ≤
+0.2 mag. With `--tic-dr3`, stage 1 uses that table first (read lazily with Polars, so only
+TEBC rows load), falls back to our queries for TICs it lacks and to a 2″ position match for
+TICs without a DR2 ID, and flags every match with `passes_hu26_cuts` and `shared_dr3_id`.
+The ΔG cut can drop deep EBs whose mean magnitude changed between releases; the fallback
+recovers them and the flag marks them for a look by eye. Cite the paper and table if you use it.
 
-|  | Our query route | Published table |
+## DR4 settings (confirmed Dec 2–4, 2026)
+
+| Setting | Where | Value |
 | --- | --- | --- |
-| Route | TIC v8.2 → DR2 → dr2\_neighbourhood → DR3 | Same |
-| Quality cuts | None; closest match kept, candidate count recorded | Distance < 100 mas and abs(ΔG) ≤ 0.2 mag |
-| TICs without a DR2 ID | Position match within 2″ | Dropped |
-| Two DR3 IDs for one TIC | Closest kept, `n_dr3_candidates` = 2 | Both kept (73 TICs total) |
-| One DR3 ID for two TICs | Now flagged `shared_dr3_id` | Kept (\~10 million, a TIC v7→v8 artifact) |
-| Cost | \~4,600 archive queries per run | One download; ExoFOP and the NASA Exoplanet Archive also list DR3 IDs as TIC aliases |
-| Citable | No | Yes: doi:10.3847/2515-5172/ae5b91, table doi:10.26134/exofop6 |
-
-How the repo combines them (`prepare_dr3_crossmatch(cat, tic_dr3=path)`):
-
-1. Published table first. `load_tic_dr3_table` scans it lazily with Polars, so only TEBC rows load; the 33 GB file never sits in memory. Column names are auto-detected.
-2. TICs the table lacks fall back to our query route, which applies no cuts.
-3. TICs with no DR2 ID fall back to the position match.
-4. Every match gets `passes_hu26_cuts`, so query matches face the same standard.
-
-The cuts matter for this project in two ways:
-
-- **Variable stars.** The ΔG ≤ 0.2 cut compares DR2 and DR3 mean magnitudes. Mean magnitudes of deep EBs, or systems split into components in DR3, can shift by more, so some TEBC systems may be missing from the table. Those are exactly worth recovering; the fallback does it, and the flag marks them for a look by eye.
-- **Shared IDs.** Two TEBC entries pointing at one Gaia star usually means one TIC is a 2MASS-era duplicate. `shared_dr3_id` catches it before you fetch the same light curve twice.
-
-What the table doesn't replace: the DR3 context query (RUWE, DR3 epoch photometry, DR3 EB classification) and stage 2. The paper says the authors plan the same table for DR4 if Gaia ships a DR4–DR3 neighbourhood table, which the DR4 table list includes (dr3\_neighbourhood). That table probably won't exist on release day, so our stage 2 stays the day-one route; swap to theirs once published.
-
-To use it: download the table from ExoFOP (or extract the TEBC TICs from it once and keep that small file), put it in data/, and run stage 1 with `--tic-dr3`. Check the actual column names on first load; pass `columns=` if auto-detection misfires. Cite the paper and table DOI in anything that uses it.
-
-## Release-day checklist
-
-Three settings are educated guesses until DR4 is published; everything else is tested.
-
-| Setting | Where | Current guess | Confirmed by |
-| --- | --- | --- | --- |
-| TAP schema name | `DR4_XMATCH["schema"]` in crossmatch.py, `DR4_SCHEMA` in dr4\_tables.py | gaiadr4 | Archive table browser |
-| dr3\_neighbourhood column names | `DR4_XMATCH` in crossmatch.py | dr3\_source\_id, dr4\_source\_id, angular\_distance, magnitude\_difference | Archive table browser |
-| astroquery data\_release string | `DR4_DATALINK` in dr4\_photometry.py | "Gaia DR4" | astroquery docs or one test fetch |
-
-Confirmed by the draft data model: `all_source_flags.has_epoch_photometry`, the retrieval type EPOCH\_PHOTOMETRY, the epoch\_photometry columns and flags, and barycentric epoch times.
-
-- [ ] Stage 1 run and data/tebc\_dr3\_xmatch.ecsv saved (before the relay)
-- [ ] Three settings checked against the published schema
-- [ ] `scripts/02_release_day.sh --limit 10` run; a few pages checked by eye
-- [ ] Full run started; cache/ resumes it if interrupted
-- [ ] docs/DR4\_NOTES.md moved to private if the draft data model is not yet public
+| TAP schema | `DR4_XMATCH` in crossmatch.py, `DR4_SCHEMA` in dr4_tables.py | gaiadr4 |
+| DR3 → DR4 table | `DR4_XMATCH` | dr3_neighbourhood (DR4 ID column `source_id`, plus `probable_match`) |
+| Epoch-photometry flag | crossmatch.py | all_source_flags.has_epoch_photometry |
+| DataLink release string | `DR4_DATALINK` in dr4_photometry.py, `--data-release` in 06 | "Gaia DR4" |

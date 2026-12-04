@@ -32,7 +32,7 @@ from astropy.table import Table, vstack
 from .ephemeris import gaia_time_to_btjd
 from .dr4_astrometry import decode_transit_id, _stack
 
-# TODO(relay): confirm the data_release string on release day.
+# data_release confirmed 2026-12-04 (DR4 epoch photometry fetched with "Gaia DR4").
 DR4_DATALINK = {"data_release": "Gaia DR4", "retrieval_type": "EPOCH_PHOTOMETRY",
                 "structures": ("DATAMODEL_GAIA", "DATAMODEL_STANDARD")}
 

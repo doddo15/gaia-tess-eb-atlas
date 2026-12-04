@@ -25,6 +25,8 @@ refit_oc/
 # --- Pre-release Gaia data: never commit ---
 tests/private/
 private_figures/
-# figures written next to data products
-data/*.png
+# cluster logs and figures written next to data products
 slurm_logs/
+data/*.png
+# written by scripts/check_data.py when moving computers
+data_manifest.txt

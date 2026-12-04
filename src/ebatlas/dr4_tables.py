@@ -1,9 +1,9 @@
 """DR4 archive products relevant to this project (from the ESA DR4 expected-content table).
 
-Names are archive table names; the TAP schema prefix (e.g. "gaiadr4.") is
-not confirmed yet -- set DR4_SCHEMA on release day.
+Names are archive table names; the TAP schema prefix "gaiadr4." was confirmed against the
+live archive on 2026-12-02.
 """
-DR4_SCHEMA = "gaiadr4"   # TODO(relay): confirm
+DR4_SCHEMA = "gaiadr4"   # confirmed 2026-12-02
 
 TABLES = {
     # Cross-matching (no DR2 link in DR4: TIC -> DR2 -> DR3 -> DR4)
