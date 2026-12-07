@@ -187,3 +187,34 @@ def test_apply_refit_ignores_rows_without_values():
     out = apply_refit(cat, ref)
     assert list(out["ephem_source"]) == ["refit", "catalog"]
     assert out["period"][0] == 1.0001 and out["t0_err"][0] == 1e-3     # masked error -> catalog's kept
+
+def test_prefetch_order_tiers_and_shards():
+    from ebatlas.dr4_subset import prefetch_order, shard
+    xm3 = Table({"eb_id": ["e1", "e2", "e3", "e4", "e5", "e5b"], "dr3_source_id": [1, 2, 3, 4, -1, 1]})
+    xm4 = Table({"dr3_source_id": [1, 2, 3, 4], "dr4_source_id": [11, 21, 31, 41],
+                 "has_epoch_photometry": [True, True, True, False]})
+    graded = Table({"eb_id": ["e1", "e2", "e3", "e5b"], "refit_grade": ["A", "B", "C", "A"]})
+    diag = Table({"eb_id": ["e2"], "grade": ["A"], "n_kept": [6], "width": [0.05], "flags": [""],
+                  "rms_over_width": [0.01], "sig_dr4_over_width": [0.01]})
+    o = prefetch_order(xm3, xm4, graded, diag)
+    # e4 has no epoch photometry, e5 no DR3 match; source 11 (e1 and e5b) appears once
+    assert list(o["dr4_source_id"]) == [21, 11, 31] and list(o["tier"]) == ["core", "ab", "rest"]
+    assert list(shard(o, 0, 2)["dr4_source_id"]) == [21, 31] and list(shard(o, 1, 2)["dr4_source_id"]) == [11]
+    assert list(prefetch_order(xm3, xm4)["tier"]) == ["rest"] * 3     # without grades: one tier
+
+
+def test_parallel_fetchers_keep_each_others_empty_lists(tmp_path, monkeypatch):
+    import astroquery.gaia
+    import ebatlas.datalink as dl
+    from ebatlas.dr4_photometry import fetch_dr4_epoch_photometry
+
+    class FakeGaia:                                                     # the archive has nothing for anyone
+        @staticmethod
+        def load_data(ids, **kw):
+            (tmp_path / "_empty.txt").write_text("99")                 # another fetcher writes meanwhile
+            return {}
+
+    monkeypatch.setattr(astroquery.gaia, "Gaia", FakeGaia)
+    dl._WORKING.clear()
+    fetch_dr4_epoch_photometry([1, 2], cache_dir=tmp_path, chunk=2, between=0)
+    assert sorted(int(x) for x in (tmp_path / "_empty.txt").read_text().split()) == [1, 2, 99]

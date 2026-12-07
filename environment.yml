@@ -9,6 +9,6 @@ dependencies:
   - python=3.12
   - pip
   - pip:
-      - -e .[online,dev]
+      - -e .[online,dev] # this repository plus astroquery, lightkurve, pygaia, polars, tess-point, pytest
       - jupyterlab
       - ipykernel

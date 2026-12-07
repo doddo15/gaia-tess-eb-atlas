@@ -77,3 +77,19 @@ def test_jitter_ml():
     e = np.full(4000, 1.0)
     assert jitter_ml(rng.normal(0, 1.0, 4000), e) < 0.15
     assert abs(jitter_ml(rng.normal(0, np.hypot(1.0, 2.0), 4000), e) - 2.0) < 0.15
+
+
+def test_jitter_ml_mixed_errors_global_maximum():
+    # TIC73177813 (Dec 2026 refit): one precise timing on the line, one far off. The slope
+    # of the likelihood at s = 0 is negative, but the global maximum is at s ~ 1400 s.
+    err = np.array([5.5, 524.5, 23.6, 186.7])
+    resid = np.array([0.0, -0.4, -2.0, 15.5]) * err
+    s = jitter_ml(resid, err)
+    assert 1000 < s < 2000
+
+    def lnL(s):
+        v = err**2 + s**2
+        return -0.5 * np.sum(resid**2 / v + np.log(v))
+    assert lnL(s) > lnL(0.0) + 50
+    # consistent residuals with mixed errors still give zero
+    assert jitter_ml(np.array([0.1, -0.5, 0.8, -1.0]) * err, err) == 0.0

@@ -92,3 +92,43 @@ def select_subset(cat, xm3, xm4, tess_cache="cache/tess", require_refit=True, re
     w = np.nan_to_num(np.asarray(sub["primary_width"], float), nan=0.0)
     order = np.lexsort((-w, ~np.asarray(sub["new_in_dr4"], bool)))     # new first, then widest eclipses
     return sub[order], counts
+
+
+PREFETCH_TIERS = ("core", "ab", "rest")
+
+
+def prefetch_order(xm3, xm4, graded=None, diagnostics=None):
+    """DR4 source IDs to fetch, best first, as a Table (eb_id, dr4_source_id, tier).
+
+    Every EB in the stage-1 file whose DR4 counterpart has epoch photometry (the same set
+    `ebatlas-build --release dr4` fetches), in three tiers: 'core' = clean core from
+    refit_diagnostics (if given), 'ab' = other refit grades A/B (if `graded` given),
+    'rest' = everything else. A source shared by several EBs appears once, in its best tier.
+    """
+    from .refit_diagnostics import clean_core
+    by4 = {int(r["dr3_source_id"]): r for r in xm4}
+    core = set()
+    if diagnostics is not None:
+        core = {str(e) for e in diagnostics["eb_id"][clean_core(diagnostics)]}
+    ab = set()
+    if graded is not None:
+        g = np.asarray(graded["refit_grade"]).astype(str)
+        ab = {str(e) for e in graded["eb_id"][np.isin(g, ["A", "B"])]}
+    best = {}
+    for r in xm3:
+        d3 = int(r["dr3_source_id"])
+        m = by4.get(d3) if d3 > 0 else None
+        if m is None or not _truthy(m["has_epoch_photometry"]):
+            continue
+        eb = str(r["eb_id"]); sid = int(m["dr4_source_id"])
+        tier = 0 if eb in core else (1 if eb in ab else 2)
+        if sid not in best or tier < best[sid][1]:
+            best[sid] = (eb, tier)
+    rows = sorted(((t, eb, sid) for sid, (eb, t) in best.items()))
+    return Table({"eb_id": [r[1] for r in rows], "dr4_source_id": np.array([r[2] for r in rows], dtype=np.int64),
+                  "tier": [PREFETCH_TIERS[r[0]] for r in rows]})
+
+
+def shard(order, i, n):
+    """Shard i of n, interleaved so every shard starts with the best tier."""
+    return order[i::n]

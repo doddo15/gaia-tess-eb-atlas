@@ -22,22 +22,42 @@ import numpy as np
 def jitter_ml(resid, err, max_iter=60):
     """Maximum-likelihood extra scatter s: maximise -1/2 sum[r^2/(e^2+s^2) + ln(e^2+s^2)].
 
-    Returns 0 when the residuals are consistent with the errors. Solved by bisection on
-    the derivative, which is monotonic in s^2 for this likelihood near its maximum.
+    Returns 0 when the residuals are consistent with the errors.
+
+    With mixed errors (e.g. 5 s SPOC timings beside 500 s QLP timings) the likelihood can
+    have two maxima: the weighted fit passes through the precise points, so the slope at
+    s = 0 is negative even when the global maximum sits at a large s. The global maximum
+    lies in [0, max r^2] (beyond it every term falls), so we scan that range on a log grid,
+    keep the best grid point (s = 0 included), then refine by bisection on the derivative
+    inside its bracket. (Until Dec 7, 2026 this returned 0 whenever the slope at 0 was
+    negative, which under-estimated the jitter of some few-timing refits.)
     """
     r = np.asarray(resid, float); e = np.asarray(err, float)
     ok = np.isfinite(r) & np.isfinite(e) & (e > 0)
     r, e = r[ok], e[ok]
     if r.size < 3:
         return 0.0
+    r2max = float(np.max(r**2))
+    if r2max <= 0:
+        return 0.0
+
+    def lnL(s2):
+        v = e[:, None] ** 2 + np.atleast_1d(s2)[None, :]
+        return -0.5 * np.sum(r[:, None] ** 2 / v + np.log(v), axis=0)
+
     def dlnL(s2):
         v = e**2 + s2
         return np.sum(r**2 / v**2 - 1.0 / v)
-    if dlnL(0.0) <= 0:
+
+    lo_grid = max(r2max * 1e-12, float(np.min(e)) ** 2 * 1e-6)
+    grid = np.concatenate([[0.0], np.logspace(np.log10(lo_grid), np.log10(r2max), 400)])
+    L = lnL(grid)
+    k = int(np.argmax(L))
+    if k == 0:
         return 0.0
-    lo, hi = 0.0, max(np.var(r) * 4, np.max(e) ** 2)
-    while dlnL(hi) > 0:
-        hi *= 4
+    lo, hi = grid[k - 1], grid[min(k + 1, len(grid) - 1)]
+    if dlnL(lo) <= 0 or dlnL(hi) >= 0:          # maximum at a grid edge: keep the grid value
+        return float(np.sqrt(grid[k]))
     for _ in range(max_iter):
         mid = 0.5 * (lo + hi)
         lo, hi = (mid, hi) if dlnL(mid) > 0 else (lo, mid)

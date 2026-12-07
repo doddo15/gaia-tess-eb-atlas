@@ -1,6 +1,6 @@
 # ebatlas: Repository Guide
 
-Updated Dec 4, 2026 · @Dom
+Updated Dec 7, 2026
 
 What every file in the repo is for and how to use it. For the step-by-step plan (refit, DR4
 atlas, moving to another computer) see [RUNBOOK.md](RUNBOOK.md); for what changed when, see
@@ -21,6 +21,7 @@ TEBC.csv ──01──> tebc_dr3_xmatch.ecsv ───────────�
     │                 tebc_refit.csv + _timings.csv + _sectors.csv       │
     │                            │                                       │
     │                    07 grade──> tebc_refit_graded.csv               │
+    │                    08 diagnostics──> runs/refit_diagnostics/       │
     │                            │                                       │
     ├──03 DR3 verification <─────┤                                       │
     └──────────────────────────06 DR4 subset atlas <─────────────────────┘
@@ -53,6 +54,7 @@ All scripts run from the repo root. "Network" means the Gaia archive or MAST.
 | scripts/04_refit_tebc.py | Refits every ephemeris from all TESS sectors. `--download-only` fills the TESS cache (desktop); `--offline --shard i --nshards N` refits from the cache (cluster). Resumable: finished targets are skipped. `--sample 100` for a trial. | TEBC.csv, cache/tess/ → data/tebc_refit_part*.csv, runs/refit_oc/ | Download step only |
 | scripts/05_merge_refit.py | Merges the shard files and prints a summary. | parts → data/tebc_refit.csv, _timings.csv, _sectors.csv, _summary.png | No |
 | scripts/07_grade_refit.py | Re-fits each ephemeris robustly from its sector timings and grades it A/B/C/– (see refit_grade.py). Takes seconds. | data/tebc_refit*.csv → data/tebc_refit_graded.csv | No |
+| scripts/08_refit_diagnostics.py | Fit-quality checks beyond the grade (see refit_diagnostics.py): χ²ν and jitter vs formal timing errors, drift and DR4 phase σ in units of the eclipse width, dof-corrected regrade, curvature, width plausibility, look-by-eye flags, the clean-core count. Run after 07, before 06/02. Takes seconds. | data/tebc_refit_graded.csv, _timings.csv, _sectors.csv → runs/refit_diagnostics/ (refit_diagnostics.csv, diag_report.md, two figures) | No |
 | scripts/03_verify_dr3.py | DR3 verification: folds DR3 epoch photometry on the refit ephemerides, scans for a phase offset, writes pages and verification.csv. `--limit`, `--sample`, `--min/max-period`, `--no-refit`. | TEBC.csv, xmatch → verify_dr3*/ | Gaia only (TESS from cache) |
 | scripts/06_dr4_subset.py | DR4 day-one: cross-matches all of TEBC DR3 → DR4 (cached), prints day-one counts, then folds DR4 epoch photometry for a subset. Defaults: grade-A, detached EBs, new-in-DR4 first, `--limit 20`. Widen with `--grades AB`, `--all-morphologies`. `--xmatch-only` stops after the cross-match. | TEBC.csv, both xmatches, graded refit, cache/tess → data/tebc_dr4_xmatch.ecsv, cache/dr4_epoch_photometry/, runs/dr4_prelim/ | Gaia only |
 | scripts/02_release_day.sh | Full DR4 atlas via `ebatlas-build --release dr4`, using the graded refit. Extra flags pass through, e.g. `--limit 10`. | → atlas_dr4/ | Gaia only |
@@ -66,6 +68,7 @@ Helper scripts (run as needed):
 | scripts/diagnose_errors.py | Where the Gaia-vs-TESS misfit comes from (in vs out of eclipse, by magnitude). `--noise-curve` builds data/dr3_noise_curve.ecsv from DR3 constant stars the first time. |
 | scripts/audit_tess_coverage.py | Which sectors each star fell on (tess-point) vs what MAST has vs what the refit used. |
 | scripts/inspect_datalink.py | Downloads a few DataLink products and prints their real layout. Saves to data/datalink_samples/. |
+| scripts/prefetch_dr4.py | Fills cache/dr4_epoch_photometry/ before 02, best targets first (clean core from 08, then other A/B, then the rest), split into shards for 2–3 terminals: `--shard i --nshards 3`, `--tiers core`, `--dry-run` for counts. The archive is latency-bound (minutes per 10 sources in Dec 2026), so shards scale almost linearly. Ctrl-C safe; rerun fetches only what is missing. |
 
 ## Cluster files (slurm/)
 
@@ -96,7 +99,7 @@ Always submit with `sbatch` from the repo root; logs go to slurm_logs/.
 | --- | --- | --- |
 | catalogs.py | Loads EB catalogs into the catalog table; `read_tebc` handles TEBC's quirks. `apply_refit` swaps in refit ephemerides (status ok and grade A/B only; catalog values elsewhere). | `load_catalog(path, "tebc")`, `row_to_ephemeris(row)`, `apply_refit(cat, refit)` |
 | crossmatch.py | Stage 1 TIC → DR3 (published table, else TIC → DR2 → DR3 queries, else position) with DR3 context. Stage 2 DR3 → DR4 through `gaiadr4.dr3_neighbourhood` plus flags and memberships (vari_eclipsing_binary, nss_two_body_orbit, nss_acceleration_astro). ADQL calls retry on 429. | `prepare_dr3_crossmatch(cat)`, `dr3_to_dr4(ids)`, `dr4_day_one_summary(xm)`, `gaia_neighbours(ra, dec)` |
-| dr4_subset.py | DR4 cross-match for the whole catalog (cached) and the subset choice for 06 (grade, detached width 0.003–0.2, new-in-DR4 first). | `dr4_crossmatch_all(...)`, `select_subset(...)` |
+| dr4_subset.py | DR4 cross-match for the whole catalog (cached) and the subset choice for 06 (grade, detached width 0.003–0.2, new-in-DR4 first); fetch order and shards for prefetch_dr4. | `dr4_crossmatch_all(...)`, `select_subset(...)`, `prefetch_order(xm3, xm4, graded, diagnostics)`, `shard(order, i, n)` |
 | dr4_tables.py | Reference list of DR4 archive tables used by the project. Nothing to run. | `qualified(name)` |
 
 **Gaia data access**
@@ -105,7 +108,7 @@ Always submit with `sbatch` from the repo root; logs go to slurm_logs/.
 | --- | --- | --- |
 | datalink.py | Shared DataLink access: falls back between data structures, retries only transient errors, parses multi-source tables. | `load(...)`, `iter_tables(...)`, `split_by_source(...)` |
 | gaia_epochs.py | DR3 epoch photometry fetch (cached per source) and conversion to the epoch table; applies DR3 photometry flags. | `fetch_dr3_epoch_photometry(ids, cache_dir=...)` |
-| dr4_photometry.py | DR4 epoch photometry: converts the data-model columns and flags, reads files, downloads in batches of 10 with waits and a per-source cache (failed batches are retried next run, not marked empty), PyGaia noise forecast. | `read_epoch_photometry(file)`, `fetch_dr4_epoch_photometry(ids, cache_dir)` |
+| dr4_photometry.py | DR4 epoch photometry: converts the data-model columns and flags, reads files, downloads in batches of 10 with waits and a per-source cache (failed batches are retried next run, not marked empty; `_empty.txt` is merged on write, so parallel fetchers are safe), PyGaia noise forecast. | `read_epoch_photometry(file)`, `fetch_dr4_epoch_photometry(ids, cache_dir)` |
 | noise.py | Empirical per-transit G noise from DR3 constant stars (the instrumental floor). | `fetch_constant_stars()`, `noise_curve(stars)`, `interp_curve(curve, G)` |
 
 **TESS data and the refit**
@@ -115,10 +118,11 @@ Always submit with `sbatch` from the repo root; logs go to slurm_logs/.
 | tess.py | One light curve per sector from SPOC, TESS-SPOC or QLP (in that order); compact .npz cache (~0.5 MB a target); `offline=True` reads only the cache. | `fetch_tess_lc(tic, cache_dir, offline)`, `save_compact`, `load_compact` |
 | templates.py | Light-curve templates from folded TESS data, shared by refit and verification. | `tess_template(...)`, `GriddedTemplate` |
 | ephemeris_fit.py | Per-sector eclipse timings against the template (depth-aligned, with a whole-orbit retry), sector quality control, linear fit with ML jitter and outlier clipping, O−C figure. | `refit_ephemeris(...)`, `sector_timing(...)`, `linear_fit(...)`, `oc_figure(...)` |
-| errors.py | Error model shared by refit and Gaia fits: ML jitter and the instrumental floor. | `jitter_ml(...)`, `instrumental_floor(...)` |
+| errors.py | Error model shared by refit and Gaia fits: ML jitter (global maximum of the likelihood; before Dec 7, 2026 it could return 0 with mixed timing errors) and the instrumental floor. | `jitter_ml(...)`, `instrumental_floor(...)` |
 | refit_catalog.py | Runs the refit over a catalog: parallel processes, resumable, sharded, per-target error capture; also the download-only pass and the shard merge. | `refit_catalog(...)`, `download_catalog(...)`, `merge_parts(...)` |
 | refit_summary.py | Summary numbers and figure for a merged refit. | `summarize_refit(path)` |
 | refit_grade.py | Robust re-fit from the sector timings (Theil–Sen start, 4σ clipping with a 1%-of-orbit floor, none below 4 timings) and grades: A rms O−C ≤ 0.005 of the orbit, B ≤ 0.02, C timings disagree, – fewer than 2 timings. | `grade_refit(summary, timings)`, `robust_ephemeris(E, T, err)` |
+| refit_diagnostics.py | Diagnostics for 08: recomputes the robust fit 07 grades on and adds χ²ν, jitter ratio, rms and DR4 phase σ over the eclipse width, quadratic ΔBIC, sector success, dof-corrected regrade and flags (`FLAGS`, thresholds in `TH`). | `diagnose(graded, timings, sectors)`, `report(t)`, `figures(t, out)`, `clean_core(t)`, `disagreements(t)` |
 | coverage.py | Which sectors a star fell on vs what MAST has vs what was used. | `audit_target(...)`, `coverage_figure(...)` |
 
 **Verification, plots and the atlas**
@@ -145,18 +149,18 @@ Always submit with `sbatch` from the repo root; logs go to slurm_logs/.
 | examples/release_day_rehearsal.py | DR4 dress rehearsal on synthetic data-model files; writes docs/release_rehearsal/. | No |
 | examples/dr4_astrometry_sample.py | Diagnostics on a DR4 epoch-astrometry file; writes to private_figures/. | No |
 
-`pytest -q` runs everything offline (72 pass, 1 skipped without the private sample):
+`pytest -q` runs everything offline (76 pass, 1 skipped without the private sample):
 
 | Test file | Covers |
 | --- | --- |
 | test_ephemeris.py | Time conversion, phase wrapping, phase-uncertainty growth, eclipse masks |
 | test_catalogs.py, test_tebc_and_eclipses.py | Catalog mapping, TEBC quirks (fixture in tests/data/), eclipse measurement |
 | test_gaia_epochs.py, test_datalink.py | DR3 conversion; DataLink fallbacks, retries and parsing |
-| test_dr4_photometry.py, test_dr4_release.py | DR4 reader and flags; DR3→DR4 match, day-one summary, subset run, 429 retries, dropped connections |
+| test_dr4_photometry.py, test_dr4_release.py | DR4 reader and flags; DR3→DR4 match, day-one summary, subset run, 429 retries, dropped connections, prefetch tiers and shards, parallel fetchers' empty lists |
 | test_outliers_and_periods.py | Gaia flags, file-name source IDs, plot limits, double-period refold, shared normalisation |
-| test_ephemeris_fit.py, test_refit_hardening.py | Refit recovers periods, sector QC, wide retry, diluted sectors, jitter, outlier sectors |
+| test_ephemeris_fit.py, test_refit_hardening.py | Refit recovers periods, sector QC, wide retry, diluted sectors, jitter (incl. the mixed-error global maximum), outlier sectors |
 | test_refit_catalog.py | Resume, shards, offline retry, merge, cache safety under parallel downloads |
-| test_refit_grade.py | Grades, robust clipping, `apply_refit` grade filter, plot limits with one wild point |
+| test_refit_grade.py | Grades, robust clipping, `apply_refit` grade filter, plot limits with one wild point, refit diagnostics flags |
 | test_verify.py, test_diagnostics.py | Phase-offset recovery, verification offline, error diagnostics, coverage audit |
 | test_dr4_astrometry.py | Synthetic fits; one test runs only when the private sample is in tests/private/ |
 
@@ -184,13 +188,14 @@ lists what is present; RUNBOOK Part 4 shows how to carry them to another compute
 | --- | --- | --- | --- |
 | data/TEBC.csv | Download (Prša et al. 2022) | everything | Re-download |
 | data/tebc_dr3_xmatch.ecsv | 01 | 03, 06, 02 | ~4,600 archive queries |
-| data/tebc_dr4_xmatch.ecsv | 06 (step 1) | 06, inspect_datalink | Rerun 06 `--refresh-xmatch` (archive may 429) |
-| data/tebc_refit.csv, _timings.csv, _sectors.csv | 05 (cluster) | 07, 03, apply_refit | Full cluster refit |
-| data/tebc_refit_graded.csv | 07 | 06, 02 | Seconds |
+| data/tebc_dr4_xmatch.ecsv | 06 (step 1), or prefetch_dr4 if missing | 06, prefetch_dr4, inspect_datalink | Rerun 06 `--refresh-xmatch` (archive may 429) |
+| data/tebc_refit.csv, _timings.csv, _sectors.csv | 05 (cluster) | 07, 08, 03, apply_refit | Full cluster refit |
+| data/tebc_refit_graded.csv | 07 | 08, 06, 02 | Seconds |
 | data/dr3_noise_curve.ecsv | diagnose_errors `--noise-curve` | 03, 06 | One archive query set |
 | cache/tess/ | 04 `--download-only` | 04, 03, 06, 02 | Days of MAST downloads (3–6 GB) |
-| cache/dr3_epoch_photometry/, cache/dr4_epoch_photometry/ | 03, 06 | same | Slow DataLink fetches |
+| cache/dr3_epoch_photometry/, cache/dr4_epoch_photometry/ | 03, 06, prefetch_dr4 | 03, 06, 02 | Slow DataLink fetches |
 | runs/refit_oc/ | 04 (cluster) | looking by eye | Full cluster refit |
+| runs/refit_diagnostics/ | 08 | deciding the DR4 subset, looking by eye | Seconds |
 | runs/, verify_dr3*/, atlas*/ | 03, 06, 02 | your notes | Rerun the script |
 | tests/private/, private_figures/ | You (pre-release sample) | test_dr4_astrometry, astrometry example | Not replaceable |
 

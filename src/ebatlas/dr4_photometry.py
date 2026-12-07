@@ -226,6 +226,8 @@ def fetch_dr4_epoch_photometry(source_ids, cache_dir="cache/dr4_epoch_photometry
         new_empty = set(block) - got
         if new_empty:
             empty |= new_empty
+            if empty_file.exists():     # merge what parallel fetchers (scripts/prefetch_dr4.py) wrote
+                empty |= set(int(x) for x in empty_file.read_text().split())
             empty_file.write_text("\n".join(map(str, sorted(empty))))
         say(f"  batch {i // chunk + 1}/{(len(todo) + chunk - 1) // chunk}: {len(got)} fetched")
         time.sleep(between)
