@@ -135,3 +135,26 @@ def test_run_triage_in_spawned_workers(tmp_path):
                 tess_cache=str(tmp_path), noise_curve=None, n_boot=2)
     recs = run_triage([task, dict(task, eb_id="TIC77.02")], workers=2, progress=False)
     assert [r["error"] for r in recs] == ["", ""] and all(abs(r["depth_ratio"] - 1) < 0.1 for r in recs)
+
+
+def test_measurements_checkpoint_roundtrip(tmp_path):
+    from ebatlas.triage import MEASURE_DEFAULTS, load_measurements, normalize, save_measurements
+    recs = [normalize({"eb_id": "TIC1.01", "n_points": 120, "depth_ratio": 0.98, "shift_constrained": True}),
+            normalize({"eb_id": "TIC2.01", "error": "ValueError: x"})]
+    p = tmp_path / "m.ecsv"
+    save_measurements(recs, p)
+    back = load_measurements(p)
+    assert set(back) == {"TIC1.01", "TIC2.01"} and set(back["TIC1.01"]) == set(MEASURE_DEFAULTS)
+    assert back["TIC1.01"]["depth_ratio"] == 0.98 and back["TIC1.01"]["shift_constrained"] is True
+    assert back["TIC2.01"]["error"] == "ValueError: x" and back["TIC2.01"]["n_points"] == 0
+    assert load_measurements(tmp_path / "missing.ecsv") == {}
+
+
+def test_system_properties_takes_teff_from_the_catalog():
+    from pathlib import Path
+    from ebatlas.catalogs import load_catalog
+    from ebatlas.triage import system_properties
+    cat = load_catalog(Path(__file__).parent / "data" / "tebc_sample.csv", "tebc")   # real TEBC format
+    sp = system_properties(cat)
+    assert np.allclose(np.asarray(sp["teff_tic"]), np.asarray(cat["teff"]), equal_nan=True)
+    assert np.isfinite(np.asarray(sp["abs_glat"])).all()

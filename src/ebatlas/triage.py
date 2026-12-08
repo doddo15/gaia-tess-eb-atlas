@@ -152,6 +152,33 @@ def flags_for(r, th=TH):
     return f
 
 
+# Every measurement record has exactly these fields (checkpoint files and tables need them uniform).
+MEASURE_DEFAULTS = dict(eb_id="", has_tess=False, tess_primary_detected=False, primary_width=np.nan,
+                        tess_primary_depth=np.nan, error="", n_points=0, n_in_eclipse=0, depth_ratio=np.nan,
+                        depth_ratio_err=np.nan, expected_snr=np.nan, gaia_jitter_ratio=np.nan,
+                        sigma_phase_gaia=np.nan, shift=np.nan, shift_err=np.nan, shift_constrained=False,
+                        shift_leverage=np.nan, shift_depth_scale=np.nan, shift_n_in_eclipse=0)
+
+
+def normalize(rec):
+    """A measurement record with every MEASURE_DEFAULTS field, as plain Python types."""
+    out = {}
+    for k, d in MEASURE_DEFAULTS.items():
+        v = rec.get(k)
+        if v is None:
+            v = d
+        elif isinstance(d, bool):
+            v = bool(v)
+        elif isinstance(d, int):
+            v = int(v) if np.isfinite(float(v)) else d
+        elif isinstance(d, str):
+            v = str(v)
+        else:
+            v = float(v)
+        out[k] = v
+    return out
+
+
 _NOISE = {}
 
 
@@ -177,7 +204,7 @@ def triage_one(task):
         base = task["ephem"]
         if lc is None:
             rec.update(n_points=int(np.sum(np.asarray(tab["band"]) == "G")))
-            return rec
+            return normalize(rec)
         rec["has_tess"] = True
         sc = shortest_cadence_mask(lc.exptime)
         t, f = np.asarray(lc.t)[sc], np.asarray(lc.flux)[sc]
@@ -195,33 +222,87 @@ def triage_one(task):
         rec.update(compare_gaia_tess(eph, tab, tmpl, noise_curve=noise, boot_templates=boots))
     except Exception as exc:                                   # keep going; record why
         rec["error"] = f"{type(exc).__name__}: {str(exc).splitlines()[0][:150] if str(exc) else ''}"
-    return rec
+    return normalize(rec)
 
 
-def run_triage(tasks, workers=1, progress=True):
-    """Run triage_one over tasks, in parallel processes if workers > 1. Returns list of records."""
+THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS",
+               "NUMEXPR_NUM_THREADS")
+
+
+def run_triage(tasks, workers=1, progress=True, on_result=None, max_tasks_per_child=20):
+    """Run triage_one over tasks, in parallel processes if workers > 1. Returns list of records.
+
+    `on_result(i, rec)` is called for each record as it arrives (in task order), e.g. to checkpoint.
+    Workers start by spawn on every platform (the macOS default), each with one math-library
+    thread (otherwise every worker starts its own thread pool and the machine is oversubscribed),
+    and are replaced after `max_tasks_per_child` chunks so memory from long TESS light curves is
+    returned. The calling script needs an `if __name__ == "__main__":` guard.
+    """
+    import os
     out = []
-    if workers > 1:
-        # spawn everywhere (the macOS default), so behaviour is the same on every platform; the
-        # calling script needs an `if __name__ == "__main__":` guard (09_atlas_triage.py has one)
+
+    def handle(i, r):
+        out.append(r)
+        if on_result:
+            on_result(i, r)
+        if progress and (i + 1) % 100 == 0:
+            print(f"  {i + 1}/{len(tasks)}", flush=True)
+
+    if workers > 1 and len(tasks) > 1:
         import multiprocessing as mp
+        import sys
         from concurrent.futures import ProcessPoolExecutor
-        with ProcessPoolExecutor(max_workers=workers, mp_context=mp.get_context("spawn")) as ex:
-            for i, r in enumerate(ex.map(triage_one, tasks, chunksize=8)):
-                out.append(r)
-                if progress and (i + 1) % 100 == 0:
-                    print(f"  {i + 1}/{len(tasks)}", flush=True)
+        saved = {v: os.environ.get(v) for v in THREAD_VARS}
+        for v in THREAD_VARS:                       # inherited by the spawned workers
+            os.environ[v] = "1"
+        kw = dict(max_workers=workers, mp_context=mp.get_context("spawn"))
+        if sys.version_info >= (3, 11) and max_tasks_per_child:
+            kw["max_tasks_per_child"] = max_tasks_per_child
+        try:
+            with ProcessPoolExecutor(**kw) as ex:
+                for i, r in enumerate(ex.map(triage_one, tasks, chunksize=4)):
+                    handle(i, r)
+        finally:
+            for v, old in saved.items():
+                if old is None:
+                    os.environ.pop(v, None)
+                else:
+                    os.environ[v] = old
     else:
         for i, t in enumerate(tasks):
-            out.append(triage_one(t))
-            if progress and (i + 1) % 100 == 0:
-                print(f"  {i + 1}/{len(tasks)}", flush=True)
+            handle(i, triage_one(t))
     return out
+
+
+def save_measurements(recs, path):
+    """Write measurement records (checkpoint) as ECSV; atomic, so an interrupted write never leaves half a file."""
+    from pathlib import Path
+    path = Path(path)
+    t = Table(rows=[normalize(r) for r in recs], names=list(MEASURE_DEFAULTS)) if recs else \
+        Table(names=list(MEASURE_DEFAULTS), dtype=[type(v) if not isinstance(v, float) else float
+                                                   for v in MEASURE_DEFAULTS.values()])
+    tmp = path.with_name(path.name + ".tmp")
+    t.write(tmp, format="ascii.ecsv", overwrite=True)
+    tmp.replace(path)
+
+
+def load_measurements(path):
+    """Records from a checkpoint written by save_measurements ({} if there is none)."""
+    from pathlib import Path
+    if not Path(path).exists():
+        return {}
+    t = Table.read(path, format="ascii.ecsv")
+    recs = {}
+    for r in t:
+        d = {c: (None if np.ma.is_masked(r[c]) else (r[c].item() if hasattr(r[c], "item") else r[c])) for c in t.colnames}
+        recs[str(d["eb_id"])] = normalize({k: v for k, v in d.items() if v is not None})
+    return recs
 
 
 # ---------------------------------------------------------------------------- system properties
 def system_properties(cat, tebc_raw=None, dr3_props=None, xm3=None):
-    """Per-EB table: period, tmag, morph_coeff, |b|, and (if given) TIC Teff and DR3 G, BP-RP,
+    """Per-EB table: period, tmag, morph_coeff, |b|, TIC Teff (the catalog's `teff` column, which
+    catalogs.read_tebc keeps), and (if given) DR3 G, BP-RP,
     parallax, distance (1/parallax where parallax/error > 5, else GSP-Phot), Teff (TIC, else GSP-Phot)."""
     from astropy import units as u
     from astropy.coordinates import SkyCoord
@@ -236,8 +317,8 @@ def system_properties(cat, tebc_raw=None, dr3_props=None, xm3=None):
     if ok.any():
         b[ok] = SkyCoord(ra[ok] * u.deg, dec[ok] * u.deg).galactic.b.deg
     out["abs_glat"] = np.abs(b)
-    teff_tic = np.full(len(eb), np.nan)
-    if tebc_raw is not None:
+    teff_tic = np.asarray(cat["teff"], float) if "teff" in cat.colnames else np.full(len(eb), np.nan)
+    if tebc_raw is not None and not np.isfinite(teff_tic).any():
         by = {}
         for r in tebc_raw:
             try:
