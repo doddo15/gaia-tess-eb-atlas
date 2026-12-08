@@ -218,3 +218,28 @@ def test_parallel_fetchers_keep_each_others_empty_lists(tmp_path, monkeypatch):
     dl._WORKING.clear()
     fetch_dr4_epoch_photometry([1, 2], cache_dir=tmp_path, chunk=2, between=0)
     assert sorted(int(x) for x in (tmp_path / "_empty.txt").read_text().split()) == [1, 2, 99]
+
+
+def test_atlas_dr4_cached_only_uses_no_network(tmp_path, monkeypatch):
+    import ebatlas.dr4_photometry as dp
+    from ebatlas.atlas import build_atlas_dr4
+    from ebatlas.dr4_photometry import read_epoch_photometry
+
+    def no_network(*a, **k):
+        raise AssertionError("cached-only build touched the archive")
+    monkeypatch.setattr(xm, "dr3_to_dr4", no_network)
+    monkeypatch.setattr(dp, "fetch_dr4_epoch_photometry", no_network)
+
+    cat = Table({"eb_id": ["TIC1.01", "TIC2.01", "TIC3.01"], "tic_id": [1, 2, 3], "period": [2.7] * 3,
+                 "t0_btjd": [1500.0] * 3, "period_err": [1e-6] * 3, "t0_err": [1e-4] * 3,
+                 "primary_width": [0.05] * 3, "secondary_phase": [0.5] * 3, "secondary_width": [0.05] * 3})
+    x3 = Table({"eb_id": ["TIC1.01", "TIC2.01", "TIC3.01"], "dr3_source_id": [1, 2, 3]})
+    x4 = Table({"dr3_source_id": [1, 2, 3], "dr4_source_id": [11, 21, 31],
+                "has_epoch_photometry": ["True", "True", "True"]})          # as read back from a file
+    cache = tmp_path / "dr4"; cache.mkdir()
+    eph = Ephemeris(2.7, 1500.0, primary_width=0.05, secondary_width=0.05)
+    read_epoch_photometry(make_dr4_epoch_photometry(eph, 11, seed=1, n_scans=60))[11].write(cache / "11.ecsv")
+    (cache / "21.ecsv").write_text("# %ECSV 1.0\n# ---\n# datatype:\n")   # half-written by a shard
+    s = build_atlas_dr4(cat, x3, tmp_path / "out", with_tess=False, cache_dir=cache, xmatch_dr4=x4, cached_only=True)
+    assert list(s["eb_id"]) == ["TIC1.01"] and (tmp_path / "out" / "TIC1.01.png").exists()
+    assert not (tmp_path / "out" / "TIC2.01.png").exists()

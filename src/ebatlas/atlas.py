@@ -15,6 +15,7 @@ import numpy as np
 from astropy.table import Table
 
 from .catalogs import load_catalog, row_to_ephemeris
+from .dr4_subset import _truthy
 from .eclipses import measure_eclipses
 from .planning import phase_sigma_table
 from .plotting import atlas_page, summarize
@@ -99,30 +100,53 @@ def build_atlas_dr3(cat, out_dir, with_tess=True):
 
 
 def build_atlas_dr4(cat, xmatch_dr3, out_dir, with_tess=True, cache_dir="cache/dr4_epoch_photometry",
-                    tess_cache="cache/tess", offline_tess=True):
+                    tess_cache="cache/tess", offline_tess=True, xmatch_dr4=None, cached_only=False):
     """DR4 flow: stage-1 file -> DR4 IDs -> epoch photometry -> pages. TESS from the cache only
-    (offline_tess) so release-day runs never re-download light curves."""
+    (offline_tess) so release-day runs never re-download light curves.
+
+    xmatch_dr4:  the cached DR3 -> DR4 match (data/tebc_dr4_xmatch.ecsv, from 06 or prefetch_dr4)
+                 instead of querying the archive again.
+    cached_only: pages only for EBs whose DR4 epoch photometry is already in `cache_dir`; nothing
+                 is fetched. Files that cannot be read (e.g. still being written by a prefetch
+                 shard) are skipped. Use it for an early atlas while prefetch_dr4 runs."""
     from functools import partial
     from . import crossmatch, tess
     from .dr4_photometry import fetch_dr4_epoch_photometry
     cat = cat[cat["has_ephemeris"]] if "has_ephemeris" in cat.colnames else cat
     d3 = sorted({int(x) for x in xmatch_dr3["dr3_source_id"] if x > 0})
-    m4 = crossmatch.dr3_to_dr4(d3)
+    m4 = xmatch_dr4 if xmatch_dr4 is not None else crossmatch.dr3_to_dr4(d3)
     by3 = {int(r["dr3_source_id"]): r for r in m4}
     ids, ctx = {}, {}
     for r in xmatch_dr3:
         m = by3.get(int(r["dr3_source_id"]))
         c = {k: r[k] for k in xmatch_dr3.colnames if k not in ("eb_id", "tic_id")}
         if m is not None:
-            c.update(dr4_source_id=int(m["dr4_source_id"]), n_dr4_candidates=int(m["n_dr4_candidates"]),
-                     dr4_has_epoch_photometry=bool(m["has_epoch_photometry"]))
+            has = _truthy(m["has_epoch_photometry"])
+            c.update(dr4_source_id=int(m["dr4_source_id"]),
+                     n_dr4_candidates=int(m["n_dr4_candidates"]) if "n_dr4_candidates" in m.colnames else -1,
+                     dr4_has_epoch_photometry=has)
             for k in m.colnames:
                 if k.startswith("in_") and not np.ma.is_masked(m[k]):
                     c[k] = bool(m[k])
-            if m["has_epoch_photometry"]:
+            if has:
                 ids[r["eb_id"]] = int(m["dr4_source_id"])
         ctx[r["eb_id"]] = c
-    epochs = fetch_dr4_epoch_photometry(sorted(set(ids.values())), cache_dir=cache_dir)
+    if cached_only:
+        epochs, unreadable = {}, 0
+        for sid in sorted(set(ids.values())):
+            q = Path(cache_dir) / f"{sid}.ecsv"
+            if not q.exists():
+                continue
+            try:
+                epochs[sid] = Table.read(q)
+            except Exception:
+                unreadable += 1
+        ids = {e: s for e, s in ids.items() if s in epochs}
+        cat = cat[np.isin(np.asarray(cat["eb_id"]).astype(str), list(ids))]
+        print(f"cached only: {len(epochs)} DR4 sources in {cache_dir} -> {len(cat)} EBs"
+              + (f" ({unreadable} unreadable, skipped)" if unreadable else ""))
+    else:
+        epochs = fetch_dr4_epoch_photometry(sorted(set(ids.values())), cache_dir=cache_dir)
     getter = partial(tess.fetch_tess_lc, cache_dir=tess_cache, offline=offline_tess) if with_tess else None
 
     def safe_getter(tic):
@@ -139,6 +163,8 @@ def main(argv=None):
     p.add_argument("--out", default="atlas"); p.add_argument("--release", choices=["dr3", "dr4"], default="dr3")
     p.add_argument("--xmatch", help="stage-1 cross-match file (required for --release dr4)")
     p.add_argument("--limit", type=int, default=None); p.add_argument("--no-tess", action="store_true")
+    p.add_argument("--dr4-xmatch", default=None, help="cached DR3->DR4 match (data/tebc_dr4_xmatch.ecsv); skips the archive queries")
+    p.add_argument("--cached-only", action="store_true", help="DR4: pages only for sources already in the epoch-photometry cache; fetch nothing")
     p.add_argument("--refit", default=None, help="graded refit from scripts/07_grade_refit.py (grades A/B used; catalog ephemeris elsewhere)")
     a = p.parse_args(argv)
     cat = load_catalog(a.catalog, a.name)
@@ -155,7 +181,8 @@ def main(argv=None):
             p.error("--release dr4 needs --xmatch (run scripts/01_prepare_dr3_xmatch.py first)")
         xm = Table.read(a.xmatch)
         xm = xm[np.isin(xm["eb_id"], cat["eb_id"])]
-        s = build_atlas_dr4(cat, xm, a.out, with_tess=not a.no_tess)
+        xm4 = Table.read(a.dr4_xmatch) if a.dr4_xmatch else None
+        s = build_atlas_dr4(cat, xm, a.out, with_tess=not a.no_tess, xmatch_dr4=xm4, cached_only=a.cached_only)
     print(f"Wrote {len(s)} rows to {a.out}/summary.csv")
 
 
