@@ -202,8 +202,11 @@ def run_triage(tasks, workers=1, progress=True):
     """Run triage_one over tasks, in parallel processes if workers > 1. Returns list of records."""
     out = []
     if workers > 1:
+        # spawn everywhere (the macOS default), so behaviour is the same on every platform; the
+        # calling script needs an `if __name__ == "__main__":` guard (09_atlas_triage.py has one)
+        import multiprocessing as mp
         from concurrent.futures import ProcessPoolExecutor
-        with ProcessPoolExecutor(max_workers=workers) as ex:
+        with ProcessPoolExecutor(max_workers=workers, mp_context=mp.get_context("spawn")) as ex:
             for i, r in enumerate(ex.map(triage_one, tasks, chunksize=8)):
                 out.append(r)
                 if progress and (i + 1) % 100 == 0:

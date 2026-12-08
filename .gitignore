@@ -16,6 +16,8 @@ data/*.npz
 
 # --- Run outputs (pages, CSVs, figures from scripts) ---
 # Convention: point --out / --oc-dir at runs/<name>/ and nothing below needs updating.
+atlas_dr4/TIC*.png
+atlas_dr4/triage/*
 runs/
 verify_dr3*/
 refit_oc/

@@ -46,7 +46,9 @@ Time conventions used everywhere: Gaia time = BJD_TCB − 2455197.5; TESS BTJD =
 
 ## Scripts, in the order you run them
 
-All scripts run from the repo root. "Network" means the Gaia archive or MAST.
+All scripts run from the repo root. "Network" means the Gaia archive or MAST. Scripts that start worker
+processes (04, 09) keep their code in `main()` under `if __name__ == "__main__":`; on macOS workers re-import
+the script, and without the guard it would start itself again.
 
 | Script | What it does | Reads → writes | Network? |
 | --- | --- | --- | --- |
@@ -58,7 +60,7 @@ All scripts run from the repo root. "Network" means the Gaia archive or MAST.
 | scripts/03_verify_dr3.py | DR3 verification: folds DR3 epoch photometry on the refit ephemerides, scans for a phase offset, writes pages and verification.csv. `--limit`, `--sample`, `--min/max-period`, `--no-refit`. | TEBC.csv, xmatch → verify_dr3*/ | Gaia only (TESS from cache) |
 | scripts/06_dr4_subset.py | DR4 day-one: cross-matches all of TEBC DR3 → DR4 (cached), prints day-one counts, then folds DR4 epoch photometry for a subset. Defaults: grade-A, detached EBs, new-in-DR4 first, `--limit 20`. Widen with `--grades AB`, `--all-morphologies`. `--xmatch-only` stops after the cross-match. | TEBC.csv, both xmatches, graded refit, cache/tess → data/tebc_dr4_xmatch.ecsv, cache/dr4_epoch_photometry/, runs/dr4_prelim/ | Gaia only |
 | scripts/02_release_day.sh | Full DR4 atlas via `ebatlas-build --release dr4`, using the graded refit. Extra flags pass through, e.g. `--limit 10`; `--cached-only --dr4-xmatch data/tebc_dr4_xmatch.ecsv --out runs/<name>/` makes an early atlas from whatever is already cached, with no archive calls. | → atlas_dr4/ | Gaia only (none with `--cached-only --dr4-xmatch`) |
-| scripts/09_atlas_triage.py | Triage of an atlas run: for each EB, Gaia eclipse depth relative to TESS (≈1 agrees, ≈0 flat/off target, >1 TESS diluted), the S/N Gaia would see the TESS eclipse at, a full-phase offset scan and Gaia scatter; one class per EB (consistent, deeper/shallower in Gaia, off target, phase offset, not covered, ephemeris unreliable, TESS fold bad) plus flags (not in Gaia's EB table, Gaia noisy, ...); class shares and Gaia EB-table recall against G, period, distance, Teff, morphology, latitude. `--workers 4` for the full atlas. | atlas summary.csv, DR4 + TESS caches, graded refit, stage-1 file → <atlas>/triage/ (triage.csv, triage_report.md, 3 figures); data/tebc_dr3_properties.ecsv | One DR3 query, cached (none with `--offline`) |
+| scripts/09_atlas_triage.py | Triage of an atlas run: for each EB, Gaia eclipse depth relative to TESS (≈1 agrees, ≈0 flat/off target, >1 TESS diluted), the S/N Gaia would see the TESS eclipse at, a full-phase offset scan and Gaia scatter; one class per EB (consistent, deeper/shallower in Gaia, off target, phase offset, not covered, ephemeris unreliable, TESS fold bad) plus flags (not in Gaia's EB table, Gaia noisy, ...); class shares and Gaia EB-table recall against G, period, distance, Teff, morphology, latitude. `--workers 4` for the full atlas (workers start by spawn on every platform). | atlas summary.csv, DR4 + TESS caches, graded refit, stage-1 file → <atlas>/triage/ (triage.csv, triage_report.md, 3 figures); data/tebc_dr3_properties.ecsv | One DR3 query, cached (none with `--offline`) |
 | scripts/10_vetting.py | Looking by eye, tracked. `queue`: blind shuffled queue of the triage classes worth a look plus random 'consistent' controls, and a local labelling page (buttons or keys, fixed label vocabulary, download/load CSV). `summary`: merges vetting/labels_*.csv and compares labels with the triage classes (controls measure what the triage misses). | <atlas>/triage/triage.csv, atlas pages → runs/vetting/ (queue.csv, vetting.html); vetting/labels_<name>.csv → vetting/vetting_report.md | No |
 
 Helper scripts (run as needed):
@@ -71,6 +73,7 @@ Helper scripts (run as needed):
 | scripts/audit_tess_coverage.py | Which sectors each star fell on (tess-point) vs what MAST has vs what the refit used. |
 | scripts/inspect_datalink.py | Downloads a few DataLink products and prints their real layout. Saves to data/datalink_samples/. |
 | scripts/export_examples.py | Picks example pages from an atlas run (caught, both eclipses, missed, not in Gaia's EB table, Gaia outliers), copies them to docs/dr4_examples/ with a README of counts and acknowledgements, and prints the headline counts. Public DR4 only. |
+| export_dr4_targets.py (repo root) | One-off: writes dr4_targets.csv, the TEBC DR4 source IDs with RA/Dec (DR3 J2016.0, else TIC J2000), tier and whether already cached, for fetching epoch photometry from a local Gaia copy. `--all` includes cached sources. |
 | scripts/dr4_census.py | What DR4 has for the TEBC sources: adds missing table memberships to the cached DR3→DR4 match (e.g. rvs_two_body_orbit, nss_multiple_orbits; keeps a .bak), then counts every all_source_flags has_* flag (epoch RVs, epoch astrometry, ...) and membership, overall and by tier. |
 | scripts/prefetch_dr4.py | Fills cache/dr4_epoch_photometry/ before 02, best targets first (clean core from 08, then other A/B, then the rest), split into shards for 2–3 terminals: `--shard i --nshards 3`, `--tiers core`, `--dry-run` for counts. The archive is latency-bound (minutes per 10 sources in Dec 2026), so shards scale almost linearly. Ctrl-C safe; rerun fetches only what is missing. |
 
@@ -155,7 +158,7 @@ Always submit with `sbatch` from the repo root; logs go to slurm_logs/.
 | examples/release_day_rehearsal.py | DR4 dress rehearsal on synthetic data-model files; writes docs/release_rehearsal/. | No |
 | examples/dr4_astrometry_sample.py | Diagnostics on a DR4 epoch-astrometry file; writes to private_figures/. | No |
 
-`pytest -q` runs everything offline (83 pass, 1 skipped without the private sample):
+`pytest -q` runs everything offline (85 pass, 1 skipped without the private sample):
 
 | Test file | Covers |
 | --- | --- |
@@ -168,7 +171,7 @@ Always submit with `sbatch` from the repo root; logs go to slurm_logs/.
 | test_refit_catalog.py | Resume, shards, offline retry, merge, cache safety under parallel downloads |
 | test_refit_grade.py | Grades, robust clipping, `apply_refit` grade filter, plot limits with one wild point, refit diagnostics flags |
 | test_verify.py, test_diagnostics.py | Phase-offset recovery, verification offline, error diagnostics, coverage audit |
-| test_triage.py | Depth ratio (agreeing, flat, diluted), full-phase offset, class rules, vetting queue/page/labels/summary, adding memberships to a cached match, offset scan with no positive fit |
+| test_triage.py | Depth ratio (agreeing, flat, diluted), full-phase offset, class rules, vetting queue/page/labels/summary, adding memberships to a cached match, offset scan with no positive fit, triage in spawned worker processes, main guards in scripts that start processes |
 | test_dr4_astrometry.py | Synthetic fits; one test runs only when the private sample is in tests/private/ |
 
 ## Docs and configuration
@@ -182,6 +185,7 @@ Always submit with `sbatch` from the repo root; logs go to slurm_logs/.
 | docs/DR4_NOTES.md | What we learned from the draft data model and the pre-release sample |
 | docs/release_rehearsal/, docs/*.png | Synthetic outputs (fake source IDs 9000…), safe to publish |
 | docs/dr4_examples/ | Example atlas pages from public DR4 with a README of counts (scripts/export_examples.py) |
+| dr4_targets.csv | Target list from export_dr4_targets.py (dr4_source_id, ra, dec, eb_id, tier, cached) |
 | vetting/ | labels_<name>.csv from 10_vetting.py (IDs and labels only; commit them) and vetting_report.md |
 | CONTRIBUTING.md, CONTRIBUTORS.md | How to join in, pre-release data rules, contributor list |
 | environment.yml | Conda environment `ebatlas` (Python 3.12, astroquery ≥ 0.4.11, lightkurve, PyGaia, tess-point, the repo itself in editable mode) |

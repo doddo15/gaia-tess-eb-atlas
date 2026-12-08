@@ -111,3 +111,27 @@ def test_phase_offset_scan_with_no_positive_fit_does_not_crash():
     tab = _gaia((0.3, 0.1), shift=0.3)
     out = phase_offset_scan(EPH, tab, _template(), span=0.02, n=41)          # window misses the real eclipse
     assert out["constrained"] is False or out["constrained"] == False
+
+
+def test_scripts_that_start_processes_have_a_main_guard():
+    # macOS/Windows workers re-import the launching script (spawn); without the guard it reruns itself
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    for name in ("04_refit_tebc.py", "09_atlas_triage.py"):
+        src = (root / "scripts" / name).read_text()
+        assert 'if __name__ == "__main__":' in src, name
+
+
+def test_run_triage_in_spawned_workers(tmp_path):
+    from ebatlas.tess import TessLC, save_compact
+    from ebatlas.triage import run_triage
+    rng = np.random.default_rng(3)
+    t = np.arange(1500, 1527, 10 / 1440)
+    f = eb_model(EPH, t, 0.3, 0.1) * (1 + rng.normal(0, 0.002, t.size))
+    save_compact(TessLC(t, f, np.full(t.size, 0.002), np.ones(t.size, int), np.full(t.size, 600.0),
+                        np.full(t.size, "QLP", dtype=object)), tmp_path / "TIC77.npz")
+    _gaia((0.3, 0.1)).write(tmp_path / "77.ecsv")
+    task = dict(eb_id="TIC77.01", tic_id=77, ephem=EPH, sid=77, epoch_file=str(tmp_path / "77.ecsv"),
+                tess_cache=str(tmp_path), noise_curve=None, n_boot=2)
+    recs = run_triage([task, dict(task, eb_id="TIC77.02")], workers=2, progress=False)
+    assert [r["error"] for r in recs] == ["", ""] and all(abs(r["depth_ratio"] - 1) < 0.1 for r in recs)
