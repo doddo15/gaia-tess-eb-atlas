@@ -1,69 +1,39 @@
 # Gaia × TESS Eclipsing Binary Atlas (`ebatlas`)
 
-This project seeks to combine existing eclipsing binary (EB) ephemerides from TESS (and possibly other observatories later) with Gaia DR4 epoch photometry. Both missions have excellent etendue, but Gaia's sparser coverage means that sometimes it will miss a binary eclipse. With new DR4 photometry for all sources, we have the opportunity to check how often Gaia gets unlucky and misses these eclipses. This project was originally developed for the [2026 Gaia Relay](http://gaia.lol) (KITP leg). Contributions from are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md) and be sure to check the [log](docs/RELAY_LOG.md).
+This project folds Gaia DR4 epoch photometry on TESS eclipsing-binary (EB) ephemerides to see when Gaia caught the eclipses, when it got unlucky and missed them, and what Gaia's few dozen visits add to what TESS already knows.
 
-![demo page](verify_dr3_sample/TIC148274098.01.png)
-*An example using the TEBC (Prša et al., 2022) and DR3 epoch data. Top: TESS light curve (grey) folded on its ephemeris, with Gaia G/BP/RP epochs overplotted. Middle: zoom on each eclipse; open circles mark points rejected by the Gaia pipeline. Bottom: Gaia G epochs vs time, colored by phase.
+![example atlas page](docs/dr4_examples/both__TIC158713903.01.png)
+*TIC 158713903, P = 3.59 d. Top: TESS light curve (grey) folded on the refit ephemeris, with Gaia DR4 G/BP/RP epochs on top. Middle: zooms on the primary and secondary eclipse. Bottom: Gaia G against time, coloured by phase. Gaia's eclipses run deeper than TESS's, a hint of light from a neighbour blended into the TESS pixels.*
 
-## Why
+## What this code does
 
-Gaia DR3 published epoch photometry only for about 11.7 million sources in its pipeline classified as variable, including ~2.2 million eclipsing-binary candidates (Mowlavi et al. 2023). DR4 publishes epoch data for *all* sources. Folding those epochs on TESS ephemerides lets us:
+1. **Cross-match** each TESS EB (currently the TEBC, Prša et al. 2022) to Gaia DR3 and DR4, including whether the source is listed in the DR4 EB catalog.
+2. **Refit and grade** every ephemeris from all TESS sectors to date, with diagnostics for how far each one can be trusted at Gaia's 2014–2020 epochs.
+3. **Fold Gaia epochs** on those ephemerides and count the transits that land in each eclipse, the depth signal-to-noise, and in-eclipse points Gaia flagged as outliers.
+4. **Write an atlas** including one page per EB plus a `summary.csv` row.
 
-1. **See Gaia catching eclipses that weren't previously flagged.** With a few dozen visits and a known period, even a handful of in-eclipse points is a detection. The interesting sample is TESS EBs that are *absent* from DR3 `vari_eclipsing_binary`.
-2. **Identify the true host.** In the case that Gaia catches an eclipse, it can help identify the true source of an EB, since TESS pixels are large.
-3. **Measure chromatic eclipse depths.** G, BP and RP depths constrain the temperature ratio independently of TESS.
-4. **Cross-check orbits.** Compare DR4 non-single-star solutions (SB1/SB2, eclipsing, astrometric) against TESS periods, and use RUWE, acceleration solutions and epoch astrometry to test for tertiaries predicted by eclipse-timing variations.
-
+First look, from the 525 EBs downloaded so far ([examples and counts](docs/dr4_examples/README.md)): Gaia clearly caught the primary eclipse in 58% of those with a reliable ephemeris, about a third of those are not in Gaia's EB table, and 24 well-sampled systems never had a Gaia visit during primary eclipse.
 
 ## Quick start
 
 ```bash
 git clone https://github.com/doddo15/gaia-tess-eb-atlas.git && cd gaia-tess-eb-atlas
 pip install -e ".[dev,online]"
-pytest                                  # offline tests
+pytest -q                                          # offline tests
 ```
 
-With network access:
+The step by step DR4 run is in [docs/Repo_Guide.md](docs/Repo_Guide.md). In short though, the first major stage was to refit and grade the TESS ephemerides (since TEBC is from the TESS PM, which is only the first 2 years of data). Then, since DR4 queries are taking longer than I though, the next step is to fill the cache (happening now), then build the atlas entirely.
 
-```bash
-ebatlas-build data/TEBC.csv --catalog tebc --out atlas/ --release dr3 --limit 25
-```
+## What's next (ideas, open to suggestions)
 
-This writes one png per target and `atlas/summary.csv` with Gaia epoch counts, in-eclipse counts (`secure` and `possible`, given ephemeris drift), in-eclipse points rejected by Gaia, depth S/N, RUWE, and whether DR3 already flagged the source as an EB.
+- **Finish the full atlas** and measure how often Gaia catches eclipses as a function of period, depth, eclipse width and magnitude.
+- **Which star is the EB?** Fold Gaia photometry of every neighbour to find the true eclipsing source and measure TESS contamination.
+- **A longer timing baseline.** Gaia's eclipse phases add a 2014–2020 point to the TESS O−C: period changes, apsidal motion and third bodies, checked against DR4 epoch astrometry.
+- **Colours and masses.** BP/RP eclipse depths give temperature ratios; DR4 radial velocities could give dynamical masses for the brighter systems.
+- **More catalogs.** Kepler EBs (a ~15-year baseline with TESS and Gaia), TESS full-frame-image catalogs, ASAS-SN, OGLE, and well-characterised detached EBs as a validation set. Your favorite EB catalog here?
 
-<!-- ## First result: TEBC ephemerides at Gaia epochs
+## Feedback
 
-![TEBC phase precision](docs/tebc_phase_precision.png)
+This is an early look, and feedback is very welcome, from what to look at next to what seems off.
 
-TEBC ephemerides come from TESS sectors 1–26 (2018–2020). Gaia DR4 epochs start in mid-2014, so each ephemeris has to be projected back by up to thousands of cycles. Of the 4,574 TEBC EBs with a usable ephemeris, the median phase uncertainty at the start of DR4 is 0.013. Only 34% have σ_φ < 0.005 there, and 9% have effectively lost phase coherence (σ_φ > 0.25). By the end of DR4 these improve to 66% and 2%. Short-period, contact-like systems fare worst.
-
-Two consequences follow. First, TEBC ephemerides should be refit using all TESS sectors to date, which extends the baseline from ~2 to ~8 years and shrinks period errors substantially. Second, the reverse is also a science product. For well-folded systems, Gaia's 2014–2019 in-eclipse epochs extend the timing baseline to ~12 years, which bears directly on period changes and tertiary companions.
-
-Reproduce with `python examples/tebc_ephemeris_precision.py data/TEBC.csv`. -->
-
-## Things to watch out for / work on
- 
-- **Ephemeris drift.** Ephemerides drift, especially for those calculated from just two years of TESS data in the PM. `Ephemeris.phase_sigma` and `is_reliable_at` flag targets whose fold is not trustworthy at Gaia epochs.
-- **Normalisation.** Right now, I've normalized each band by its out-of-eclipse median so that all bands are on the same baseline.
-- **Period aliases.** There are some issues with period aliases, including differences between periods calculated from the TESS data and the Gaia data. I re-calculated TEBC ephemerides from as many LCs as I could get, but that's no assurance.
-- **DR3 variability rejections.** DR3's `rejected_by_variability` often flags real in-eclipse points. We keep those points, ring them on the pages, and count them (`*_var_rejected_in_eclipse`); only `rejected_by_photometry` removes a point.
-- **Outlier rejection.** In DR4, outlier rejection affects only the mean photometry; epoch fluxes keep in-eclipse points. We count in-eclipse transits Gaia flagged as outliers, and plot (not drop) transits with no usable flux. The variability pipeline's epoch flags are a separate product.
-- **Cross-match ambiguity.** Sometimes there are multiple DR3 sources for a given DR2 source, so I take the closest one but keep other records too. 
-
-
-## Roadmap
-
-**Before DR4.** First thing I want to do is begin with a validation on existing DR3 epochs. It's also possible we can predict which targets Gaia should catch in eclipse using the scanning law (i.e. by using ESA's Gost tool), so that's something to work in as well. I'm also refitting the TEBC ephemerides with all available TESS sectors. 
-
-**First days of DR4.** Implement the DR4 adapter; run the full atlas; compute detection statistics as a function of depth, duty cycle and magnitude; produce the "Gaia never flagged these" sample.
-
-**Extensions.** NSS period comparison, blend/host identification, chromatic depths, tertiary searches combining ETVs with astrometry. Astrometric sensitivity to circumbinary planets will be limited to nearby systems with massive, long-period companions, so expect mostly upper limits there.
-
-## Input catalogs
-
-Candidate starting catalogs: the TESS Eclipsing Binary Catalog (Prša et al. 2022), the TESS Ten Thousand catalog (Kostov et al. 2025), and TESS M+Ms (Oddo et al. 2026). Down the line, we can also fold in other EB sources like ASAS-SN, OGLE, ATLAS, WISE, or WASP. 
-<!-- In the eventual future, perhaps this could work with Roman or LSST.  -->
-
-## Credit
-
-If you use this code, please cite the repository (I'll get to a Zenodo DOI eventually!) and the input catalogs. All relay contributors are listed in [CONTRIBUTORS.md](CONTRIBUTORS.md).
+**Contact:** Dominic Oddo (aka Dominic Dominic aka other Dom) · doddo@unm.edu or find me on slack

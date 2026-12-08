@@ -57,7 +57,7 @@ All scripts run from the repo root. "Network" means the Gaia archive or MAST.
 | scripts/08_refit_diagnostics.py | Fit-quality checks beyond the grade (see refit_diagnostics.py): χ²ν and jitter vs formal timing errors, drift and DR4 phase σ in units of the eclipse width, dof-corrected regrade, curvature, width plausibility, look-by-eye flags, the clean-core count. Run after 07, before 06/02. Takes seconds. | data/tebc_refit_graded.csv, _timings.csv, _sectors.csv → runs/refit_diagnostics/ (refit_diagnostics.csv, diag_report.md, two figures) | No |
 | scripts/03_verify_dr3.py | DR3 verification: folds DR3 epoch photometry on the refit ephemerides, scans for a phase offset, writes pages and verification.csv. `--limit`, `--sample`, `--min/max-period`, `--no-refit`. | TEBC.csv, xmatch → verify_dr3*/ | Gaia only (TESS from cache) |
 | scripts/06_dr4_subset.py | DR4 day-one: cross-matches all of TEBC DR3 → DR4 (cached), prints day-one counts, then folds DR4 epoch photometry for a subset. Defaults: grade-A, detached EBs, new-in-DR4 first, `--limit 20`. Widen with `--grades AB`, `--all-morphologies`. `--xmatch-only` stops after the cross-match. | TEBC.csv, both xmatches, graded refit, cache/tess → data/tebc_dr4_xmatch.ecsv, cache/dr4_epoch_photometry/, runs/dr4_prelim/ | Gaia only |
-| scripts/02_release_day.sh | Full DR4 atlas via `ebatlas-build --release dr4`, using the graded refit. Extra flags pass through, e.g. `--limit 10`. | → atlas_dr4/ | Gaia only |
+| scripts/02_release_day.sh | Full DR4 atlas via `ebatlas-build --release dr4`, using the graded refit. Extra flags pass through, e.g. `--limit 10`; `--cached-only --dr4-xmatch data/tebc_dr4_xmatch.ecsv --out runs/<name>/` makes an early atlas from whatever is already cached, with no archive calls. | → atlas_dr4/ | Gaia only (none with `--cached-only --dr4-xmatch`) |
 
 Helper scripts (run as needed):
 
@@ -68,6 +68,7 @@ Helper scripts (run as needed):
 | scripts/diagnose_errors.py | Where the Gaia-vs-TESS misfit comes from (in vs out of eclipse, by magnitude). `--noise-curve` builds data/dr3_noise_curve.ecsv from DR3 constant stars the first time. |
 | scripts/audit_tess_coverage.py | Which sectors each star fell on (tess-point) vs what MAST has vs what the refit used. |
 | scripts/inspect_datalink.py | Downloads a few DataLink products and prints their real layout. Saves to data/datalink_samples/. |
+| scripts/export_examples.py | Picks example pages from an atlas run (caught, both eclipses, missed, not in Gaia's EB table, Gaia outliers), copies them to docs/dr4_examples/ with a README of counts and acknowledgements, and prints the headline counts. Public DR4 only. |
 | scripts/prefetch_dr4.py | Fills cache/dr4_epoch_photometry/ before 02, best targets first (clean core from 08, then other A/B, then the rest), split into shards for 2–3 terminals: `--shard i --nshards 3`, `--tiers core`, `--dry-run` for counts. The archive is latency-bound (minutes per 10 sources in Dec 2026), so shards scale almost linearly. Ctrl-C safe; rerun fetches only what is missing. |
 
 ## Cluster files (slurm/)
@@ -131,7 +132,7 @@ Always submit with `sbatch` from the repo root; logs go to slurm_logs/.
 | --- | --- | --- |
 | verify.py | Folds Gaia epochs on TESS ephemerides and checks the eclipses land where TESS says: period agreement, phase-offset scan against the TESS template, χ² split in/out of eclipse. Works for DR3 and DR4 (`release=`, `id_col=`). | `verify_dr3(cat, xmatch, out_dir, ...)`, `phase_offset_scan(...)` |
 | plotting.py | `summarize` gives per-target statistics; `atlas_page` draws the page (full fold, primary and secondary zooms, G vs time). Y-limits come from TESS (or G), never one wild point; off-scale points are edge triangles; the title shows the ephemeris phase uncertainty at Gaia epochs and warns above 0.05. | `summarize(ephem, epochs)`, `atlas_page(ephem, tab, tess=...)` |
-| atlas.py | `build_pages` does the per-target work; `build_atlas_dr3`/`build_atlas_dr4` are the full flows; `main` is the `ebatlas-build` command (`--refit` takes the graded file). | `ebatlas-build ...` |
+| atlas.py | `build_pages` does the per-target work; `build_atlas_dr3`/`build_atlas_dr4` are the full flows; `main` is the `ebatlas-build` command (`--refit` takes the graded file; DR4: `--dr4-xmatch` reuses the cached DR3→DR4 match, `--cached-only` pages only what is cached and skips unreadable files). | `ebatlas-build ...` |
 | synthetic.py | Simulated EB light curves, Gaia-like sampling and DR4-format files, for tests and rehearsals. | `eb_model(...)`, `make_dr4_epoch_photometry(...)` |
 
 **DR4 epoch astrometry (the tertiary-companion extension)**
@@ -149,14 +150,14 @@ Always submit with `sbatch` from the repo root; logs go to slurm_logs/.
 | examples/release_day_rehearsal.py | DR4 dress rehearsal on synthetic data-model files; writes docs/release_rehearsal/. | No |
 | examples/dr4_astrometry_sample.py | Diagnostics on a DR4 epoch-astrometry file; writes to private_figures/. | No |
 
-`pytest -q` runs everything offline (76 pass, 1 skipped without the private sample):
+`pytest -q` runs everything offline (77 pass, 1 skipped without the private sample):
 
 | Test file | Covers |
 | --- | --- |
 | test_ephemeris.py | Time conversion, phase wrapping, phase-uncertainty growth, eclipse masks |
 | test_catalogs.py, test_tebc_and_eclipses.py | Catalog mapping, TEBC quirks (fixture in tests/data/), eclipse measurement |
 | test_gaia_epochs.py, test_datalink.py | DR3 conversion; DataLink fallbacks, retries and parsing |
-| test_dr4_photometry.py, test_dr4_release.py | DR4 reader and flags; DR3→DR4 match, day-one summary, subset run, 429 retries, dropped connections, prefetch tiers and shards, parallel fetchers' empty lists |
+| test_dr4_photometry.py, test_dr4_release.py | DR4 reader and flags; DR3→DR4 match, day-one summary, subset run, 429 retries, dropped connections, prefetch tiers and shards, parallel fetchers' empty lists, cached-only atlas without network |
 | test_outliers_and_periods.py | Gaia flags, file-name source IDs, plot limits, double-period refold, shared normalisation |
 | test_ephemeris_fit.py, test_refit_hardening.py | Refit recovers periods, sector QC, wide retry, diluted sectors, jitter (incl. the mixed-error global maximum), outlier sectors |
 | test_refit_catalog.py | Resume, shards, offline retry, merge, cache safety under parallel downloads |
@@ -168,12 +169,13 @@ Always submit with `sbatch` from the repo root; logs go to slurm_logs/.
 
 | Path | What it is |
 | --- | --- |
-| README.md | Public face: science case, quick start, caveats, roadmap |
+| README.md | Public face: what the pipeline does, an example DR4 page, quick start, ideas for what's next, feedback contact |
 | docs/RUNBOOK.md | The plan as numbered steps, including moving to another computer |
 | docs/Repo_Guide.md | This file |
 | docs/RELAY_LOG.md | Dated notes for the next person in the relay |
 | docs/DR4_NOTES.md | What we learned from the draft data model and the pre-release sample |
 | docs/release_rehearsal/, docs/*.png | Synthetic outputs (fake source IDs 9000…), safe to publish |
+| docs/dr4_examples/ | Example atlas pages from public DR4 with a README of counts (scripts/export_examples.py) |
 | CONTRIBUTING.md, CONTRIBUTORS.md | How to join in, pre-release data rules, contributor list |
 | environment.yml | Conda environment `ebatlas` (Python 3.12, astroquery ≥ 0.4.11, lightkurve, PyGaia, tess-point, the repo itself in editable mode) |
 | pyproject.toml | Package definition and the `ebatlas-build` command |
