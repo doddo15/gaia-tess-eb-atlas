@@ -311,7 +311,8 @@ DR4_XMATCH = {
 }
 # Optional membership checks: each is its own query, so a table that does not exist (or is
 # named differently) costs a warning, not the cross-match.
-DR4_MEMBERSHIP = ("gaia_source", "vari_eclipsing_binary", "nss_two_body_orbit", "nss_acceleration_astro")
+DR4_MEMBERSHIP = ("gaia_source", "vari_eclipsing_binary", "nss_two_body_orbit", "nss_acceleration_astro",
+                  "rvs_two_body_orbit", "nss_multiple_orbits")
 
 
 def _in_list_query(template, ids, chunk=2000):
@@ -420,6 +421,39 @@ def dr3_to_dr4(dr3_ids, cfg=None, membership=DR4_MEMBERSHIP):
         else:
             best[f"in_{tbl}"] = [i in mem for i in d4]
     return best
+
+
+def add_dr4_memberships(xm4, tables=DR4_MEMBERSHIP, schema="gaiadr4", refresh=False):
+    """Add in_<table> columns to a cached DR3->DR4 match without redoing the match.
+
+    Only tables whose column is missing (or entirely masked, i.e. the earlier query failed) are
+    queried, unless `refresh`. Returns (table, list of tables queried).
+    """
+    xm4 = xm4.copy()
+    d4 = [int(x) for x in xm4["dr4_source_id"] if int(x) > 0]
+    done = []
+    for tbl in tables:
+        col = f"in_{tbl}"
+        if col in xm4.colnames and not refresh and not np.all(np.ma.getmaskarray(xm4[col])):
+            continue
+        mem = dr4_membership(d4, tbl, schema)
+        if mem is None:
+            xm4[col] = np.ma.masked_all(len(xm4), dtype=bool)
+        else:
+            xm4[col] = [int(i) in mem for i in xm4["dr4_source_id"]]
+        done.append(tbl)
+    return xm4, done
+
+
+DR3_PROPERTY_COLUMNS = ("phot_g_mean_mag", "bp_rp", "parallax", "parallax_error", "ruwe",
+                        "teff_gspphot", "distance_gspphot")
+
+
+def dr3_properties(dr3_ids, columns=DR3_PROPERTY_COLUMNS):
+    """Gaia DR3 gaia_source columns for population studies (magnitude, colour, parallax, Teff)."""
+    cols = ", ".join(columns)
+    return _in_list_query(f"SELECT source_id, {cols} FROM gaiadr3.gaia_source WHERE source_id IN ({{ids}})",
+                          dr3_ids)
 
 
 def dr4_day_one_summary(xm3, xm4):

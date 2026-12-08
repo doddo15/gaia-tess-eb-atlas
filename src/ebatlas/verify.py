@@ -129,6 +129,8 @@ def phase_offset_scan(ephem, gaia_tab, template, band="G", span=None, n=801, min
 
     # pass 2: effective errors
     chi2, scale = _scan(ph, f, e_eff, template, shifts)
+    if not np.isfinite(chi2).any():        # no shift gives a positive eclipse scale: nothing to fit
+        return out
     k = int(np.argmin(chi2)); dof = max(len(t) - 3, 1)
     d = chi2 - chi2[k]
     # 1-sigma from the profile; with few in-eclipse points the chi^2 curve is flat-bottomed and the
