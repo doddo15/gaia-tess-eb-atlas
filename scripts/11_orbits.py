@@ -1,0 +1,128 @@
+"""Gaia DR4 orbit solutions for the TEBC EBs, checked against TESS.
+
+    python scripts/11_orbits.py atlas_dr4                 # writes atlas_dr4/orbits/
+    python scripts/11_orbits.py atlas_dr4 --refresh       # query Gaia again instead of the cache
+
+Needs the triage (scripts/09_atlas_triage.py) for the DR4 IDs and classes. Fetches every column
+of gaiadr4.nss_two_body_orbit and gaiadr4.rvs_two_body_orbit for those IDs (one query per 2000
+IDs; cached as data/dr4_<table>.ecsv) and compares each solution with the TESS EB on the same
+source:
+  - period: Gaia / TESS, and the nearest simple alias (1/2, 2, 1/3, ...), match within 1%
+  - eccentricity: Gaia e cos w against (pi/2)(TESS secondary phase - 0.5)
+  - masses: M1 sin^3 i and M2 sin^3 i when both semi-amplitudes are given (double-lined),
+    the mass function otherwise
+  - trusted: the triage says Gaia sees the eclipsing star (consistent, deeper, shallower); RVs
+    on other hosts may belong to a different star
+
+DR4 column names are read through src/ebatlas/orbits.py:ORBIT_COLUMNS, and the report lists the
+names it found; if one is missing, add DR4's name there.
+
+A failed query is never cached (the next run asks again), and an empty cache file is asked again
+too. If astropy cannot parse the archive's VOTable (DR4's nss_two_body_orbit declares a column
+it rejects), the query is repeated as ECSV, then CSV. The report compares the number of sources
+found with the in_<table> memberships in data/tebc_dr4_xmatch.ecsv and lists every column.
+
+Writes orbits.csv, orbits_report.md, orbits.png and rv_targets.txt (DR4 IDs with a spectroscopic
+solution whose period matches TESS, on a host the triage does not call off target: the ones worth
+refitting from epoch RVs, see inspect_datalink.py --type EPOCH_PARAMETERS_RVS_SINGLE / _DOUBLE).
+"""
+import argparse
+from pathlib import Path
+
+import numpy as np
+from astropy.table import Table
+
+from ebatlas.catalogs import apply_refit, load_catalog
+from ebatlas.orbits import compare_solutions, fetch_orbit_solutions, figure, found_columns, report, rv_targets
+
+TABLES = ("nss_two_body_orbit", "rvs_two_body_orbit")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("atlas", help="atlas folder with triage/triage.csv")
+    ap.add_argument("--triage", help="default <atlas>/triage/triage.csv")
+    ap.add_argument("--out", help="default <atlas>/orbits")
+    ap.add_argument("--catalog", default="data/TEBC.csv")
+    ap.add_argument("--refit", default="data/tebc_refit_graded.csv")
+    ap.add_argument("--cache-dir", default="data")
+    ap.add_argument("--dr4-xmatch", default="data/tebc_dr4_xmatch.ecsv", help="for the expected membership counts")
+    ap.add_argument("--schema", default="gaiadr4")
+    ap.add_argument("--refresh", action="store_true", help="query Gaia again even if cached")
+    a = ap.parse_args()
+
+    atlas = Path(a.atlas)
+    out = Path(a.out) if a.out else atlas / "orbits"; out.mkdir(parents=True, exist_ok=True)
+    tri = Table.read(a.triage or atlas / "triage" / "triage.csv", format="ascii.csv")
+    idcol = next(c for c in tri.colnames if c.startswith("gaia_") and c.endswith("_id"))
+    cat = load_catalog(a.catalog, "tebc")
+    if Path(a.refit).exists():
+        cat = apply_refit(cat, a.refit)
+    by = {str(r["eb_id"]): r for r in cat}
+
+    rows = []
+    for r in tri:
+        eb, sid = str(r["eb_id"]), r[idcol]
+        if np.ma.is_masked(sid) or int(sid) <= 0 or eb not in by:
+            continue
+        c = by[eb]
+        sec = float(c["secondary_phase"]) if np.isfinite(float(c["secondary_phase"])) else np.nan
+        rows.append(dict(eb_id=eb, dr4_source_id=int(sid), tess_period=float(c["period"]),
+                         tess_secondary_phase=sec, triage_class=str(r["class"])))
+    ebs = Table(rows=rows)
+    ids = sorted(set(int(x) for x in ebs["dr4_source_id"]))
+    print(f"orbits: {len(ebs)} EBs on {len(ids)} DR4 sources")
+
+    expected = {}
+    if Path(a.dr4_xmatch).exists():
+        x4 = Table.read(a.dr4_xmatch)
+        want = set(ids)
+        for tbl in TABLES:
+            c = f"in_{tbl}"
+            if c in x4.colnames and not np.all(np.ma.getmaskarray(x4[c])):
+                v = np.asarray(np.ma.filled(x4[c], False)).astype(str)
+                yes = np.isin(np.char.lower(v), ("true", "1"))
+                expected[tbl] = len(want & set(int(s) for s in x4["dr4_source_id"][yes]))
+
+    parts, found, columns, failed = [], {}, {}, {}
+    for tbl in TABLES:
+        cache = Path(a.cache_dir) / f"dr4_{tbl}.ecsv"
+        sol = Table.read(cache) if cache.exists() and not a.refresh else None
+        if sol is not None and not len(sol):
+            sol = None                                  # an empty cache may be an old failed query: ask again
+        if sol is None:
+            print(f"  querying {a.schema}.{tbl} ...")
+            sol, how = fetch_orbit_solutions(ids, tbl, a.schema)
+            if sol is None:
+                failed[tbl] = how
+                print(f"  {tbl}: QUERY FAILED, nothing cached ({how})")
+                continue
+            sol.write(cache, overwrite=True)
+            print(f"  {tbl}: fetched as {how}")
+        nsrc = len(set(int(x) for x in sol["source_id"])) if len(sol) else 0
+        print(f"  {tbl}: {len(sol)} solutions on {nsrc} sources" +
+              (f" (cross-match memberships: {expected[tbl]})" if tbl in expected else "") + f"  [{cache}]")
+        if not len(sol):
+            continue
+        found[tbl] = found_columns(sol)
+        columns[tbl] = list(sol.colnames)
+        part = compare_solutions(sol, ebs, tbl)
+        if len(part):
+            parts.append(part)
+    from astropy.table import vstack
+    t = vstack(parts) if parts else Table()
+    if len(t):
+        t.sort(["table", "solution_type", "eb_id"])
+        t.write(out / "orbits.csv", format="ascii.csv", overwrite=True)
+        figure(t, out / "orbits.png")
+        rv_ids = rv_targets(t)
+        (out / "rv_targets.txt").write_text("".join(f"{i}\n" for i in rv_ids))
+        print(f"  {len(rv_ids)} DR4 IDs worth an epoch-RV refit -> rv_targets.txt")
+    text = report(t, found, columns, expected, failed)
+    (out / "orbits_report.md").write_text(text)
+    print(text)
+    print(f"-> {out}/")
+
+
+if __name__ == "__main__":
+    main()

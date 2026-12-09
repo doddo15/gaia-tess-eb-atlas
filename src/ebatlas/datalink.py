@@ -62,7 +62,13 @@ def load(ids, retrieval_type, data_release, structures=STRUCTURES, retries=3, pa
 
 
 def iter_tables(res):
-    """Yield (file_key, astropy Table) for every table in every returned file."""
+    """Yield (file_key, astropy Table) for every table in every returned file.
+
+    Accepts what Gaia.load_data returns: a dict, or (dict, zip path) when dump_to_file=True
+    (astroquery >= 0.4.12).
+    """
+    if isinstance(res, tuple):
+        res = res[0]
     for k, tables in res.items():
         for t in (tables if isinstance(tables, (list, tuple)) else [tables]):
             yield k, (t.to_table() if hasattr(t, "to_table") else Table(t))

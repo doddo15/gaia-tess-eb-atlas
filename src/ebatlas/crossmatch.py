@@ -42,10 +42,12 @@ _TRANSIENT = _re.compile(r"\b(429|5\d\d)\b|Too Many Requests|Service Unavailable
                          r"Max retries exceeded|RemoteDisconnected", _re.I)
 
 
-def _adql(query, waits=None, sleep=None):
+def _adql(query, waits=None, sleep=None, output_format="votable"):
     """Run an async ADQL job; retry with growing waits (plus jitter) on 429 / 5xx / timeouts.
 
-    Permanent errors (bad query, unknown table) are raised immediately.
+    Permanent errors (bad query, unknown table) are raised immediately. output_format: anything
+    the archive serves ("votable", "ecsv", "csv"); ecsv/csv avoid astropy's VOTable parser, which
+    refuses some DR4 column declarations (e.g. arraysize '50x' in nss_two_body_orbit).
     """
     import os, random, sys, time
     from astroquery.gaia import Gaia
@@ -55,7 +57,8 @@ def _adql(query, waits=None, sleep=None):
         waits = [int(x) for x in env.split(",") if x.strip()] if env else ADQL_RETRY_WAITS
     for attempt in range(len(waits) + 1):
         try:
-            res = Gaia.launch_job_async(query).get_results()
+            res = (Gaia.launch_job_async(query) if output_format == "votable"
+                   else Gaia.launch_job_async(query, output_format=output_format)).get_results()
             sleep(ADQL_PAUSE_S)
             return res
         except Exception as exc:
@@ -315,12 +318,13 @@ DR4_MEMBERSHIP = ("gaia_source", "vari_eclipsing_binary", "nss_two_body_orbit", 
                   "rvs_two_body_orbit", "nss_multiple_orbits")
 
 
-def _in_list_query(template, ids, chunk=2000):
+def _in_list_query(template, ids, chunk=2000, output_format=None):
     """Run `template` (with an {ids} placeholder) over chunks of an ID list; vstack results."""
     parts = []
     ids = [int(i) for i in ids]
+    kw = {"output_format": output_format} if output_format else {}
     for block in _chunks(ids, chunk):
-        parts.append(_adql(template.format(ids=",".join(map(str, block)))))
+        parts.append(_adql(template.format(ids=",".join(map(str, block))), **kw))
     parts = [p for p in parts if len(p)]
     return vstack(parts) if parts else Table()
 
