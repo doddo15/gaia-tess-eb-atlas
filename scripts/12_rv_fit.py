@@ -15,9 +15,14 @@ EPOCH_PARAMETERS_RVS_SINGLE for the rest and for any double-lined source without
 cached per source in cache/dr4_epoch_rvs/, batches of 10, resumable like prefetch_dr4.py.
 
 Each source is fitted with the TESS period and primary-eclipse time fixed (orbits.fit_epochs):
-circular unless an eccentric orbit wins by ΔBIC > 10, outliers clipped at 5σ, Gaia's primary and
-secondary labels swapped per transit where that fits better, and the components labelled so that
-star 1 is the one eclipsed at the primary eclipse. Where Gaia's solution period is twice the TESS
+transits inside the TESS eclipses are left out (distorted spectra; --keep-eclipse-points keeps
+them), and for double-lined data so are transits where the two stars' velocities differ by less
+than --min-sep km/s (default 50: blended lines); Gaia's primary and secondary labels are swapped
+per transit where that fits better; outliers are clipped at 5x the robust scatter; errors are
+rescaled so the circular fit has chi2_red >= 1; an eccentric orbit replaces the circular one only
+if it wins by ΔBIC > 10 with the TESS light curve as a prior (e cos ω from the secondary-eclipse
+phase, e sin ω from the eclipse widths, e below the limit set by the primary-eclipse width); and
+the components are labelled so that star 1 is the one eclipsed at the primary eclipse. Where Gaia's solution period is twice the TESS
 one, 2 × P_TESS is tried too (the TESS period may be half the true one). True masses use the
 inclination of Gaia's own eclipsing-binary solution when there is one.
 
@@ -36,7 +41,7 @@ from astropy.table import Table
 
 from ebatlas.catalogs import apply_refit, load_catalog
 from ebatlas.dr4_rvs import btjd, fetch_epoch_rvs
-from ebatlas.orbits import fit_epochs, model_rv, rv_page, rv_summary_figure
+from ebatlas.orbits import eclipse_priors, fit_epochs, in_eclipse, model_rv, rv_page, rv_summary_figure
 from ebatlas.paths import add_name_argument, fill_defaults
 
 SB2_TYPES = ("SB2", "SB2ScanAngleK1", "AstroSpectroSB2", "EclipsingSpectroSB2")
@@ -71,17 +76,31 @@ def pick_targets(orb):
     return out
 
 
-def fit_source(tab, P, t0, add_bary, try_double_period, **kw):
-    """fit_epochs on a standard epoch-RV table; with try_double_period also 2P, keeping the better BIC."""
+NO_GEOM = dict(primary_width=np.nan, secondary_phase=np.nan, secondary_width=np.nan)
+
+
+def fit_source(tab, P, t0, add_bary, try_double_period, geom=None, mask_eclipses=True, min_sep=50.0, **kw):
+    """fit_epochs on a standard epoch-RV table, with the TESS eclipse mask and priors from `geom`
+    (primary_width, secondary_phase, secondary_width in phase units); with try_double_period also
+    2P, keeping it if it fits clearly better (chi^2 lower by 10 on as many points)."""
+    geom = geom or NO_GEOM
     t = btjd(tab, add_bary=add_bary)
     dbl = str(tab["kind"][0]) == "double"
     args = dict(rv2=np.asarray(tab["rv2"]), err2=np.asarray(tab["rv2_err"]), ok2=np.asarray(tab["ok2"])) if dbl else {}
-    f = fit_epochs(t, np.asarray(tab["rv1"]), np.asarray(tab["rv1_err"]), np.asarray(tab["ok1"]), P, t0, **args, **kw)
+    ex = in_eclipse(t, P, t0, geom["primary_width"], geom["secondary_phase"], geom["secondary_width"]) if mask_eclipses else None
+    ec, es, e_max = eclipse_priors(geom["secondary_phase"], geom["primary_width"], geom["secondary_width"])
+    common = dict(exclude=ex, min_sep=min_sep if dbl else None, e_max=e_max)
+    common.update(kw)
+    f = fit_epochs(t, np.asarray(tab["rv1"]), np.asarray(tab["rv1_err"]), np.asarray(tab["ok1"]), P, t0, **args,
+                   ecosw_prior=ec, esinw_prior=es, **common)
     if f is not None:
         f["period_used"], f["period_doubled"] = P, False
     if try_double_period:
-        g = fit_epochs(t, np.asarray(tab["rv1"]), np.asarray(tab["rv1_err"]), np.asarray(tab["ok1"]), 2 * P, t0, **args, **kw)
-        if g is not None and (f is None or g["chi2"] + 10 < f["chi2"] and g["n_used"] >= f["n_used"]):
+        # on 2P the TESS eclipses alternate between the two stars at half the true orbit: e cos w ~ 0
+        g = fit_epochs(t, np.asarray(tab["rv1"]), np.asarray(tab["rv1_err"]), np.asarray(tab["ok1"]), 2 * P, t0,
+                       **args, ecosw_prior=(0.0, 0.02), esinw_prior=None, **common)
+        if g is not None and (f is None or (g["chi2"] * g["err_scale"] ** 2 + 10 < f["chi2"] * f["err_scale"] ** 2
+                                            and g["n_used"] >= f["n_used"])):
             g["period_used"], g["period_doubled"] = 2 * P, True
             f = g
     return f
@@ -92,15 +111,16 @@ def capped_chi2(f, cap=25.0):
     A = f["_arrays"]
     k1, k2 = (f["k1"], f["k2"]) if not f["components_exchanged"] else (-f["k2"], -f["k1"])
     m1, m2 = model_rv(A["t"], f["period_used"], f["_t0"], f["e"], f["w"], f["gamma"], k1, k2 if f["double"] else np.nan)
-    r = (A["rv1"] - m1) / A["err1"]
+    sc = f["err_scale"]                        # back to Gaia's errors, so both conventions are judged alike
+    r = (A["rv1"] - m1) / (A["err1"] / sc)
     tot = np.nansum(np.minimum(r[A["ok_all1"]] ** 2, cap))
     if f["double"]:
-        r2 = (A["rv2"] - m2) / A["err2"]
+        r2 = (A["rv2"] - m2) / (A["err2"] / sc)
         tot += np.nansum(np.minimum(r2[A["ok_all2"]] ** 2, cap))
     return float(tot)
 
 
-def bary_test(data, eph, n_max=40):
+def bary_test(data, eph, geoms=None, n_max=40):
     """Fit the strongest short-period systems with and without obs_time_bary_corr; capped chi^2 totals."""
     cand = []
     for key, tab in data.items():
@@ -112,12 +132,13 @@ def bary_test(data, eph, n_max=40):
     for key, tab, P, t0 in cand:
         fits = {}
         for mode in ("add", "none"):
-            f = fit_source(tab, P, t0, mode == "add", False, e=0.0, clip=1e9)
+            f = fit_source(tab, P, t0, mode == "add", False, geom=(geoms or {}).get(key[1]), e=0.0, clip=1e9)
             if f is None:
                 break
             f["_t0"] = t0
-            f["_arrays"]["ok_all1"] = np.asarray(tab["ok1"], bool)
-            f["_arrays"]["ok_all2"] = np.asarray(tab["ok2"], bool)
+            A = f["_arrays"]
+            A["ok_all1"] = np.asarray(tab["ok1"], bool) & ~A["excluded"] & ~A["blended"]
+            A["ok_all2"] = np.asarray(tab["ok2"], bool) & ~A["excluded"] & ~A["blended"]
             fits[mode] = f
         if len(fits) == 2:
             snr = abs(fits["add"]["k1"]) / max(fits["add"]["k1_err"], 1e-3)
@@ -141,6 +162,9 @@ def main():
     ap.add_argument("--cached-only", action="store_true", help="no archive calls")
     ap.add_argument("--bary", choices=("auto", "add", "none"), default="auto")
     ap.add_argument("--pages-all", action="store_true", help="pages for single-lined fits too")
+    ap.add_argument("--min-sep", type=float, default=50.0,
+                    help="double-lined: leave out transits where the model velocities differ by less (km/s)")
+    ap.add_argument("--keep-eclipse-points", action="store_true", help="do not leave out transits inside the TESS eclipses")
     add_name_argument(ap)
     a = ap.parse_args()
     fill_defaults(a, catalog="catalog", refit="refit_graded")
@@ -152,6 +176,16 @@ def main():
     if Path(a.refit).exists():
         cat = apply_refit(cat, a.refit)
     eph = {str(r["eb_id"]): (float(r["period"]), float(r["t0_btjd"])) for r in cat}
+
+    def num(r, c):
+        try:
+            v = float(r[c])
+        except (KeyError, TypeError, ValueError):
+            return np.nan
+        return v if np.isfinite(v) else np.nan
+    geoms = {str(r["eb_id"]): dict(primary_width=num(r, "primary_width"), secondary_phase=num(r, "secondary_phase"),
+                                   secondary_width=num(r, "secondary_width")) for r in cat}
+    fit_kw = dict(mask_eclipses=not a.keep_eclipse_points, min_sep=a.min_sep)
 
     targets = [d for d in pick_targets(orb) if d["eb_id"] in eph and (a.only == "all" or d["sb2"])]
     if a.limit:
@@ -177,7 +211,7 @@ def main():
     print(f"  epoch RVs for {len(data)} targets ({sum(str(t['kind'][0]) == 'double' for t in data.values())} double-lined)")
 
     if a.bary == "auto":
-        bt = bary_test(data, eph)
+        bt = bary_test(data, eph, geoms)
         add_bary = bt["n"] == 0 or bt["add"] <= bt["none"]
         decided = (f"auto: {bt['n']} strongest short-period systems; capped χ² {bt['add']:.0f} with the correction added, "
                    f"{bt['none']:.0f} without; 'add' fits better in {bt['wins_add']} of {bt['n']} -> "
@@ -195,7 +229,8 @@ def main():
         tab = data[key]
         P, t0 = eph[d["eb_id"]]
         try:
-            f = fit_source(tab, P, t0, add_bary, try_double_period=d["sb2"] and d["gaia_alias"] == 2.0)
+            f = fit_source(tab, P, t0, add_bary, try_double_period=d["sb2"] and d["gaia_alias"] == 2.0,
+                           geom=geoms[d["eb_id"]], **fit_kw)
         except Exception as exc:
             print(f"  {d['eb_id']}: fit failed ({exc})"); continue
         if f is None:
@@ -209,10 +244,19 @@ def main():
         rows.append(r)
         if f["double"] or a.pages_all:
             title = f"{d['eb_id']}  (Gaia DR4 {d['dr4_source_id']}; Gaia solution {d['gaia_type']}; {d['triage_class']})"
-            rv_page(f, f["period_used"], t0, title, out / "pages" / f"{d['eb_id']}.png")
+            g, k = geoms[d["eb_id"]], f["period_used"] / P
+            ecl = [(0.0, g["primary_width"] / k)]
+            sp = g["secondary_phase"] if np.isfinite(g["secondary_phase"]) else 0.5
+            ecl += [(sp / k, g["secondary_width"] / k)]
+            if k == 2:                                   # on 2P the TESS eclipses repeat at 0.5 and 0.5 + sp/2
+                ecl += [(0.5, g["primary_width"] / k), (0.5 + sp / k, g["secondary_width"] / k)]
+            rv_page(f, f["period_used"], t0, title, out / "pages" / f"{d['eb_id']}.png", eclipses=ecl)
     if not rows:
         raise SystemExit("no fits")
     t = Table(rows=rows)
+    t["k1_vs_gaia"] = np.abs(np.asarray(t["k1"], float)) / np.abs(np.asarray(t["gaia_k1"], float))
+    t["k2_vs_gaia"] = np.abs(np.asarray(t["k2"], float)) / np.abs(np.asarray(t["gaia_k2"], float))
+    t["good"] = good_mask(t)
     t.write(out / "rv_fits.csv", format="ascii.csv", overwrite=True)
     rv_summary_figure(t, out / "rv_summary.png")
     text = report(t, decided)
@@ -221,31 +265,70 @@ def main():
     print(f"-> {out}/")
 
 
+def shifted(t):
+    """The RV curve prefers a clearly different conjunction time than the TESS ephemeris."""
+    return (np.abs(np.asarray(t["phase_shift"], float)) > 0.01) & (np.asarray(t["phase_shift_dchi2"], float) > 25)
+
+
+def good_mask(t):
+    """Fits to trust: raw circular chi2_red < 10 (err_scale < 3.2), no sign problems, e not at its
+    limit, RV curve not shifted from the TESS ephemeris."""
+    return ((np.asarray(t["err_scale"], float) ** 2 < 10) & ~np.asarray(t["signs_disagree"], bool)
+            & ~np.asarray(t["phase_reversed"], bool) & ~np.asarray(t["e_at_limit"], bool) & ~shifted(t))
+
+
 def report(t, decided):
     d = np.asarray(t["double"], bool)
-    good = (np.asarray(t["chi2_red"], float) < 10) & ~np.asarray(t["signs_disagree"], bool) & ~np.asarray(t["phase_reversed"], bool)
+    good = np.asarray(t["good"], bool)
     L = [f"# Epoch-RV fits on TESS ephemerides: {len(t)} EBs ({d.sum()} double-lined, {(~d).sum()} single-lined)", "",
          f"- Times: {decided}",
-         f"- Eccentric orbit preferred (ΔBIC > 10): {np.sum(np.asarray(t['ecc_model']) == 'eccentric')}",
+         f"- Transits left out: {int(np.sum(t['n_excluded']))} inside TESS eclipses, {int(np.sum(t['n_blended']))} "
+         f"velocities where the lines are blended, {int(np.sum(t['n_clipped']))} outliers",
+         f"- Gaia's errors scaled up by a median {np.median(np.asarray(t['err_scale'], float)):.2f} (so the circular fit has χ²ν ≥ 1)",
+         f"- Eccentric orbit preferred (ΔBIC > 10 with the TESS priors): {np.sum(np.asarray(t['ecc_model']) == 'eccentric')}; "
+         f"at the e limit set by the eclipse width (flagged): {int(np.sum(t['e_at_limit']))}",
          f"- Components relabelled (Gaia's primary is eclipsed at the secondary eclipse): {int(np.sum(t['components_exchanged']))}",
          f"- Single-lined fits with K1 < 0 (visible star eclipsed at the secondary eclipse, or times off): {int(np.sum(t['phase_reversed']))}",
          f"- Double-lined fits whose two K have opposite signs (not a clean SB2 fit): {int(np.sum(t['signs_disagree']))}",
          f"- Period doubled (2 × TESS fits better): {int(np.sum(t['period_doubled']))}",
-         f"- χ²ν < 10 and none of the problems above: {good.sum()}", ""]
+         f"- RV curve shifted from the TESS ephemeris (> 0.01 of the orbit, capped Δχ² > 25): {int(np.sum(shifted(t)))}"
+         " (ephemeris off at the Gaia epochs, a time-system problem, or a third body)",
+         f"- Not flagged (raw χ²ν < 10, no sign problem, e not at its limit): {good.sum()}", ""]
     for lab, gcol, col in (("K1", "gaia_k1", "k1"), ("K2", "gaia_k2", "k2")):
         x, y = np.abs(np.asarray(t[gcol], float)), np.abs(np.asarray(t[col], float))
         m = np.isfinite(x) & np.isfinite(y) & good & (x > 0)
         if m.any():
             r = y[m] / x[m]
             L.append(f"- {lab} ours / Gaia's: median {np.median(r):.3f}, 16–84% {np.percentile(r, 16):.3f}–{np.percentile(r, 84):.3f} ({m.sum()} EBs)")
+    off = good & ((np.abs(np.asarray(t["k1_vs_gaia"], float) - 1) > 0.1) | (np.abs(np.asarray(t["k2_vs_gaia"], float) - 1) > 0.1))
+    L += ["", f"## Not flagged, but a K differs from Gaia's by more than 10%: {off.sum()}", ""]
+    if off.any():
+        L += ["| eb_id | P (d) | e (ours / Gaia) | K1 ours / Gaia | K2 ours / Gaia | err scale | pts | class |",
+              "|---|---|---|---|---|---|---|---|"]
+        for r in t[off]:
+            L.append(f"| {r['eb_id']} | {r['period_used']:.4f} | {r['e']:.3f} / {r['gaia_e']:.3f} | {r['k1']:.1f} / {r['gaia_k1']:.1f} | "
+                     f"{r['k2']:.1f} / {r['gaia_k2']:.1f} | {r['err_scale']:.1f} | {r['n_used']} | {r['triage_class']} |")
+    bad = ~good
+    L += ["", f"## Flagged fits (not in the mass table): {bad.sum()}", ""]
+    if bad.any():
+        L += ["| eb_id | P (d) | e | K1 | K2 | err scale | RV shift (phase) | why | class |",
+              "|---|---|---|---|---|---|---|---|---|"]
+        sh = shifted(t)
+        for i in np.where(bad)[0]:
+            r = t[i]
+            why = [w for w, c in (("raw χ²ν ≥ 10", r["err_scale"] ** 2 >= 10), ("K signs differ", r["signs_disagree"]),
+                                  ("K1 < 0", r["phase_reversed"]), ("e at limit", r["e_at_limit"]),
+                                  ("RV curve shifted", sh[i])) if c]
+            L.append(f"| {r['eb_id']} | {r['period_used']:.4f} | {r['e']:.3f} | {r['k1']:.1f} | {r['k2']:.1f} | "
+                     f"{r['err_scale']:.1f} | {r['phase_shift']:+.3f} | {', '.join(why)} | {r['triage_class']} |")
     m = d & good & np.isfinite(np.asarray(t["m1_sin3i"], float))
     L += ["", f"## Double-lined masses: {m.sum()} EBs", "",
-          "| eb_id | P (d) | e | K1 | K2 | M1 sin³i | M2 sin³i | i (Gaia EB) | M1 | M2 | χ²ν | pts | class |",
+          "| eb_id | P (d) | e | K1 | K2 | M1 sin³i | M2 sin³i | i (Gaia EB) | M1 | M2 | err scale | pts | class |",
           "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in t[m]:
         L.append(f"| {r['eb_id']} | {r['period_used']:.4f} | {r['e']:.3f} | {r['k1']:.1f}±{r['k1_err']:.1f} | {r['k2']:.1f}±{r['k2_err']:.1f} | "
                  f"{r['m1_sin3i']:.3f}±{r['m1_sin3i_err']:.3f} | {r['m2_sin3i']:.3f}±{r['m2_sin3i_err']:.3f} | "
-                 f"{r['inclination']:.1f} | {r['m1']:.3f} | {r['m2']:.3f} | {r['chi2_red']:.1f} | {r['n_used']} | {r['triage_class']} |")
+                 f"{r['inclination']:.1f} | {r['m1']:.3f} | {r['m2']:.3f} | {r['err_scale']:.1f} | {r['n_used']} | {r['triage_class']} |")
     L += ["", "Masses are M sin³i from the velocities alone; M1, M2 divide by sin³i from Gaia's own eclipsing-binary "
           "solution where there is one. Check the page of any system before using its masses.", ""]
     return "\n".join(L) + "\n"

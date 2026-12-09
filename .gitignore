@@ -4,30 +4,32 @@ __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
 
-# --- Downloads and caches (all re-creatable) ---
+# --- Everything downloaded or derived: re-creatable, often large ---
 cache/
+data/
+!data/README.txt
 *.fits
-data/datalink_samples/
+*.bak
+data_manifest.txt
 
-# --- Catalogs and derived data products (large) ---
-data/*.csv
-data/*.ecsv
-data/*.npz
-
-# --- Run outputs (pages, CSVs, figures from scripts) ---
-atlas_dr4/TIC*.png
-atlas_dr4/triage/*
-atlas_dr4/rv/pages/*
+# --- Run outputs: nothing per source, no old runs ---
 runs/
 verify_dr3*/
-refit_oc/
 *_oc/
+slurm_logs/
 
-# --- Pre-release Gaia data ---
+# --- Atlases (any catalog): keep only the small summaries ---
+atlas_*/**
+!atlas_*/
+!atlas_*/summary.csv
+!atlas_*/*/
+!atlas_*/triage/triage_report.md
+!atlas_*/orbits/orbits_report.md
+!atlas_*/rv/rv_report.md
+!atlas_*/*/*.png
+atlas_*/*/pages/
+atlas_*/*/TIC*.png
+
+# --- Pre-release Gaia data: never commit ---
 tests/private/
 private_figures/
-# cluster logs and figures written next to data products
-slurm_logs/
-data/*.png
-# written by scripts/check_data.py when moving computers
-data_manifest.txt
