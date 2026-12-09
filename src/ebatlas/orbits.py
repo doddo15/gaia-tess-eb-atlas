@@ -108,6 +108,16 @@ def msini3(P, K1, K2, e=0.0):
     return f * K2, f * K1
 
 
+def sb2_masses(P, e, k1, k1_err, k2, k2_err):
+    """M1 sin^3 i, M2 sin^3 i with errors (linear propagation from K1, K2; e fixed) and q = K1/K2."""
+    f = C_MASS * (1 - e ** 2) ** 1.5 * P
+    m1, m2 = msini3(P, k1, k2, e)
+    dm1 = f * np.hypot(2 * (k1 + k2) * k2 * k1_err, ((k1 + k2) ** 2 + 2 * (k1 + k2) * k2) * k2_err)
+    dm2 = f * np.hypot(((k1 + k2) ** 2 + 2 * (k1 + k2) * k1) * k1_err, 2 * (k1 + k2) * k1 * k2_err)
+    return dict(m1_sin3i=float(m1), m1_sin3i_err=float(dm1), m2_sin3i=float(m2), m2_sin3i_err=float(dm2),
+                q=float(k1 / k2) if k2 > 0 else np.nan)
+
+
 def ecosw_from_secondary(secondary_phase):
     """e cos w from the TESS secondary-eclipse phase (i near 90 deg, small e): (pi/2)(phase - 0.5)."""
     return 0.5 * np.pi * (np.asarray(secondary_phase, float) - 0.5)
@@ -205,19 +215,106 @@ def fit_rv(t1, rv1, err1, P, t0, t2=None, rv2=None, err2=None, e=None, w=None, e
     out = dict(gamma=float(p[0]), gamma_err=float(err[0]), k1=float(p[1]), k1_err=float(err[1]),
                k2=float(p[2]) if double else np.nan, k2_err=float(err[2]) if double else np.nan,
                e=float(best[0]), w=float(best[1]), chi2_red=float(chi2 / dof), n=int(n), double=bool(double))
+    out["chi2"] = float(chi2)
     k1, k2 = abs(out["k1"]), abs(out["k2"])
     if double:
-        m1, m2 = msini3(P, k1, k2, out["e"])
-        # linear propagation from K1, K2 (e fixed at its best value)
-        f = C_MASS * (1 - out["e"] ** 2) ** 1.5 * P
-        dm1 = f * np.hypot(2 * (k1 + k2) * k2 * out["k1_err"], ((k1 + k2) ** 2 + 2 * (k1 + k2) * k2) * out["k2_err"])
-        dm2 = f * np.hypot(((k1 + k2) ** 2 + 2 * (k1 + k2) * k1) * out["k1_err"], 2 * (k1 + k2) * k1 * out["k2_err"])
-        out.update(m1_sin3i=float(m1), m1_sin3i_err=float(dm1), m2_sin3i=float(m2), m2_sin3i_err=float(dm2),
-                   q=float(k1 / k2) if k2 > 0 else np.nan)
+        out.update(sb2_masses(P, out["e"], k1, out["k1_err"], k2, out["k2_err"]))
     else:
         out.update(mass_function=float(mass_function(P, k1, out["e"])),
                    mass_function_err=float(3 * mass_function(P, k1, out["e"]) * out["k1_err"] / k1) if k1 > 0 else np.nan)
     return out
+
+
+def model_rv(t, P, t0, e, w, gamma, k1, k2=np.nan):
+    g = rv_shape(t, P, t0, e, w)
+    return gamma + k1 * g, gamma - k2 * g
+
+
+def fit_epochs(t, rv1, err1, ok1, P, t0, rv2=None, err2=None, ok2=None, e=None, clip=5.0, swaps=True,
+               min_points=6, bic_margin=10.0, max_iter=6):
+    """Fit one source's epoch RVs (P, t0 fixed from TESS), robustly.
+
+    t: BTJD per transit; rv1/err1/ok1 (and rv2/err2/ok2 for double-lined data) per transit.
+    - e=None: fits a circular and an eccentric orbit, keeps the eccentric one only if its BIC is
+      lower by `bic_margin` (short-period EBs are mostly circular, and free e soaks up noise).
+    - swaps: for transits with both velocities, takes whichever assignment of the two to the
+      components fits better (Gaia's primary/secondary labels can flip between transits).
+    - clip: drops points more than `clip` sigma (errors scaled by sqrt(chi2_red)) off, repeatedly.
+    - Labels: star 1 is the one eclipsed at the primary eclipse. If Gaia's 'primary' turns out to
+      be star 2 (both K negative), the labels are exchanged and `components_exchanged` set;
+      K1 < 0 in a single-lined fit sets `phase_reversed` (the visible star is the one eclipsed at
+      the secondary eclipse, or the times are off).
+    Returns the fit_rv dict plus n_used, n_clipped, n_swapped, ecc_model ('circular'/'eccentric'),
+    delta_bic, components_exchanged, phase_reversed; or None with too few points.
+    """
+    t = np.asarray(t, float)
+    rv1, err1, ok1 = (np.asarray(x) for x in (rv1, err1, ok1))
+    double = rv2 is not None and ok2 is not None and np.sum(ok2) >= 3
+    if double:
+        rv2, err2, ok2 = (np.asarray(x) for x in (rv2, err2, ok2))
+    keep1, keep2 = ok1.astype(bool).copy(), (ok2.astype(bool).copy() if double else None)
+    if keep1.sum() + (keep2.sum() if double else 0) < min_points:
+        return None
+    a1, a2 = rv1.astype(float).copy(), (rv2.astype(float).copy() if double else None)
+    s1, s2 = err1.astype(float).copy(), (err2.astype(float).copy() if double else None)
+    swapped = np.zeros(len(t), bool)
+
+    def run(ee, ww):
+        if double:
+            return fit_rv(t[keep1], a1[keep1], s1[keep1], P, t0, t2=t[keep2], rv2=a2[keep2], err2=s2[keep2], e=ee, w=ww)
+        return fit_rv(t[keep1], a1[keep1], s1[keep1], P, t0, e=ee, w=ww)
+
+    def choose_e():
+        if e is not None:
+            return run(e, None), "fixed", np.nan
+        circ, ecc = run(0.0, None), run(None, None)
+        n = circ["n"]
+        bic_c, bic_e = circ["chi2"] + (3 + double) * np.log(n), ecc["chi2"] + (5 + double) * np.log(n)
+        return (ecc, "eccentric", bic_c - bic_e) if bic_c - bic_e > bic_margin else (circ, "circular", bic_c - bic_e)
+
+    fit, mode, dbic = choose_e()
+    for _ in range(max_iter):
+        changed = False
+        m1, m2 = model_rv(t, P, t0, fit["e"], fit["w"], fit["gamma"], fit["k1"], fit["k2"] if double else np.nan)
+        if double and swaps:
+            both = ok1.astype(bool) & ok2.astype(bool)
+            keep_cost = ((a1 - m1) / s1) ** 2 + ((a2 - m2) / s2) ** 2
+            swap_cost = ((a2 - m1) / s2) ** 2 + ((a1 - m2) / s1) ** 2
+            flip = both & (swap_cost < keep_cost)
+            if flip.any():
+                a1[flip], a2[flip] = a2[flip].copy(), a1[flip].copy()
+                s1[flip], s2[flip] = s2[flip].copy(), s1[flip].copy()
+                swapped ^= flip
+                changed = True
+        sc = np.sqrt(max(fit["chi2_red"], 1.0))
+        bad1 = keep1 & (np.abs(a1 - m1) / (s1 * sc) > clip)
+        if bad1.any():
+            keep1 &= ~bad1; changed = True
+        if double:
+            bad2 = keep2 & (np.abs(a2 - m2) / (s2 * sc) > clip)
+            if bad2.any():
+                keep2 &= ~bad2; changed = True
+        if not changed:
+            break
+        if keep1.sum() + (keep2.sum() if double else 0) < min_points:
+            return None
+        fit, mode, dbic = choose_e()
+
+    exchanged = reversed_ = False
+    if double and fit["k1"] < 0 and fit["k2"] < 0:
+        # Gaia's 'primary' is the star eclipsed at the secondary eclipse: relabel
+        k1, k1e, k2, k2e = -fit["k2"], fit["k2_err"], -fit["k1"], fit["k1_err"]
+        fit.update(k1=k1, k1_err=k1e, k2=k2, k2_err=k2e, **sb2_masses(P, fit["e"], k1, k1e, k2, k2e))
+        exchanged = True
+    elif not double and fit["k1"] < 0:
+        reversed_ = True
+    n_ok = int(ok1.sum() + (ok2.sum() if double else 0))
+    n_used = int(keep1.sum() + (keep2.sum() if double else 0))
+    fit.update(n_used=n_used, n_clipped=n_ok - n_used, n_swapped=int(swapped.sum()), ecc_model=mode,
+               delta_bic=float(dbic), components_exchanged=exchanged, phase_reversed=reversed_,
+               signs_disagree=bool(double and (fit["k1"] < 0) != (fit["k2"] < 0)))
+    fit["_arrays"] = dict(t=t, rv1=a1, err1=s1, keep1=keep1, rv2=a2, err2=s2, keep2=keep2)
+    return fit
 
 
 # ------------------------------------------------------------------------- Gaia vs TESS table
@@ -262,9 +359,11 @@ def compare_solutions(sol, ebs, table_name):
     st, P, e, w = _col(sol, "solution_type"), _col(sol, "period"), _col(sol, "eccentricity"), _col(sol, "omega")
     Perr = _col(sol, "period_error")
     K1, K2, gam, sig = _col(sol, "k1"), _col(sol, "k2"), _col(sol, "gamma"), _col(sol, "significance")
+    q, inc = _col(sol, "mass_ratio"), _col(sol, "inclination")
     nan = np.full(len(sol), np.nan)
-    st = st if st is not None else np.full(len(sol), "")
-    P, Perr, e, w, K1, K2, gam, sig = (x if x is not None else nan for x in (P, Perr, e, w, K1, K2, gam, sig))
+    st = st if st is not None else np.full(len(sol), "RVS" if table_name == "rvs_two_body_orbit" else "")
+    P, Perr, e, w, K1, K2, gam, sig, q, inc = (x if x is not None else nan
+                                               for x in (P, Perr, e, w, K1, K2, gam, sig, q, inc))
     rows = []
     for i, sid in enumerate(np.asarray(sol["source_id"], np.int64)):
         for eb in by.get(int(sid), []):
@@ -282,11 +381,20 @@ def compare_solutions(sol, ebs, table_name):
                        eccentricity=float(e[i]), omega_deg=float(w[i]),
                        ecosw_gaia=float(ecw_gaia), ecosw_tess=ecw_tess,
                        gamma=float(gam[i]), k1=float(K1[i]), k2=float(K2[i]), significance=float(sig[i]),
+                       mass_ratio=float(q[i]), inclination=float(inc[i]),
+                       k2_from_q=False, m1=np.nan, m2=np.nan,
                        triage_class=str(eb["triage_class"]), host=host_status(eb["triage_class"]),
                        trusted=host_status(eb["triage_class"]) == "confirmed")
-            if np.isfinite(K1[i]) and np.isfinite(K2[i]) and K2[i] > 0:
-                m1, m2 = msini3(P[i], abs(K1[i]), abs(K2[i]), ee)
+            k2 = K2[i]
+            if (not np.isfinite(k2) and np.isfinite(K1[i]) and "SB2" in str(st[i]) and np.isfinite(q[i]) and q[i] > 0):
+                k2 = abs(K1[i]) / q[i]                       # combined solutions give K1 and q = M2/M1 = K1/K2
+                row.update(k2=float(k2), k2_from_q=True)
+            if np.isfinite(K1[i]) and np.isfinite(k2) and k2 > 0:
+                m1, m2 = msini3(P[i], abs(K1[i]), abs(k2), ee)
                 row.update(m1_sin3i=float(m1), m2_sin3i=float(m2), mass_function=np.nan)
+                if str(st[i]).startswith("Eclipsing") and np.isfinite(inc[i]) and inc[i] > 0:
+                    s3 = np.sin(np.radians(inc[i])) ** 3     # photometric inclination of the eclipsing orbit
+                    row.update(m1=float(m1 / s3), m2=float(m2 / s3))
             elif np.isfinite(K1[i]):
                 row.update(m1_sin3i=np.nan, m2_sin3i=np.nan, mass_function=float(mass_function(P[i], abs(K1[i]), ee)))
             else:
@@ -347,11 +455,17 @@ def report(t, found, columns=None, expected=None, failed=None):
         m = np.asarray(t["triage_class"]).astype(str) == c
         L.append(f"| {c} | {np.sum(m & (rel == 'match'))} | {np.sum(m & (rel == 'outer'))} | {np.sum(m & (rel == 'other'))} |")
 
-    def table(mask, title):
+    def table(mask, title, limit=60):
         sub = t[mask]
         L.extend(["", f"## {title}: {len(sub)}", ""])
         if not len(sub):
             return
+        if len(sub) > limit:                   # most informative first: both K, then by Gaia significance
+            key = np.where(np.isfinite(np.asarray(sub["m1_sin3i"], float)), 0, 1)
+            sig = np.nan_to_num(np.asarray(sub["significance"], float), nan=0.0)
+            sub = sub[np.lexsort((-sig, key))][:limit]
+            L.append(f"First {limit} (double-lined first, then by Gaia significance); all of them are in orbits.csv.")
+            L.append("")
         L.extend(["| eb_id | DR4 source | P TESS (d) | P Gaia (d) | ratio | e | K1 | K2 | M1 sin³i | M2 sin³i | f(M) | class |",
                   "|---|---|---|---|---|---|---|---|---|---|---|---|"])
         for r in sub:
@@ -402,6 +516,92 @@ def figure(t, out):
         ax[1].text(0.5, 0.5, "no double-lined solutions matching TESS", ha="center", transform=ax[1].transAxes, color="0.4")
     ax[1].set_xlabel("M1 sin³i (M☉)"); ax[1].set_ylabel("M2 sin³i (M☉)")
     ax[1].set_title("Double-lined: component masses (Gaia K1, K2)", fontsize=10, loc="left")
+    for a in ax:
+        a.spines[["top", "right"]].set_visible(False)
+    fig.savefig(out, dpi=130); plt.close(fig)
+
+
+# ------------------------------------------------------------------------------ RV fit figures
+STAR_COLORS = ("#257de0", "#f47230")     # star 1 (eclipsed at primary eclipse), star 2
+
+
+def rv_page(fit, P, t0, title, out):
+    """One EB: epoch RVs folded on the TESS ephemeris (phase 0 = primary eclipse), the model, residuals."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    A = fit["_arrays"]
+    t = A["t"]
+    ph = np.mod((t - t0) / P + 0.25, 1.0) - 0.25          # -0.25..0.75, eclipses at 0 and ~0.5
+    grid = np.linspace(-0.25, 0.75, 400)
+    tg = t0 + grid * P
+    m1, m2 = model_rv(tg, P, t0, fit["e"], fit["w"], fit["gamma"],
+                      fit["k1"] if not fit.get("components_exchanged") else -fit["k2"],
+                      (fit["k2"] if not fit.get("components_exchanged") else -fit["k1"]) if fit["double"] else np.nan)
+    mp1, mp2 = model_rv(t, P, t0, fit["e"], fit["w"], fit["gamma"],
+                        fit["k1"] if not fit.get("components_exchanged") else -fit["k2"],
+                        (fit["k2"] if not fit.get("components_exchanged") else -fit["k1"]) if fit["double"] else np.nan)
+    fig, (ax, rx) = plt.subplots(2, 1, figsize=(7.5, 5.6), sharex=True, gridspec_kw=dict(height_ratios=(3, 1)),
+                                 constrained_layout=True)
+    ex = bool(fit.get("components_exchanged"))
+    if fit["double"]:
+        rows = [("rv1", "err1", "keep1", m1, mp1, "star 2" if ex else "star 1 (eclipsed at phase 0)"),
+                ("rv2", "err2", "keep2", m2, mp2, "star 1 (eclipsed at phase 0)" if ex else "star 2")]
+    else:
+        rows = [("rv1", "err1", "keep1", m1, mp1, "RVS single-star velocities")]
+    for j, (v, ev, kp, mg, mp, lab) in enumerate(rows):
+        c = STAR_COLORS[1] if lab.startswith("star 2") else STAR_COLORS[0]
+        k = A[kp]
+        ax.plot(grid, mg, color=c, lw=1.6)
+        ax.errorbar(ph[k], A[v][k], A[ev][k], fmt="o", ms=4, color=c, mec="white", mew=0.5, elinewidth=0.8, label=lab)
+        ax.plot(ph[~k & np.isfinite(A[v])], A[v][~k & np.isfinite(A[v])], "x", color=c, ms=5, alpha=0.6)
+        rx.errorbar(ph[k], (A[v] - mp)[k], A[ev][k], fmt="o", ms=3, color=c, elinewidth=0.6)
+    ax.axhline(fit["gamma"], color="0.7", lw=0.8, ls=":")
+    for a in (ax, rx):
+        for x in (0, 0.5):
+            a.axvline(x, color="0.85", lw=0.8, zorder=0)
+        a.spines[["top", "right"]].set_visible(False)
+    rx.axhline(0, color="0.6", lw=0.8)
+    ax.set_ylabel("RV (km/s)"); rx.set_ylabel("O−C"); rx.set_xlabel("phase (TESS ephemeris; 0 = primary eclipse)")
+    ax.legend(fontsize=8, frameon=False, loc="upper right")
+    if fit["double"]:
+        sub = (f"K1 {fit['k1']:.1f}±{fit['k1_err']:.1f}, K2 {fit['k2']:.1f}±{fit['k2_err']:.1f} km/s;  "
+               f"M1 sin³i {fit['m1_sin3i']:.3g}±{fit['m1_sin3i_err']:.2g}, M2 sin³i {fit['m2_sin3i']:.3g}±{fit['m2_sin3i_err']:.2g} M☉")
+    else:
+        sub = f"K1 {fit['k1']:.1f}±{fit['k1_err']:.1f} km/s;  f(M) {fit['mass_function']:.3g} M☉"
+    sub += f";  e {fit['e']:.3f} ({fit['ecc_model']}), χ²ν {fit['chi2_red']:.1f}, {fit['n_used']} pts"
+    ax.set_title(f"{title}\n{sub}", fontsize=9, loc="left")
+    fig.savefig(out, dpi=110); plt.close(fig)
+
+
+def rv_summary_figure(t, out):
+    """Our K against Gaia's, and the SB2 masses (M sin^3 i)."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(1, 2, figsize=(11, 4.6), constrained_layout=True)
+    for col, gcol, lab, c in (("k1", "gaia_k1", "K1", STAR_COLORS[0]), ("k2", "gaia_k2", "K2", STAR_COLORS[1])):
+        x, y = np.abs(np.asarray(t[gcol], float)), np.abs(np.asarray(t[col], float))
+        m = np.isfinite(x) & np.isfinite(y)
+        if m.any():
+            ax[0].scatter(x[m], y[m], s=16, color=c, edgecolors="white", linewidths=0.4, label=f"{lab} ({m.sum()})")
+    lim = ax[0].get_xlim()[1] if len(t) else 1
+    ax[0].plot([0, lim], [0, lim], color="0.6", lw=0.8)
+    ax[0].set_xlabel("Gaia solution K (km/s)"); ax[0].set_ylabel("this fit, TESS ephemeris (km/s)")
+    ax[0].legend(fontsize=8, frameon=False); ax[0].set_title("Semi-amplitudes: ours vs Gaia's", fontsize=10, loc="left")
+    d = np.asarray(t["double"], bool)
+    m1, m2 = np.asarray(t["m1_sin3i"], float), np.asarray(t["m2_sin3i"], float)
+    e1, e2 = np.asarray(t["m1_sin3i_err"], float), np.asarray(t["m2_sin3i_err"], float)
+    m = d & np.isfinite(m1) & np.isfinite(m2)
+    if m.any():
+        ax[1].errorbar(m1[m], m2[m], xerr=e1[m], yerr=e2[m], fmt="o", ms=3.5, color=STAR_COLORS[0],
+                       mec="white", mew=0.4, elinewidth=0.5, alpha=0.9)
+        hi = float(np.nanpercentile(np.r_[m1[m], m2[m]], 99)) * 1.15
+        ax[1].plot([0, hi], [0, hi], color="0.6", lw=0.8); ax[1].set_xlim(0, hi); ax[1].set_ylim(0, hi)
+    else:
+        ax[1].text(0.5, 0.5, "no double-lined fits", ha="center", transform=ax[1].transAxes, color="0.4")
+    ax[1].set_xlabel("M1 sin³i (M☉)"); ax[1].set_ylabel("M2 sin³i (M☉)")
+    ax[1].set_title(f"Double-lined fits: {int(m.sum())} systems", fontsize=10, loc="left")
     for a in ax:
         a.spines[["top", "right"]].set_visible(False)
     fig.savefig(out, dpi=130); plt.close(fig)
