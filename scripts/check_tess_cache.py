@@ -1,7 +1,7 @@
 """Is every catalog target in the TESS cache? Run before copying the cache to the cluster, and after.
 
-    python scripts/check_tess_cache.py data/TEBC.csv cache/tess
-    python scripts/check_tess_cache.py --name tess_mms            # M&Ms, data/tess_mms/ and cache/tess
+    python scripts/check_tess_cache.py data/tebc/catalog.csv cache/tess
+    python scripts/check_tess_cache.py --name tess_mms            # M&Ms, data/tess_mms/catalog/ and cache/tess
 
 Counts TICs with data (.npz), with no TESS data (.none) and missing (never downloaded or
 failed), plus the cache size. Exit code 0 only if nothing is missing.

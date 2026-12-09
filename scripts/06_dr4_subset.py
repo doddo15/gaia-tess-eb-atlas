@@ -1,8 +1,7 @@
 """Preliminary DR4 atlas on the subset we already have (needs network for Gaia only).
 
-    python scripts/06_dr4_subset.py data/TEBC.csv data/tebc_dr3_xmatch.ecsv \\
-        --refit data/tebc_refit_graded.csv --out runs/dr4_prelim --limit 20
-    python scripts/06_dr4_subset.py --name tess_mms --limit 20     # M&Ms: every file from data/tess_mms_*
+    python scripts/06_dr4_subset.py --limit 20                   # TEBC: data/tebc/* -> runs/tebc/dr4_prelim/
+    python scripts/06_dr4_subset.py --name tess_mms --limit 20     # M&Ms: every file from data/tess_mms/
 
 1. DR3 -> DR4 cross-match for the whole catalog (one-time, cached in --dr4-xmatch) + day-one counts.
 2. Subset: graded refit ephemeris (default grade A) + well-defined eclipses + cached TESS +

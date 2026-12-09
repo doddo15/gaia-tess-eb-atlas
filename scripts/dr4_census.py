@@ -3,7 +3,7 @@
     python scripts/dr4_census.py                    # adds any missing memberships, then counts
     python scripts/dr4_census.py --no-update        # counts only what the cached file already has
 
-Reads the cached DR3->DR4 match (data/tebc_dr4_xmatch.ecsv, from 06 or prefetch_dr4). Tables in
+Reads the cached DR3->DR4 match (data/<name>/dr4_xmatch.ecsv, from 06 or prefetch_dr4). Tables in
 crossmatch.DR4_MEMBERSHIP that the file has no column for (e.g. rvs_two_body_orbit and
 nss_multiple_orbits, added Dec 8, 2026) are queried (one small query each) and saved back to the
 file; the previous version is kept as <file>.bak. Then prints, for all matched sources and for

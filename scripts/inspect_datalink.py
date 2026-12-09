@@ -1,6 +1,6 @@
 """Download a few DataLink products and show their real layout (needs network).
 
-    python scripts/inspect_datalink.py --xmatch data/tebc_dr3_xmatch.ecsv
+    python scripts/inspect_datalink.py --xmatch data/tebc/dr3_xmatch.ecsv
     python scripts/inspect_datalink.py --ids 1234567890123 --release "Gaia DR3" --type EPOCH_PHOTOMETRY
     python scripts/inspect_datalink.py --zip data/datalink_samples/datalink_output_*.zip   # offline
 
@@ -29,7 +29,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--ids", nargs="*", type=int, default=None)
 ap.add_argument("--xmatch", default=None, help="take 2 DR3 IDs with epoch photometry from the stage-1 file")
 ap.add_argument("--dr4-xmatch", default=None,
-                help="take 2 DR4 IDs with epoch photometry from data/tebc_dr4_xmatch.ecsv (use with --release 'Gaia DR4')")
+                help="take 2 DR4 IDs with epoch photometry from data/tebc/dr4_xmatch.ecsv (use with --release 'Gaia DR4')")
 ap.add_argument("--release", default="Gaia DR3"); ap.add_argument("--type", default="EPOCH_PHOTOMETRY")
 ap.add_argument("--out", default="data/datalink_samples")
 ap.add_argument("--retries", type=int, default=3, help="attempts per data structure on dropped connections")

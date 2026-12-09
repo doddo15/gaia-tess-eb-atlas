@@ -13,8 +13,8 @@ n_npz=$(find "$cache" -maxdepth 1 -name 'TIC*.npz' 2>/dev/null | wc -l)
 n_none=$(find "$cache" -maxdepth 1 -name 'TIC*.none' 2>/dev/null | wc -l)
 echo "TESS cache ${cache}: ${n_npz} targets with data, ${n_none} with no TESS data"
 export CATALOG="${CATALOG:-tebc}"
-# same convention as src/ebatlas/paths.py: data/TEBC.csv for tebc, data/<name> (file or folder) otherwise
-if [[ "$CATALOG" == tebc ]]; then catalog_file=data/TEBC.csv; else catalog_file="data/${CATALOG}"; fi
+# file names from src/ebatlas/paths.py (data/<name>/catalog.csv, or a folder for catalogs published as tables)
+catalog_file=$(python -m ebatlas.paths "$CATALOG" catalog)
 [[ -e "$catalog_file" ]] || { echo "ERROR: ${catalog_file} missing (it is gitignored: copy it over)"; exit 1; }
 echo "catalog ${CATALOG}: ${catalog_file}"
 

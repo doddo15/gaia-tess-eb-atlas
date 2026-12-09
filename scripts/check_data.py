@@ -1,6 +1,7 @@
 """Inventory the data that git does not carry, and check a copy of it on another machine.
 
-    python scripts/check_data.py                              # what is here, what is missing
+    python scripts/check_data.py                              # what is here, what is missing (TEBC essential)
+    python scripts/check_data.py --name tess_mms              # another catalog's files as the essential ones
     python scripts/check_data.py --write-manifest data_manifest.txt
     python scripts/check_data.py --compare data_manifest.txt  # on the new machine, after copying
 
@@ -14,25 +15,36 @@ import hashlib
 import subprocess
 from pathlib import Path
 
-# (path, how hard it is to get back if lost)
-ESSENTIAL = [
-    ("data/TEBC.csv", "catalog export (Prsa+2022); re-download from the TEBC site"),
-    ("data/tebc_dr3_xmatch.ecsv", "stage-1 TIC->DR3 cross-match; ~4,600 archive queries to redo"),
-    ("data/tebc_dr4_xmatch.ecsv", "DR3->DR4 cross-match; redo with 06 --refresh-xmatch (archive 429s)"),
-    ("data/tebc_refit.csv", "the full cluster refit (one row per EB)"),
-    ("data/tebc_refit_timings.csv", "every sector timing: input to grading and O-C work"),
-    ("data/tebc_refit_sectors.csv", "every sector's status (timed, or why not)"),
-    ("cache/tess", "TESS light curves for all of TEBC (3-6 GB); days of MAST downloads to redo"),
-]
-USEFUL = [
-    ("data/dr3_noise_curve.ecsv", "DR3 constant-star noise curve; redo with diagnose_errors.py --noise-curve"),
-    ("cache/dr4_epoch_photometry", "DR4 epoch photometry downloaded so far; slow DataLink fetches to redo"),
-    ("cache/dr3_epoch_photometry", "DR3 epoch photometry used in verification"),
-    ("runs/refit_oc", "per-EB O-C figures from the cluster refit"),
-    ("data/tebc_refit_graded.csv", "re-made in seconds by 07_grade_refit.py"),
-    ("data/tebc_refit_summary.png", "re-made by 05_merge_refit.py"),
-    ("data/tess_mms", "M&M catalog Tables 1-3 (Oddo et al. 2026, ApJ 996, 82); re-download from the journal"),
-]
+from ebatlas.paths import CATALOG_NAMES, SHARED, catalog_paths
+
+
+def groups(name="tebc"):
+    """(ESSENTIAL, USEFUL) as (path, how hard it is to get back) for catalog `name`; every other
+    catalog's data/<other>/ folder is listed as useful."""
+    p = catalog_paths(name)
+    essential = [
+        (p.catalog, f"catalog export ({p.title}); re-download"),
+        (p.dr3_xmatch, "stage-1 TIC->DR3 cross-match; thousands of archive queries to redo"),
+        (p.dr4_xmatch, "DR3->DR4 cross-match; redo with 06 --refresh-xmatch (archive 429s)"),
+        (p.refit, "the full cluster refit (one row per EB)"),
+        (p.refit_timings, "every sector timing: input to grading and O-C work"),
+        (p.refit_sectors, "every sector's status (timed, or why not)"),
+        (SHARED["tess_cache"], "TESS light curves (3-6 GB for TEBC); days of MAST downloads to redo"),
+    ]
+    useful = [
+        (SHARED["noise_curve"], "DR3 constant-star noise curve; redo with diagnose_errors.py --noise-curve"),
+        (SHARED["dr4_epoch_cache"], "DR4 epoch photometry downloaded so far; slow DataLink fetches to redo"),
+        (SHARED["dr3_epoch_cache"], "DR3 epoch photometry used in verification"),
+        (SHARED["rv_cache"], "DR4 epoch RVs (step 12); DataLink fetches to redo"),
+        (p.refit_graded, "re-made in seconds by 07_grade_refit.py"),
+        (p.refit_summary, "re-made by 05_merge_refit.py"),
+        (p.dr3_properties, "Gaia DR3 properties for 09; one archive query"),
+        (p.refit_oc_dir, "per-EB O-C figures from the cluster refit"),
+    ] + [(catalog_paths(o).data_dir, f"everything for the {o} catalog") for o in CATALOG_NAMES if o != name]
+    return essential, useful
+
+
+ESSENTIAL, USEFUL = groups()
 PRIVATE = [
     ("tests/private", "pre-release Gaia sample: never commit or post"),
     ("private_figures", "figures from pre-release data: never commit or post"),
@@ -85,7 +97,7 @@ def inventory():
             d = _describe(path)
             mark = "ok " if d else ("MISSING" if required else "-  ")
             missing += required and not d
-            print(f"  {mark:7s} {path:28s} {d or '':44s} {why}")
+            print(f"  {mark:7s} {path:34s} {d or '':38s} {why}")
     known = {p for g in (ESSENTIAL, USEFUL, PRIVATE) for p, _ in g}
     try:
         out = subprocess.run(["git", "ls-files", "--others", "--ignored", "--exclude-standard", "--directory"],
@@ -148,7 +160,9 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--write-manifest", metavar="FILE")
     ap.add_argument("--compare", metavar="FILE")
+    ap.add_argument("--name", default="tebc", choices=CATALOG_NAMES, help="which catalog's files are essential")
     a = ap.parse_args()
+    ESSENTIAL, USEFUL = groups(a.name)
     if a.compare:
         raise SystemExit(1 if compare(a.compare) else 0)
     m = inventory()

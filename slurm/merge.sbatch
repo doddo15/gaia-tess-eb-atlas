@@ -1,5 +1,5 @@
 #!/bin/bash
-# Merge the shard outputs into data/<catalog>_refit.csv (+ _timings, _sectors, _summary.png).
+# Merge the shard outputs into data/<catalog>/refit.csv (+ refit_timings, refit_sectors, refit_summary.png).
 #SBATCH --job-name=ebatlas-merge
 #SBATCH --output=slurm_logs/ebatlas_merge_%j.out
 #SBATCH --error=slurm_logs/ebatlas_merge_%j.err

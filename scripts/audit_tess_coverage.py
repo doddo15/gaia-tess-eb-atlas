@@ -1,7 +1,7 @@
 """TESS coverage audit (needs network for the MAST search; tess-point is offline).
 
-    python scripts/audit_tess_coverage.py data/TEBC.csv verify_dr3_refit/verification.csv \\
-        [--sector-status verify_dr3_refit/sector_status.csv] [--max-sector N]
+    python scripts/audit_tess_coverage.py data/tebc/catalog.csv runs/tebc/verify_dr3/verification.csv \\
+        [--sector-status runs/tebc/verify_dr3/sector_status.csv] [--max-sector N]
 
 For each target in the verification file: sectors observed (tess-point), products at
 MAST per pipeline, and (with --sector-status) what the refit did with each sector.

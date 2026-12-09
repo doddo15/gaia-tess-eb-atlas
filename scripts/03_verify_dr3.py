@@ -1,7 +1,7 @@
 """Verification on Gaia DR3 (needs network): fold DR3 epoch photometry on TESS ephemerides.
 
-    python scripts/03_verify_dr3.py data/TEBC.csv data/tebc_dr3_xmatch.ecsv --out verify_dr3/ [--limit 20] [--no-pages]
-    python scripts/03_verify_dr3.py --name tess_mms             # M&Ms, default files (out: verify_dr3_tess_mms/)
+    python scripts/03_verify_dr3.py [--limit 20] [--no-pages]
+    python scripts/03_verify_dr3.py --name tess_mms             # M&Ms (out: runs/tess_mms/verify_dr3/; TEBC: runs/tebc/verify_dr3/)
         [--sample 50 --seed 1] [--min-period 0.5] [--max-period 20]
 
 TEBC is sorted by period, so --limit alone picks the shortest-period (mostly contact)

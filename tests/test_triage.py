@@ -136,7 +136,7 @@ def test_scripts_that_start_processes_have_a_main_guard():
     # macOS/Windows workers re-import the launching script (spawn); without the guard it reruns itself
     from pathlib import Path
     root = Path(__file__).resolve().parents[1]
-    for name in ("04_refit_tebc.py", "09_atlas_triage.py"):
+    for name in ("04_refit.py", "09_atlas_triage.py"):
         src = (root / "scripts" / name).read_text()
         assert 'if __name__ == "__main__":' in src, name
 

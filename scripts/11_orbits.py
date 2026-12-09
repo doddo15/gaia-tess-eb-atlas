@@ -1,13 +1,13 @@
 """Gaia DR4 orbit solutions for a catalog's EBs (TEBC by default), checked against TESS.
 
-    python scripts/11_orbits.py atlas_dr4                 # writes atlas_dr4/orbits/
-    python scripts/11_orbits.py atlas_dr4 --refresh       # query Gaia again instead of the cache
-    python scripts/11_orbits.py atlas_tess_mms_dr4 --name tess_mms   # M&M catalog files
+    python scripts/11_orbits.py                           # TEBC: writes atlas/tebc/orbits/
+    python scripts/11_orbits.py --refresh                 # query Gaia again instead of the cache
+    python scripts/11_orbits.py --name tess_mms           # M&M catalog: atlas/tess_mms/orbits/
 
 Needs the triage (scripts/09_atlas_triage.py) for the DR4 IDs and classes. Fetches every column
 of gaiadr4.nss_two_body_orbit and gaiadr4.rvs_two_body_orbit for those IDs (one query per 2000
-IDs; cached as data/dr4_<table>.ecsv, data/<name>_dr4_<table>.ecsv for another catalog, since a
-cache holds only the sources it was asked for) and compares each solution with the TESS EB on the same
+IDs; cached per catalog as data/<name>/dr4_<table>.ecsv, since a cache holds only the sources it
+was asked for) and compares each solution with the TESS EB on the same
 source:
   - period: Gaia / TESS, and the nearest simple alias (1/2, 2, 1/3, ...), match within 1%
   - eccentricity: Gaia e cos w against (pi/2)(TESS secondary phase - 0.5)
@@ -44,18 +44,19 @@ TABLES = ("nss_two_body_orbit", "rvs_two_body_orbit")
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("atlas", help="atlas folder with triage/triage.csv")
+    ap.add_argument("atlas", nargs="?", help="atlas folder with triage/triage.csv (default atlas/<name>)")
     ap.add_argument("--triage", help="default <atlas>/triage/triage.csv")
     ap.add_argument("--out", help="default <atlas>/orbits")
     ap.add_argument("--catalog", default=None, help="catalog file or folder (default from --name)")
     ap.add_argument("--refit", default=None)
-    ap.add_argument("--cache-dir", default="data")
+    ap.add_argument("--cache-dir", default=None, help="default data/<name>")
     ap.add_argument("--dr4-xmatch", default=None, help="for the expected membership counts")
     ap.add_argument("--schema", default="gaiadr4")
     ap.add_argument("--refresh", action="store_true", help="query Gaia again even if cached")
     add_name_argument(ap)
     a = ap.parse_args()
-    paths = fill_defaults(a, catalog="catalog", refit="refit_graded", dr4_xmatch="dr4_xmatch")
+    paths = fill_defaults(a, catalog="catalog", refit="refit_graded", dr4_xmatch="dr4_xmatch", atlas="atlas_dir",
+                          cache_dir="orbit_cache_dir")
 
     atlas = Path(a.atlas)
     out = Path(a.out) if a.out else atlas / "orbits"; out.mkdir(parents=True, exist_ok=True)
@@ -124,7 +125,7 @@ def main():
         rv_ids = rv_targets(t)
         (out / "rv_targets.txt").write_text("".join(f"{i}\n" for i in rv_ids))
         print(f"  {len(rv_ids)} DR4 IDs worth an epoch-RV refit -> rv_targets.txt")
-    text = report(t, found, columns, expected, failed)
+    text = report(t, found, columns, expected, failed, catalog=a.name)
     (out / "orbits_report.md").write_text(text)
     print(text)
     print(f"-> {out}/")

@@ -111,18 +111,24 @@ def test_stage1_uses_catalog_ids_without_tic_queries(monkeypatch):
     assert np.all(np.asarray(xm["dr3_ruwe"]) == 1.0) and not np.any(xm["passes_hu26_cuts"])
 
 
-def test_catalog_paths_keep_tebc_names():
+def test_catalog_paths_one_layout_for_every_catalog():
     p = catalog_paths("tebc")
     assert (p.catalog, p.dr3_xmatch, p.dr4_xmatch, p.refit, p.refit_graded) == (
-        "data/TEBC.csv", "data/tebc_dr3_xmatch.ecsv", "data/tebc_dr4_xmatch.ecsv", "data/tebc_refit.csv",
-        "data/tebc_refit_graded.csv")
-    assert (p.diagnostics, p.verify_dr3_dir, p.dr4_prelim_dir, p.atlas_dr4_dir, p.dr4_targets) == (
-        "runs/refit_diagnostics/refit_diagnostics.csv", "verify_dr3", "runs/dr4_prelim", "atlas_dr4", "dr4_targets.csv")
+        "data/tebc/catalog.csv", "data/tebc/dr3_xmatch.ecsv", "data/tebc/dr4_xmatch.ecsv", "data/tebc/refit.csv",
+        "data/tebc/refit_graded.csv")
+    assert (p.diagnostics, p.verify_dr3_dir, p.dr4_prelim_dir, p.atlas_dir, p.dr4_targets) == (
+        "runs/tebc/refit_diagnostics/refit_diagnostics.csv", "runs/tebc/verify_dr3", "runs/tebc/dr4_prelim",
+        "atlas/tebc", "data/tebc/dr4_targets.csv")
     m = catalog_paths("tess_mms")
-    assert p.orbit_cache_prefix == "dr4_"                          # 11 keeps data/dr4_<table>.ecsv for TEBC
-    assert (m.catalog, m.refit_timings, m.diagnostics_dir, m.atlas_dr4_dir, m.orbit_cache_prefix) == (
-        "data/tess_mms", "data/tess_mms_refit_timings.csv", "runs/tess_mms_refit_diagnostics", "atlas_tess_mms_dr4",
-        "tess_mms_dr4_")
+    assert (m.catalog, m.refit_timings, m.diagnostics_dir, m.atlas_dir, m.orbit_cache_dir, m.vetting_dir) == (
+        "data/tess_mms/catalog", "data/tess_mms/refit_timings.csv", "runs/tess_mms/refit_diagnostics",
+        "atlas/tess_mms", "data/tess_mms", "vetting/tess_mms")
+    assert p.has_morphology and not m.has_morphology
+    # every field but name/title/morphology/catalog input is the TEBC one with the name swapped
+    from dataclasses import fields
+    for f in fields(p):
+        if f.name not in ("name", "title", "has_morphology", "catalog"):
+            assert getattr(m, f.name) == getattr(p, f.name).replace("tebc", "tess_mms"), f.name
     with pytest.raises(ValueError):
         catalog_paths("nope")
 
@@ -130,7 +136,7 @@ def test_catalog_paths_keep_tebc_names():
 def test_fill_defaults_keeps_explicit_paths():
     a = argparse.Namespace(name="tess_mms", refit=None, xmatch="mine.ecsv")
     fill_defaults(a, refit="refit_graded", xmatch="dr3_xmatch")
-    assert a.refit == "data/tess_mms_refit_graded.csv" and a.xmatch == "mine.ecsv"
+    assert a.refit == "data/tess_mms/refit_graded.csv" and a.xmatch == "mine.ecsv"
 
 
 def test_every_named_catalog_has_a_reader():
@@ -140,27 +146,27 @@ def test_every_named_catalog_has_a_reader():
 
 def test_ebatlas_build_finds_the_named_catalog(tmp_path, monkeypatch, capsys):
     from ebatlas.atlas import main
-    (tmp_path / "data").mkdir()
-    shutil.copytree(FIX, tmp_path / "data" / "tess_mms")
+    (tmp_path / "data" / "tess_mms").mkdir(parents=True)
+    shutil.copytree(FIX, tmp_path / "data" / "tess_mms" / "catalog")
     monkeypatch.chdir(tmp_path)
     with pytest.raises(SystemExit):                                # catalog loads; the stage-1 file is missing
         main(["--name", "tess_mms", "--release", "dr4"])
-    assert "data/tess_mms_dr3_xmatch.ecsv" in capsys.readouterr().err
+    assert "data/tess_mms/dr3_xmatch.ecsv" in capsys.readouterr().err
 
 
 def test_orbit_cache_is_per_catalog(tmp_path, monkeypatch):
-    # TEBC's data/dr4_<table>.ecsv must not answer for the M&Ms: 11 asks the archive for their sources
+    # TEBC's data/tebc/dr4_<table>.ecsv must not answer for the M&Ms: 11 asks the archive for their sources
     import importlib.util
     spec = importlib.util.spec_from_file_location("orbits11", ROOT / "scripts" / "11_orbits.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    (tmp_path / "data").mkdir()
-    shutil.copytree(FIX, tmp_path / "data" / "tess_mms")
+    (tmp_path / "data" / "tebc").mkdir(parents=True)
+    shutil.copytree(FIX, tmp_path / "data" / "tess_mms" / "catalog")
     (tmp_path / "atl" / "triage").mkdir(parents=True)
     Table({"eb_id": ["TIC316050212.01"], "gaia_dr4_id": [446592078128154240], "class": ["consistent"]}).write(
         tmp_path / "atl" / "triage" / "triage.csv", format="ascii.csv")
     for tbl in mod.TABLES:
-        Table({"source_id": [1]}).write(tmp_path / "data" / f"dr4_{tbl}.ecsv")
+        Table({"source_id": [1]}).write(tmp_path / "data" / "tebc" / f"dr4_{tbl}.ecsv")
     asked = []
     monkeypatch.setattr(mod, "fetch_orbit_solutions", lambda ids, tbl, schema: asked.append((tbl, ids)) or (None, "offline"))
     monkeypatch.chdir(tmp_path)
@@ -168,11 +174,12 @@ def test_orbit_cache_is_per_catalog(tmp_path, monkeypatch):
     mod.main()
     assert [t for t, _ in asked] == list(mod.TABLES) and asked[0][1] == [446592078128154240]
 
-SCRIPTS = ["scripts/01_prepare_dr3_xmatch.py", "scripts/03_verify_dr3.py", "scripts/04_refit_tebc.py",
+SCRIPTS = ["scripts/01_prepare_dr3_xmatch.py", "scripts/03_verify_dr3.py", "scripts/04_refit.py",
            "scripts/05_merge_refit.py", "scripts/06_dr4_subset.py", "scripts/07_grade_refit.py",
            "scripts/08_refit_diagnostics.py", "scripts/09_atlas_triage.py", "scripts/prefetch_dr4.py",
            "scripts/dr4_census.py", "scripts/check_tess_cache.py", "scripts/audit_tess_coverage.py",
-           "scripts/11_orbits.py", "scripts/12_rv_fit.py", "export_dr4_targets.py"]
+           "scripts/11_orbits.py", "scripts/12_rv_fit.py", "scripts/export_dr4_targets.py",
+           "scripts/10_vetting.py", "scripts/export_examples.py", "scripts/check_data.py"]
 
 
 @pytest.mark.parametrize("script", SCRIPTS)

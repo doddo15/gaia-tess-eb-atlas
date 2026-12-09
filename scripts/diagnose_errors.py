@@ -1,6 +1,6 @@
 """Where does the Gaia-vs-TESS misfit come from? (reads a verification.csv)
 
-    python scripts/diagnose_errors.py verify_dr3_refit/verification.csv [--noise-curve]
+    python scripts/diagnose_errors.py runs/tebc/verify_dr3/verification.csv [--noise-curve]
 
 --noise-curve also queries ~50k DR3 constant stars once (cached in
 data/dr3_noise_curve.ecsv) to compare Gaia's formal per-transit errors with the

@@ -1,8 +1,8 @@
 """Stage 1 (run now, needs network): catalog -> Gaia DR3 IDs + DR3 context.
 
-    python scripts/01_prepare_dr3_xmatch.py                       # TEBC: data/TEBC.csv -> data/tebc_dr3_xmatch.ecsv
-    python scripts/01_prepare_dr3_xmatch.py --name tess_mms       # M&Ms: data/tess_mms/ -> data/tess_mms_dr3_xmatch.ecsv
-    python scripts/01_prepare_dr3_xmatch.py data/TEBC.csv data/tebc_dr3_xmatch.ecsv --tic-dr3 <file>
+    python scripts/01_prepare_dr3_xmatch.py                       # TEBC: data/tebc/catalog.csv -> data/tebc/dr3_xmatch.ecsv
+    python scripts/01_prepare_dr3_xmatch.py --name tess_mms       # M&Ms: data/tess_mms/catalog/ -> data/tess_mms/dr3_xmatch.ecsv
+    python scripts/01_prepare_dr3_xmatch.py data/tebc/catalog.csv data/tebc/dr3_xmatch.ecsv --tic-dr3 <file>
 
 Catalogs that publish their own DR3 IDs (the M&M catalog) use them directly (match_method
 'catalog'); only the DR3 context is queried. --tic-dr3 uses the Hardegree-Ullman et al. TIC/DR3

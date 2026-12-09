@@ -1,11 +1,11 @@
 """Triage an atlas run: compare every EB's Gaia DR4 epochs with its TESS eclipse, classify, and
 look at the classes against magnitude, period, distance, Teff, morphology and latitude.
 
-    python scripts/09_atlas_triage.py atlas_dr4                     # writes atlas_dr4/triage/
-    python scripts/09_atlas_triage.py atlas_dr4 --workers 3         # more processes (default 2)
-    python scripts/09_atlas_triage.py atlas_dr4 --limit 50          # quick look
-    python scripts/09_atlas_triage.py atlas_dr4 --remeasure         # ignore saved measurements
-    python scripts/09_atlas_triage.py atlas_tess_mms_dr4 --name tess_mms   # M&M catalog files
+    python scripts/09_atlas_triage.py                               # TEBC: writes atlas/tebc/triage/
+    python scripts/09_atlas_triage.py --workers 3                   # more processes (default 2)
+    python scripts/09_atlas_triage.py --limit 50                    # quick look
+    python scripts/09_atlas_triage.py --remeasure                   # ignore saved measurements
+    python scripts/09_atlas_triage.py --name tess_mms              # M&M catalog files
 
 Order of work: everything cheap first (atlas summary, catalog, refit, cross-match, Gaia DR3
 properties: one query, cached as data/<name>_dr3_properties.ecsv, skipped with --offline), so a
@@ -38,7 +38,7 @@ from ebatlas.paths import add_name_argument, fill_defaults
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("atlas", help="atlas folder with summary.csv")
+    ap.add_argument("atlas", nargs="?", help="atlas folder with summary.csv (default atlas/<name>)")
     ap.add_argument("--out", help="default <atlas>/triage")
     ap.add_argument("--catalog", default=None, help="catalog file or folder (default from --name)")
     ap.add_argument("--refit", default=None)
@@ -59,7 +59,7 @@ def main():
     add_name_argument(ap)
     a = ap.parse_args()
     fill_defaults(a, catalog="catalog", refit="refit_graded", xmatch="dr3_xmatch", diagnostics="diagnostics",
-                  properties="dr3_properties")
+                  properties="dr3_properties", atlas="atlas_dir")
 
     # ---- 1. everything cheap, so problems show up before the slow part -------------------------
     atlas = Path(a.atlas); out = Path(a.out) if a.out else atlas / "triage"; out.mkdir(parents=True, exist_ok=True)

@@ -1,13 +1,24 @@
-"""Default file names per catalog, so every script runs on any catalog with `--name`.
+"""Where every catalog's files live: one layout for all catalogs, picked with `--name`.
 
-TEBC keeps the names it has always had (data/TEBC.csv, data/tebc_refit.csv, atlas_dr4/, ...).
-Another catalog gets the same files with its own prefix (data/tess_mms_refit.csv,
-atlas_tess_mms_dr4/, ...). Paths given on the command line still win over these defaults.
+Layout (since Dec 2026; scripts/migrate_layout.py moves files from the old TEBC-centred names):
+
+    data/<name>/catalog...           the catalog export (TEBC: catalog.csv; M&Ms: catalog/ with Tables 1-3)
+    data/<name>/dr3_xmatch.ecsv      01      data/<name>/dr4_xmatch.ecsv   06 / prefetch_dr4
+    data/<name>/refit.csv            04/05   (+ refit_timings.csv, refit_sectors.csv, refit_summary.png)
+    data/<name>/refit_graded.csv     07      data/<name>/dr3_properties.ecsv   09
+    data/<name>/dr4_<table>.ecsv     11 (Gaia orbit solutions for this catalog's sources)
+    data/<name>/dr4_targets.csv      export_dr4_targets
+    atlas/<name>/                    02 / ebatlas-build: pages, summary.csv, triage/, orbits/, rv/
+    runs/<name>/                     refit_diagnostics/, refit_oc/, verify_dr3/, dr4_prelim/, vetting/
+    vetting/<name>/                  labels_<vetter>.csv and vetting_report.md (committed)
+
+Shared by every catalog (keyed by TIC or Gaia ID): cache/tess/, cache/dr3_epoch_photometry/,
+cache/dr4_epoch_photometry/, cache/dr4_epoch_rvs/, data/dr3_noise_curve.ecsv.
+
+Adding a catalog: a reader in catalogs.READERS and one entry in CATALOGS below.
 
     from ebatlas.paths import catalog_paths
-    p = catalog_paths("tess_mms")
-    p.catalog          # data/tess_mms   (folder holding the three published tables)
-    p.refit_graded     # data/tess_mms_refit_graded.csv
+    catalog_paths("tess_mms").refit_graded        # 'data/tess_mms/refit_graded.csv'
 
 In a script:
 
@@ -15,74 +26,112 @@ In a script:
     add_name_argument(ap)
     a = ap.parse_args()
     fill_defaults(a, refit="refit_graded")    # a.refit = catalog_paths(a.name).refit_graded if not given
+
+From a shell script:  python -m ebatlas.paths tess_mms atlas_dir     # prints atlas/tess_mms
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 
-# catalog name -> input file (or folder) under data/. Names match catalogs.READERS.
-CATALOG_INPUTS = {
-    "tebc": "data/TEBC.csv",          # Prsa et al. 2022 export
-    "tess_mms": "data/tess_mms",      # Oddo et al. 2026 (ApJ 996, 82): folder with Tables 1-3
+# name -> what the pipeline needs to know about the catalog. `input` is relative to data/<name>/.
+CATALOGS = {
+    "tebc": dict(input="catalog.csv", title="TESS Eclipsing Binary Catalog (Prša et al. 2022)",
+                 morphology=True),
+    "tess_mms": dict(input="catalog", title="TESS M&M eclipsing binaries (Oddo et al. 2026, ApJ 996, 82)",
+                     morphology=False),
 }
-CATALOG_NAMES = tuple(CATALOG_INPUTS)
+CATALOG_INPUTS = {n: f"data/{n}/{c['input']}" for n, c in CATALOGS.items()}
+CATALOG_NAMES = tuple(CATALOGS)
+
+SHARED = dict(tess_cache="cache/tess", dr3_epoch_cache="cache/dr3_epoch_photometry",
+              dr4_epoch_cache="cache/dr4_epoch_photometry", rv_cache="cache/dr4_epoch_rvs",
+              noise_curve="data/dr3_noise_curve.ecsv")
 
 
 @dataclass(frozen=True)
 class CatalogPaths:
     name: str
+    title: str
+    has_morphology: bool    # catalog gives a morphology coefficient (TEBC yes, M&Ms no)
+    data_dir: str           # data/<name>
     catalog: str            # catalog export (file or folder)
     dr3_xmatch: str         # 01 stage-1 TIC -> DR3
     dr4_xmatch: str         # 06 step 1 / prefetch_dr4: DR3 -> DR4
-    refit: str              # 04/05 merged refit (timings and sectors sit next to it)
+    refit: str              # 04/05 merged refit
     refit_timings: str
     refit_sectors: str
+    refit_summary: str
     refit_graded: str       # 07
     dr3_properties: str     # 09 (first run)
+    orbit_cache_dir: str    # 11: <dir>/<prefix><table>.ecsv
+    orbit_cache_prefix: str
+    dr4_targets: str        # export_dr4_targets
+    atlas_dir: str          # 02 / ebatlas-build --release dr4: atlas/<name>
+    atlas_dr4_dir: str      # same as atlas_dir (old field name, kept for scripts that use it)
+    runs_dir: str           # runs/<name>
     diagnostics_dir: str    # 08
     diagnostics: str
+    refit_oc_dir: str       # 04: per-EB O-C figures
     verify_dr3_dir: str     # 03
     dr4_prelim_dir: str     # 06
-    atlas_dr4_dir: str      # 02 / ebatlas-build --release dr4
-    dr4_targets: str        # export_dr4_targets.py
-    orbit_cache_prefix: str  # 11: <cache-dir>/<prefix><table>.ecsv (the cache holds one catalog's sources)
+    vetting_queue_dir: str  # 10 queue (not committed)
+    vetting_dir: str        # 10 labels and report (committed)
 
 
 def catalog_paths(name="tebc"):
-    """Default files for catalog `name` (see CATALOG_INPUTS)."""
-    if name not in CATALOG_INPUTS:
+    """Default files for catalog `name` (see CATALOGS)."""
+    if name not in CATALOGS:
         raise ValueError(f"unknown catalog {name!r}; known: {', '.join(CATALOG_NAMES)}")
-    tebc = name == "tebc"
-    runs = "runs/" if tebc else f"runs/{name}_"
+    c, d, r, at = CATALOGS[name], f"data/{name}", f"runs/{name}", f"atlas/{name}"
     return CatalogPaths(
-        name=name, catalog=CATALOG_INPUTS[name],
-        dr3_xmatch=f"data/{name}_dr3_xmatch.ecsv", dr4_xmatch=f"data/{name}_dr4_xmatch.ecsv",
-        refit=f"data/{name}_refit.csv", refit_timings=f"data/{name}_refit_timings.csv",
-        refit_sectors=f"data/{name}_refit_sectors.csv", refit_graded=f"data/{name}_refit_graded.csv",
-        dr3_properties=f"data/{name}_dr3_properties.ecsv",
-        diagnostics_dir=f"{runs}refit_diagnostics", diagnostics=f"{runs}refit_diagnostics/refit_diagnostics.csv",
-        verify_dr3_dir="verify_dr3" if tebc else f"verify_dr3_{name}",
-        dr4_prelim_dir=f"{runs}dr4_prelim",
-        atlas_dr4_dir="atlas_dr4" if tebc else f"atlas_{name}_dr4",
-        dr4_targets="dr4_targets.csv" if tebc else f"dr4_targets_{name}.csv",
-        orbit_cache_prefix="dr4_" if tebc else f"{name}_dr4_",
+        name=name, title=c["title"], has_morphology=c["morphology"], data_dir=d, catalog=CATALOG_INPUTS[name],
+        dr3_xmatch=f"{d}/dr3_xmatch.ecsv", dr4_xmatch=f"{d}/dr4_xmatch.ecsv",
+        refit=f"{d}/refit.csv", refit_timings=f"{d}/refit_timings.csv", refit_sectors=f"{d}/refit_sectors.csv",
+        refit_summary=f"{d}/refit_summary.png", refit_graded=f"{d}/refit_graded.csv",
+        dr3_properties=f"{d}/dr3_properties.ecsv", orbit_cache_dir=d, orbit_cache_prefix="dr4_",
+        dr4_targets=f"{d}/dr4_targets.csv", atlas_dir=at, atlas_dr4_dir=at, runs_dir=r,
+        diagnostics_dir=f"{r}/refit_diagnostics", diagnostics=f"{r}/refit_diagnostics/refit_diagnostics.csv",
+        refit_oc_dir=f"{r}/refit_oc", verify_dr3_dir=f"{r}/verify_dr3", dr4_prelim_dir=f"{r}/dr4_prelim",
+        vetting_queue_dir=f"{r}/vetting", vetting_dir=f"vetting/{name}",
     )
 
 
 def add_name_argument(parser):
     """Add --name (default tebc) to an argparse parser."""
     parser.add_argument("--name", default="tebc", choices=CATALOG_NAMES,
-                        help="catalog; sets the default input and output files (tebc: data/TEBC.csv, "
-                             "data/tebc_*; tess_mms: data/tess_mms/, data/tess_mms_*). Paths given "
-                             "explicitly override these.")
+                        help="catalog; sets the default input and output files (data/<name>/, atlas/<name>/, "
+                             "runs/<name>/; see src/ebatlas/paths.py). Paths given explicitly override these.")
     return parser
 
 
-def fill_defaults(args, **fields):
-    """For each attr=field, set args.<attr> to catalog_paths(args.name).<field> if it is None.
-    Returns the CatalogPaths."""
+def fill_defaults(args, **fields_):
+    """For each attr=field, set args.<attr> to catalog_paths(args.name).<field> (or a SHARED path)
+    if it is None. Returns the CatalogPaths."""
     p = catalog_paths(args.name)
-    for attr, field in fields.items():
+    for attr, field in fields_.items():
         if getattr(args, attr, None) is None:
-            setattr(args, attr, getattr(p, field))
+            setattr(args, attr, SHARED[field] if field in SHARED else getattr(p, field))
     return p
+
+
+def main(argv=None):
+    """python -m ebatlas.paths <name> [field]: print one path (for shell scripts) or all of them."""
+    import sys
+    argv = sys.argv[1:] if argv is None else argv
+    if not argv or argv[0] not in CATALOGS:
+        raise SystemExit(f"usage: python -m ebatlas.paths <{'|'.join(CATALOG_NAMES)}> [field]")
+    p = catalog_paths(argv[0])
+    if len(argv) > 1:
+        if argv[1] in SHARED:
+            print(SHARED[argv[1]])
+        elif argv[1] in {f.name for f in fields(p)}:
+            print(getattr(p, argv[1]))
+        else:
+            raise SystemExit(f"unknown field {argv[1]!r}")
+    else:
+        for f in fields(p):
+            print(f"{f.name:20s} {getattr(p, f.name)}")
+
+
+if __name__ == "__main__":
+    main()

@@ -396,7 +396,7 @@ def load_measurements(path):
 
 
 # ---------------------------------------------------------------------------- system properties
-def system_properties(cat, tebc_raw=None, dr3_props=None, xm3=None):
+def system_properties(cat, catalog_raw=None, dr3_props=None, xm3=None):
     """Per-EB table: period, tmag, morph_coeff, |b|, TIC Teff (the catalog's `teff` column, which
     catalogs.read_tebc keeps), and (if given) DR3 G, BP-RP,
     parallax, distance (1/parallax where parallax/error > 5, else GSP-Phot), Teff (TIC, else GSP-Phot)."""
@@ -414,9 +414,9 @@ def system_properties(cat, tebc_raw=None, dr3_props=None, xm3=None):
         b[ok] = SkyCoord(ra[ok] * u.deg, dec[ok] * u.deg).galactic.b.deg
     out["abs_glat"] = np.abs(b)
     teff_tic = np.asarray(cat["teff"], float) if "teff" in cat.colnames else np.full(len(eb), np.nan)
-    if tebc_raw is not None and not np.isfinite(teff_tic).any():
+    if catalog_raw is not None and not np.isfinite(teff_tic).any():
         by = {}
-        for r in tebc_raw:
+        for r in catalog_raw:
             try:
                 by[int(r["tic__tess_id"])] = float(r["tic__teff"])
             except (TypeError, ValueError):
@@ -445,7 +445,7 @@ def system_properties(cat, tebc_raw=None, dr3_props=None, xm3=None):
 
 # --------------------------------------------------------------------------------- summaries
 POP_AXES = [("g_mag", "G (mag)", False), ("period", "period (d)", True), ("distance_pc", "distance (pc)", True),
-            ("teff", "Teff (K)", False), ("morph_coeff", "TEBC morphology (0 detached → 1 contact)", False),
+            ("teff", "Teff (K)", False), ("morph_coeff", "morphology coefficient (0 detached → 1 contact)", False),
             ("abs_glat", "|galactic latitude| (deg)", False)]
 
 

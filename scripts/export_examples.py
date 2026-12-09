@@ -1,9 +1,9 @@
 """Pick example atlas pages, copy them into docs/ for the repo, and print headline counts.
 
-    python scripts/export_examples.py runs/atlas_dr4_demo [docs/dr4_examples] [--per 2]
+    python scripts/export_examples.py [atlas/tebc] [docs/dr4_examples] [--per 2] [--name tebc]
 
 Reads <atlas>/summary.csv (from ebatlas-build / 02_release_day.sh), joins the refit grade
-(data/tebc_refit_graded.csv) and the 08 diagnostics if present, and picks up to --per pages in
+(data/<name>/refit_graded.csv) and the 08 diagnostics if present, and picks up to --per pages in
 each category, best first, each EB used once:
 
   caught        Gaia epochs securely inside the primary eclipse (>= 3) with a clear dip
@@ -26,15 +26,19 @@ from pathlib import Path
 import numpy as np
 from astropy.table import Table, join
 
+from ebatlas.paths import add_name_argument, fill_defaults
+
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-ap.add_argument("atlas", help="atlas output folder with summary.csv and <eb_id>.png pages")
+ap.add_argument("atlas", nargs="?", help="atlas folder with summary.csv and <eb_id>.png pages (default atlas/<name>)")
 ap.add_argument("dest", nargs="?", default="docs/dr4_examples")
 ap.add_argument("--per", type=int, default=2, help="examples per category")
-ap.add_argument("--refit", default="data/tebc_refit_graded.csv")
-ap.add_argument("--diagnostics", default="runs/refit_diagnostics/refit_diagnostics.csv")
+ap.add_argument("--refit", default=None)
+ap.add_argument("--diagnostics", default=None)
 ap.add_argument("--min-snr", type=float, default=5.0)
 ap.add_argument("--max-sigma", type=float, default=0.01)
+add_name_argument(ap)
 a = ap.parse_args()
+paths = fill_defaults(a, atlas="atlas_dir", refit="refit_graded", diagnostics="diagnostics")
 
 atlas = Path(a.atlas)
 s = Table.read(atlas / "summary.csv", format="ascii.csv")
@@ -109,7 +113,7 @@ desc = {"caught": "primary eclipse clearly caught", "both": "both eclipses caugh
 fmt = lambda v, p: "–" if not np.isfinite(v) else f"{v:.{p}f}"
 md = [f"# DR4 atlas examples", "",
       f"Made {date.today():%b %d, %Y} with `scripts/export_examples.py` from an early atlas run "
-      f"(`ebatlas-build ... --cached-only`) on the {n} TEBC EBs whose DR4 epoch photometry had been "
+      f"(`ebatlas-build ... --cached-only`) on the {n} {paths.name} EBs ({paths.title}) whose DR4 epoch photometry had been "
       "downloaded so far. Counts will change as the full atlas fills in.", "",
       "Each page: TESS light curve folded on the refit ephemeris with the Gaia DR4 epochs on top "
       "(row 1), zooms on the primary and secondary eclipse (row 2), and the Gaia photometry against time (row 3).", "",

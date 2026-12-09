@@ -1,9 +1,9 @@
 """Fit-quality diagnostics for the graded refit (see src/ebatlas/refit_diagnostics.py).
 
-    python scripts/08_refit_diagnostics.py [data/tebc_refit_graded.csv] [runs/refit_diagnostics]
-    python scripts/08_refit_diagnostics.py --name tess_mms     # data/tess_mms_refit_graded.csv -> runs/tess_mms_refit_diagnostics/
+    python scripts/08_refit_diagnostics.py [data/tebc/refit_graded.csv] [runs/tebc/refit_diagnostics]
+    python scripts/08_refit_diagnostics.py --name tess_mms     # data/tess_mms/refit_graded.csv -> runs/tess_mms/refit_diagnostics/
 
-Reads data/tebc_refit_timings.csv and data/tebc_refit_sectors.csv next to the graded file
+Reads refit_timings.csv and refit_sectors.csv next to the graded file
 (override with --timings / --sectors). Writes refit_diagnostics.csv, diag_report.md,
 diag_grade_vs_width.png and diag_by_grade.png to the output folder. Takes seconds.
 """

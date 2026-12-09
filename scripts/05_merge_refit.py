@@ -1,11 +1,11 @@
 """Merge the per-shard outputs of a SLURM array refit, then summarise.
 
-    python scripts/05_merge_refit.py data/tebc_refit.csv
-    python scripts/05_merge_refit.py --name tess_mms        # data/tess_mms_refit.csv
+    python scripts/05_merge_refit.py                  # TEBC: data/tebc/refit.csv
+    python scripts/05_merge_refit.py --name tess_mms        # data/tess_mms/refit.csv
 
-Reads data/tebc_refit_part*of*.csv and their _timings / _sectors files, keeps the latest
-row per EB (retried targets show their final result), and writes data/tebc_refit.csv,
-data/tebc_refit_timings.csv, data/tebc_refit_sectors.csv and data/tebc_refit_summary.png.
+Reads data/<name>/refit_part*of*.csv and their _timings / _sectors files, keeps the latest
+row per EB (retried targets show their final result), and writes data/<name>/refit.csv,
+refit_timings.csv, refit_sectors.csv and refit_summary.png.
 """
 import argparse
 

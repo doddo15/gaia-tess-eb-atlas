@@ -543,10 +543,10 @@ def rv_targets(t):
     return sorted(set(int(x) for x in t["dr4_source_id"][keep]))
 
 
-def report(t, found, columns=None, expected=None, failed=None):
+def report(t, found, columns=None, expected=None, failed=None, catalog="tebc"):
     """Markdown report. found: {table: found_columns}; columns: {table: all column names};
     expected: {table: N sources the cross-match says are in it}; failed: {table: error}."""
-    L = [f"# Gaia DR4 orbit solutions for TEBC EBs: {len(t)} (solution, EB) pairs", ""]
+    L = [f"# Gaia DR4 orbit solutions for {catalog} EBs: {len(t)} (solution, EB) pairs", ""]
     for tbl, err in (failed or {}).items():
         L.append(f"- **{tbl}: query failed** ({err}). Nothing cached; the next run asks again.")
     for tbl, cols in found.items():

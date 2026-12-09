@@ -13,7 +13,7 @@ fetches only what is missing. `ebatlas-build` / 02_release_day.sh then finds eve
     python scripts/prefetch_dr4.py --tiers core --shard 0 --nshards 3   # clean core only
     python scripts/prefetch_dr4.py --name tess_mms --dry-run      # M&M catalog files (same cache)
 
-Tiers: core = clean core from runs/refit_diagnostics/refit_diagnostics.csv (scripts/08),
+Tiers: core = clean core from runs/<name>/refit_diagnostics/refit_diagnostics.csv (scripts/08),
 ab = other refit grades A/B, rest = everything else. Shards are interleaved, so each one
 works through the core first. Keep to about 3 shards: more invites refusals from the archive.
 """

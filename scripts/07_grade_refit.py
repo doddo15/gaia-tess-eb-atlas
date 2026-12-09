@@ -1,9 +1,9 @@
 """Grade the merged refit (A trustworthy / B usable / C unreliable) and re-fit robustly.
 
-    python scripts/07_grade_refit.py data/tebc_refit.csv data/tebc_refit_graded.csv
-    python scripts/07_grade_refit.py --name tess_mms      # data/tess_mms_refit.csv -> data/tess_mms_refit_graded.csv
+    python scripts/07_grade_refit.py                     # TEBC: data/tebc/refit.csv -> data/tebc/refit_graded.csv
+    python scripts/07_grade_refit.py --name tess_mms      # data/tess_mms/refit.csv -> data/tess_mms/refit_graded.csv
 
-Reads data/tebc_refit_timings.csv next to the input. Takes seconds. Later steps
+Reads refit_timings.csv next to the input. Takes seconds. Later steps
 (06_dr4_subset.py, ebatlas-build --refit) use only grades A and B.
 """
 import argparse

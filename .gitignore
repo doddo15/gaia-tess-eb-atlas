@@ -1,35 +1,37 @@
-# --- Python / tooling ---
+# --- Python / tooling / OS ---
 __pycache__/
 *.egg-info/
 .pytest_cache/
 .ipynb_checkpoints/
+.DS_Store
 
 # --- Everything downloaded or derived: re-creatable, often large ---
+# data/<catalog>/ holds each catalog's export and derived tables (see src/ebatlas/paths.py)
 cache/
 data/*
 !data/README.txt
 *.fits
 *.bak
 data_manifest.txt
+migrate_layout.log
 
 # --- Run outputs: nothing per source, no old runs ---
 runs/
-verify_dr3*/
-*_oc/
 slurm_logs/
 
-# --- Atlases (any catalog): keep only the small summaries ---
-atlas_*/**
-!atlas_*/
-!atlas_*/summary.csv
-!atlas_*/*/
-!atlas_*/triage/triage_report.md
-!atlas_*/orbits/orbits_report.md
-!atlas_*/rv/rv_report.md
-!atlas_*/*/*.png
-atlas_*/*/pages/
-atlas_*/*/TIC*.png
+# --- Atlases, atlas/<catalog>/: keep only the small summaries ---
+# kept: summary.csv, <step>/<step>_report.md and the summary figures one level down
+atlas/*/**
+!atlas/*/
+!atlas/*/summary.csv
+!atlas/*/*/
+!atlas/*/triage/triage_report.md
+!atlas/*/orbits/orbits_report.md
+!atlas/*/rv/rv_report.md
+!atlas/*/*/*.png
+atlas/*/*/pages/
+atlas/*/*/TIC*.png
 
 # --- Pre-release Gaia data: never commit ---
 tests/private/
-private_figures/.DS_Store
+private_figures/

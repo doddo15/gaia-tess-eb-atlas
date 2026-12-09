@@ -1,8 +1,8 @@
 """Grade refit ephemerides by how well their sector timings agree, and re-fit them robustly.
 
 Works on the merged refit outputs (no TESS data needed), in seconds:
-  summary  data/tebc_refit.csv          one row per EB
-  timings  data/tebc_refit_timings.csv  one row per timed sector
+  summary  data/<name>/refit.csv          one row per EB
+  timings  data/<name>/refit_timings.csv  one row per timed sector
 
 For each EB with >= 2 timings: iteratively clip timings more than 4 robust sigma from the
 linear ephemeris (keeping at least half), refit the linear ephemeris with a fitted timing

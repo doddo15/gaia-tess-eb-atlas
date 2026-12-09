@@ -331,7 +331,7 @@ def row_to_ephemeris(row, **overrides):
 def apply_refit(cat, refit, require_status="ok", grades=("A", "B")):
     """Copy of `cat` with ephemerides replaced by refit ones (matched on eb_id).
 
-    `refit`: table or path from scripts/04_refit_tebc.py or 07_grade_refit.py. Rows whose refit
+    `refit`: table or path from scripts/04_refit.py or 07_grade_refit.py. Rows whose refit
     status is not `require_status`, or (graded files) whose grade is not in `grades`, keep the
     catalog ephemeris. Adds `ephem_source` ('refit'|'catalog')
     and copies measured eclipse geometry when the catalog has none.

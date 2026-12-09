@@ -1,10 +1,10 @@
 """Fit Gaia DR4 epoch radial velocities on the TESS ephemerides: semi-amplitudes and masses.
 
-    python scripts/12_rv_fit.py atlas_dr4                    # all targets from step 11
-    python scripts/12_rv_fit.py atlas_dr4 --only sb2         # double-lined systems only (masses)
-    python scripts/12_rv_fit.py atlas_dr4 --limit 20         # a first look
-    python scripts/12_rv_fit.py atlas_dr4 --cached-only      # no archive calls
-    python scripts/12_rv_fit.py atlas_tess_mms_dr4 --name tess_mms   # M&M catalog files
+    python scripts/12_rv_fit.py                              # TEBC: all targets from step 11 -> atlas/tebc/rv/
+    python scripts/12_rv_fit.py --only sb2                   # double-lined systems only (masses)
+    python scripts/12_rv_fit.py --limit 20                   # a first look
+    python scripts/12_rv_fit.py --cached-only                # no archive calls
+    python scripts/12_rv_fit.py --name tess_mms           # M&M catalog: atlas/tess_mms/rv/
 
 Targets come from step 11 (<atlas>/orbits/orbits.csv): sources with a spectroscopic Gaia solution
 (SB1, SB2, combined eclipsing+spectroscopic, astro+spectro, or rvs_two_body_orbit) whose period
@@ -151,7 +151,7 @@ def bary_test(data, eph, geoms=None, n_max=40):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("atlas")
+    ap.add_argument("atlas", nargs="?", help="atlas folder with orbits/orbits.csv (default atlas/<name>)")
     ap.add_argument("--orbits", help="default <atlas>/orbits/orbits.csv")
     ap.add_argument("--out", help="default <atlas>/rv")
     ap.add_argument("--catalog", default=None, help="catalog file or folder (default from --name)")
@@ -167,7 +167,7 @@ def main():
     ap.add_argument("--keep-eclipse-points", action="store_true", help="do not leave out transits inside the TESS eclipses")
     add_name_argument(ap)
     a = ap.parse_args()
-    fill_defaults(a, catalog="catalog", refit="refit_graded")
+    fill_defaults(a, catalog="catalog", refit="refit_graded", atlas="atlas_dir")
 
     atlas = Path(a.atlas)
     out = Path(a.out) if a.out else atlas / "rv"; (out / "pages").mkdir(parents=True, exist_ok=True)

@@ -1,6 +1,6 @@
 """Release-day dress rehearsal, fully offline.
 
-    python examples/release_day_rehearsal.py data/TEBC.csv
+    python examples/release_day_rehearsal.py data/tebc/catalog.csv
 
 Real TEBC ephemerides; synthetic DR4 epoch photometry written to disk in the
 DR4 data-model format; synthetic TESS light curves. Runs the same code path
@@ -20,7 +20,7 @@ from ebatlas.dr4_photometry import read_epoch_photometry
 from ebatlas.planning import phase_sigma_table
 from ebatlas.synthetic import make_dr4_epoch_photometry, eb_model
 
-cat = load_catalog(sys.argv[1] if len(sys.argv) > 1 else "data/TEBC.csv", "tebc")
+cat = load_catalog(sys.argv[1] if len(sys.argv) > 1 else "data/tebc/catalog.csv", "tebc")
 cat = cat[cat["has_ephemeris"]]
 sig = phase_sigma_table(cat)
 good = ((cat["morph_coeff"] < 0.3) & (sig["sigma_phase_start"] < 0.002)
