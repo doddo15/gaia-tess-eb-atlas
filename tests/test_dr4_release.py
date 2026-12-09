@@ -243,3 +243,39 @@ def test_atlas_dr4_cached_only_uses_no_network(tmp_path, monkeypatch):
     s = build_atlas_dr4(cat, x3, tmp_path / "out", with_tess=False, cache_dir=cache, xmatch_dr4=x4, cached_only=True)
     assert list(s["eb_id"]) == ["TIC1.01"] and (tmp_path / "out" / "TIC1.01.png").exists()
     assert not (tmp_path / "out" / "TIC2.01.png").exists()
+
+
+def test_build_pages_releases_light_curves(tmp_path):
+    """Each TESS light curve is dropped after its last EB is drawn (it used to stay in memory)."""
+    import weakref
+    from ebatlas.atlas import build_pages
+    from ebatlas.dr4_photometry import read_epoch_photometry
+    from ebatlas.synthetic import eb_model
+
+    class LC(list):                                   # a list subclass can be weakly referenced
+        pass
+
+    n = 6
+    cat = Table({"eb_id": [f"TIC{i}.01" for i in range(n)] + ["TIC0.02"], "tic_id": list(range(n)) + [0],
+                 "period": [2.7] * (n + 1), "t0_btjd": [1500.0] * (n + 1), "period_err": [1e-6] * (n + 1),
+                 "t0_err": [1e-4] * (n + 1), "primary_width": [0.05] * (n + 1), "secondary_phase": [0.5] * (n + 1),
+                 "secondary_width": [0.05] * (n + 1)})
+    eph = Ephemeris(2.7, 1500.0, primary_width=0.05, secondary_width=0.05)
+    epochs = {100 + i: read_epoch_photometry(make_dr4_epoch_photometry(eph, 100 + i, seed=i, n_scans=30))[100 + i]
+              for i in range(n)}
+    ids = {f"TIC{i}.01": 100 + i for i in range(n)}
+    ids["TIC0.02"] = 100                              # a second EB on TIC 0 (listed last)
+    alive, calls = [], []
+
+    def getter(tic):
+        live = sum(r() is not None for r in alive)
+        calls.append((tic, live))
+        t = np.arange(1500, 1527, 30 / 1440)
+        lc = LC([t, eb_model(eph, t, 0.3, 0.1), np.full(t.size, 0.002)])
+        alive.append(weakref.ref(lc))
+        return lc
+
+    build_pages(cat, ids, epochs, tmp_path, lc_getter=getter, progress_every=0)
+    assert [c[0] for c in calls] == list(range(n))              # TIC 0 loaded once for both its EBs
+    assert max(c[1] for c in calls) <= 2                         # only TIC 0 (still needed) + at most one more
+    assert sum(r() is not None for r in alive) == 0

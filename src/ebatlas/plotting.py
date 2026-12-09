@@ -60,17 +60,43 @@ def normalize_tess(ephem, t, flux):
     return flux / ref
 
 
-def _display_limits(tess_flux, g_flux, g_err):
-    """y-limits that a single outlier cannot stretch.
+def _tess_range(tess_flux, tess_phase):
+    """TESS range from the phase-binned median curve (+ 3 x its robust scatter), so that bad
+    sectors, systematics or negative fluxes in part of the data cannot stretch the axis."""
+    f = np.asarray(tess_flux, float); ph = np.asarray(tess_phase, float)
+    ok = np.isfinite(f) & np.isfinite(ph)
+    f, ph = f[ok], ((ph[ok] + 0.5) % 1.0) - 0.5
+    nb = int(np.clip(len(f) // 50, 50, 400))
+    idx = np.clip(((ph + 0.5) * nb).astype(int), 0, nb - 1)
+    med = np.full(nb, np.nan)
+    for k in np.unique(idx):
+        med[k] = np.median(f[idx == k])
+    good = np.isfinite(med)
+    if good.sum() < 10:
+        return None
+    resid = f - med[idx]
+    sig = 1.4826 * np.nanmedian(np.abs(resid - np.nanmedian(resid)))
+    return float(np.nanmin(med) - 3 * sig), float(np.nanmax(med) + 3 * sig)
 
-    Base range: TESS 0.5-99.5 percentiles (else Gaia G 1-99 percentiles). Gaia G points are
-    added only if they lie within half the light-curve amplitude (+4 sigma) of that range,
-    so a real eclipse point a bit deeper than TESS still shows while a wild point does not.
+
+def _display_limits(tess_flux, g_flux, g_err, tess_phase=None):
+    """y-limits that a single outlier (or a bad TESS sector) cannot stretch.
+
+    Base range: with `tess_phase`, the phase-binned TESS median curve +- 3 sigma of the TESS
+    scatter about it; otherwise TESS 0.5-99.5 percentiles; else Gaia G 1-99 percentiles. Gaia G
+    points are added only if they lie within half the light-curve amplitude (+4 sigma) of that
+    range, so a real eclipse point a bit deeper than TESS still shows while a wild point does not.
     BP and RP never set the limits. Everything outside is drawn as a triangle at the edge.
+    (Binned limits added Dec 8, 2026, after vetting found pages squashed by bad TESS data.)
     """
     g = np.asarray(g_flux, float); g = g[np.isfinite(g)]
     noise = float(np.nanmedian(g_err)) if len(g) else 0.0
-    if tess_flux is not None and np.isfinite(tess_flux).sum() > 20:
+    rng = None
+    if tess_flux is not None and tess_phase is not None and np.isfinite(tess_flux).sum() > 500:
+        rng = _tess_range(tess_flux, tess_phase)
+    if rng is not None:
+        lo, hi = rng
+    elif tess_flux is not None and np.isfinite(tess_flux).sum() > 20:
         lo, hi = np.nanpercentile(tess_flux, [0.5, 99.5])
     elif len(g) >= 5:
         lo, hi = np.nanpercentile(g, [1, 99])
@@ -164,9 +190,9 @@ def atlas_page(ephem, gaia_tab, tess=None, title="", bands=("G", "BP", "RP"), ou
     ref_band = "G" if "G" in data else (next(iter(data)) if data else None)   # G sets limits when present
     if ref_band:
         _, gf, ge, gr = data[ref_band]
-        lo, hi = _display_limits(tnorm, gf[~gr], ge[~gr])
+        lo, hi = _display_limits(tnorm, gf[~gr], ge[~gr], ephem.phase(tt) if tnorm is not None else None)
     else:
-        lo, hi = _display_limits(tnorm, [], [])
+        lo, hi = _display_limits(tnorm, [], [], ephem.phase(tt) if tnorm is not None else None)
 
     if tnorm is not None:
         tph = ephem.phase(tt)

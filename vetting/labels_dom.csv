@@ -1,0 +1,162 @@
+eb_id,label,confidence,vetter,date,notes
+TIC280667311.01,good,2,dom,2026-12-08,"some scatter in RP and BP, but G looks fine"
+TIC313028417.01,gaia_noisy,2,dom,2026-12-08,
+TIC53896096.01,good,2,dom,2026-12-08,
+TIC401946845.01,interesting,2,dom,2026-12-08,"looks bad, but could just be out of phase? "
+TIC222945452.01,tess_problem,2,dom,2026-12-08,tess ephemeris unclear and also high scatter in gaia points
+TIC175182754.01,good,3,dom,2026-12-08,
+TIC48499902.01,good,2,dom,2026-12-08,
+TIC12790306.01,diluted_in_tess,2,dom,2026-12-08,"ephemeris good but depth is different. deeper in gaia, but RP is a closer match to tess"
+TIC102764828.01,gaia_noisy,2,dom,2026-12-08,"tess phase is strange, gaia noise but not impossible to tell; almost looks like no dip in gaia at eclipse time"
+TIC129538133.01,good,2,dom,2026-12-08,"good but very weird. lots of out-of-eclipse variability in both
+"
+TIC29914747.01,off_target,2,dom,2026-12-08,
+TIC213514265.01,tess_problem,2,dom,2026-12-08,vertical scale makes it hard to tell
+TIC199978301.01,off_target,2,dom,2026-12-08,
+TIC178242590.01,good,2,dom,2026-12-08,
+TIC112236473.01,off_target,2,dom,2026-12-08,
+TIC276105676.01,not_an_eb,2,dom,2026-12-08,almost looks like there is no tess ephemeris
+TIC99135781.01,not_an_eb,2,dom,2026-12-08,looks more like ellipsoidal variation but there is some precession
+TIC437230910.01,gaia_noisy,2,dom,2026-12-08,
+TIC197766143.01,diluted_in_tess,2,dom,2026-12-08,
+TIC219187649.01,tess_problem,2,dom,2026-12-08,
+TIC270219706.01,tess_problem,2,dom,2026-12-08,vertical scale makes it challenging to tell
+TIC56777828.01,tess_problem,2,dom,2026-12-08,vertical scale makes it challenging to tell
+TIC185259483.01,off_target,2,dom,2026-12-08,"and there is variation in tess ephemeris, possibly ellipsoidal variation"
+TIC467294853.01,good,2,dom,2026-12-08,
+TIC275697259.01,off_target,2,dom,2026-12-08,may or may not be statistically significant but gaia looks flat where there is dip in tess
+TIC32543789.01,period_wrong,2,dom,2026-12-08,ephemeris issue; contact eb?
+TIC365787759.01,good,2,dom,2026-12-08,
+TIC431633352.01,good,2,dom,2026-12-08,"noisier, but good"
+TIC332079835.01,ephemeris_wrong,2,dom,2026-12-08,
+TIC342010156.01,good,2,dom,2026-12-08,
+TIC90836525.01,off_target,2,dom,2026-12-08,
+TIC272846131.01,off_target,2,dom,2026-12-08,and ephemeris might be wrong
+TIC26489741.01,good,3,dom,2026-12-08,
+TIC283677584.01,good,2,dom,2026-12-08,
+TIC88646716.01,interesting,2,dom,2026-12-08,"good, but offset between gaia and tess, could be ephemeris change?"
+TIC410276444.01,tess_problem,2,dom,2026-12-08,vertical scale makes it challenging
+TIC26543048.01,not_an_eb,2,dom,2026-12-08,"lots of variation in both gaia and tess, could be ellipsoidal?"
+TIC376891085.01,off_target,2,dom,2026-12-08,
+TIC241078868.01,not_an_eb,2,dom,2026-12-08,"could be ellipsoidal, but gaia is much more scattered than tess is"
+TIC301485937.01,good,2,dom,2026-12-08,
+TIC212344482.01,good,2,dom,2026-12-08,"gaia noisy, but good enough to see the match"
+TIC148612685.01,good,1,dom,2026-12-08,"some hints at a catch in the secondary eclipse, but not too much data in eclipse"
+TIC420448703.01,off_target,2,dom,2026-12-08,is this even an eb from tess's perspective?
+TIC372758722.01,unsure,2,dom,2026-12-08,"weird weird weird. most gaia in eclipse points flat, one matches tess eclipse (coincidence?)"
+TIC357111084.01,off_target,2,dom,2026-12-08,
+TIC33419790.01,good,3,dom,2026-12-08,
+TIC293619461.01,unsure,2,dom,2026-12-08,"some parts of tess lc show off target because negative, but some match with gaia ephem"
+TIC82337809.01,good,2,dom,2026-12-08,good but noisy
+TIC137152301.01,good,3,dom,2026-12-08,
+TIC312486827.01,off_target,3,dom,2026-12-08,
+TIC262758522.01,ephemeris_wrong,2,dom,2026-12-08,you could tell me there has been ephemeris change here
+TIC391927558.01,good,2,dom,2026-12-08,"some parts of tess show off target since obviously goes negative, but gaia still matches?"
+TIC177644756.01,good,2,dom,2026-12-08,
+TIC273583841.01,good,2,dom,2026-12-08,
+TIC413746112.01,gaia_noisy,2,dom,2026-12-08,
+TIC410359089.01,good,2,dom,2026-12-08,"good but vertical offset, probably fine since constantly eclipsing (might be contact)"
+TIC468958384.01,off_target,2,dom,2026-12-08,
+TIC427385758.01,good,2,dom,2026-12-08,
+TIC364107753.01,gaia_noisy,2,dom,2026-12-08,noisy all around
+TIC293954660.01,good,2,dom,2026-12-08,
+TIC58540876.01,not_an_eb,2,dom,2026-12-08,maybe not even an eb
+TIC168384614.01,good,3,dom,2026-12-08,
+TIC31796120.01,good,2,dom,2026-12-08,
+TIC290170195.01,period_wrong,2,dom,2026-12-08,did something happen? almost like two sources blended at once?
+TIC49735506.01,good,2,dom,2026-12-08,little noisy
+TIC281924357.01,unsure,2,dom,2026-12-08,could be that high PM source?
+TIC273373040.01,period_wrong,2,dom,2026-12-08,but otherwise good
+TIC229476285.01,off_target,2,dom,2026-12-08,
+TIC18636142.01,good,2,dom,2026-12-08,
+TIC34142502.01,off_target,2,dom,2026-12-08,
+TIC427147238.01,good,2,dom,2026-12-08,
+TIC458875828.01,good,2,dom,2026-12-08,
+TIC283193372.01,good,2,dom,2026-12-08,really well sampled eclipses
+TIC309528896.01,good,2,dom,2026-12-08,but depth changed somewhere along the way
+TIC28188795.01,period_wrong,2,dom,2026-12-08,and just bad
+TIC425077106.01,good,2,dom,2026-12-08,
+TIC443117794.01,off_target,2,dom,2026-12-08,
+TIC18319090.01,unsure,2,dom,2026-12-08,"looks like eb ephemeris evolution, no data in eclipse so unsure"
+TIC301909087.01,off_target,2,dom,2026-12-08,
+TIC232632890.01,tess_problem,2,dom,2026-12-08,
+TIC452406965.01,good,2,dom,2026-12-08,good but ephemeris change
+TIC325205605.01,period_wrong,2,dom,2026-12-08,possibly a period change or an ephemeris drift?
+TIC75377304.01,gaia_noisy,2,dom,2026-12-08,
+TIC276935987.01,good,2,dom,2026-12-08,
+TIC401869914.01,good,2,dom,2026-12-08,
+TIC440657189.01,period_wrong,2,dom,2026-12-08,
+TIC442567883.01,good,2,dom,2026-12-08,
+TIC13840107.01,off_target,2,dom,2026-12-08,
+TIC125267683.01,good,2,dom,2026-12-08,
+TIC41536849.01,off_target,2,dom,2026-12-08,and ephem wrong anyway
+TIC144598282.01,unsure,2,dom,2026-12-08,"some hints, but ephem incorrect (no secondary currently)"
+TIC189084771.01,ephemeris_wrong,2,dom,2026-12-08,and gaia noisy
+TIC179238861.01,good,2,dom,2026-12-08,
+TIC12494582.01,period_wrong,2,dom,2026-12-08,but good otherwise
+TIC422914426.01,period_wrong,2,dom,2026-12-08,
+TIC173432542.01,not_an_eb,2,dom,2026-12-08,
+TIC12632044.01,ephemeris_wrong,2,dom,2026-12-08,
+TIC349521875.01,off_target,2,dom,2026-12-08,
+TIC178284729.01,off_target,2,dom,2026-12-08,
+TIC357345626.01,ephemeris_wrong,2,dom,2026-12-08,
+TIC143669444.01,diluted_in_tess,2,dom,2026-12-08,
+TIC149473467.01,good,2,dom,2026-12-08,
+TIC12915124.01,good,2,dom,2026-12-08,
+TIC396134795.01,good,2,dom,2026-12-08,
+TIC44623916.01,good,2,dom,2026-12-08,
+TIC22120766.01,ephemeris_wrong,2,dom,2026-12-08,definitely some ephemeris drift confuses this
+TIC459173473.01,tess_problem,2,dom,2026-12-08,
+TIC106055469.01,ephemeris_wrong,2,dom,2026-12-08,"tess problem for sure, ephemeris drift?"
+TIC256368884.01,period_wrong,2,dom,2026-12-08,wary of transiting planet
+TIC253715855.01,off_target,2,dom,2026-12-08,
+TIC310897084.01,off_target,2,dom,2026-12-08,disappearing eclipses?
+TIC233720276.01,good,3,dom,2026-12-08,
+TIC198366673.01,good,2,dom,2026-12-08,secondary hard to see
+TIC417734853.01,good,2,dom,2026-12-08,
+TIC423439467.01,good,2,dom,2026-12-08,
+TIC410477617.01,good,2,dom,2026-12-08,
+TIC161710825.01,good,2,dom,2026-12-08,
+TIC378042585.01,good,2,dom,2026-12-08,
+TIC83449549.01,ephemeris_wrong,2,dom,2026-12-08,wrong secondary and ephem drift
+TIC267556582.01,diluted_in_tess,2,dom,2026-12-08,
+TIC396713719.01,off_target,2,dom,2026-12-08,
+TIC268297677.01,good,2,dom,2026-12-08,
+TIC150031040.01,off_target,2,dom,2026-12-08,
+TIC802015620.01,off_target,2,dom,2026-12-08,
+TIC75490265.01,ephemeris_wrong,2,dom,2026-12-08,wrong secondary but could be okay still
+TIC287321618.01,off_target,2,dom,2026-12-08,
+TIC308225941.01,good,2,dom,2026-12-08,
+TIC322055767.01,off_target,2,dom,2026-12-08,
+TIC458808688.01,off_target,2,dom,2026-12-08,
+TIC78740218.01,off_target,2,dom,2026-12-08,
+TIC199708835.01,good,2,dom,2026-12-08,
+TIC441732151.01,not_an_eb,2,dom,2026-12-08,drift washing out signal?
+TIC245950209.01,good,2,dom,2026-12-08,
+TIC207496306.01,good,2,dom,2026-12-08,
+TIC349484636.01,off_target,2,dom,2026-12-08,
+TIC189349514.01,off_target,2,dom,2026-12-08,
+TIC170637811.01,good,2,dom,2026-12-08,but some tess ephemeris drift
+TIC347809861.01,ephemeris_wrong,2,dom,2026-12-08,kinda all bad
+TIC12673900.01,good,2,dom,2026-12-08,
+TIC316333039.01,good,2,dom,2026-12-08,
+TIC253928535.01,good,2,dom,2026-12-08,
+TIC219739347.01,good,2,dom,2026-12-08,
+TIC196433833.01,ephemeris_wrong,2,dom,2026-12-08,"bad period, retry with all"
+TIC255993777.01,off_target,2,dom,2026-12-08,
+TIC220402290.01,off_target,2,dom,2026-12-08,
+TIC381856446.01,tess_problem,2,dom,2026-12-08,scale makes it challenging to see
+TIC275658545.01,good,2,dom,2026-12-08,
+TIC348538431.01,period_wrong,2,dom,2026-12-08,no secondary
+TIC8669966.01,good,2,dom,2026-12-08,
+TIC148081648.01,not_an_eb,2,dom,2026-12-08,
+TIC424723563.01,interesting,2,dom,2026-12-08,ephemeris drift
+TIC155915231.01,good,2,dom,2026-12-08,
+TIC278866211.01,ephemeris_wrong,2,dom,2026-12-08,no primary 
+TIC210636260.01,good,2,dom,2026-12-08,
+TIC149583965.01,good,2,dom,2026-12-08,
+TIC340110295.01,good,2,dom,2026-12-08,
+TIC142105466.01,ephemeris_wrong,2,dom,2026-12-08,ephemeris drift from tess to gaia
+TIC306773020.01,period_wrong,2,dom,2026-12-08,no secondary
+TIC67813700.01,off_target,2,dom,2026-12-08,
+TIC24704862.01,off_target,2,dom,2026-12-08,

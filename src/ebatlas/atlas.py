@@ -40,19 +40,64 @@ def _needs_geometry(row):
     return not np.isfinite(row["primary_width"]) or not np.isfinite(row["secondary_phase"])
 
 
-def build_pages(cat, gaia_ids, epochs, out_dir, context=None, lc_getter=None, release="DR4"):
+class CachedEpochs:
+    """Read-on-demand view of the DR4 epoch cache for build_pages: `sid in epochs` and
+    `epochs[sid]` read one file at a time (the last one is kept), so the whole cache is never in
+    memory. A file that cannot be read (e.g. still being written by a prefetch shard) counts as
+    absent."""
+
+    def __init__(self, cache_dir, ids):
+        self.dir = Path(cache_dir)
+        self.available = {int(s) for s in ids if (self.dir / f"{int(s)}.ecsv").exists()}
+        self._last = (None, None)
+        self.unreadable = set()
+
+    def _load(self, sid):
+        if self._last[0] == sid:
+            return self._last[1]
+        try:
+            tab = Table.read(self.dir / f"{sid}.ecsv")
+        except Exception:
+            self.unreadable.add(sid)
+            tab = None
+        self._last = (sid, tab)
+        return tab
+
+    def __contains__(self, sid):
+        return sid is not None and int(sid) in self.available and self._load(int(sid)) is not None
+
+    def __getitem__(self, sid):
+        tab = self._load(int(sid)) if sid is not None and int(sid) in self.available else None
+        if tab is None:
+            raise KeyError(sid)
+        return tab
+
+
+def build_pages(cat, gaia_ids, epochs, out_dir, context=None, lc_getter=None, release="DR4", progress_every=100):
     """Per-target atlas pages and summary.
 
     gaia_ids:  {eb_id: source_id} in the release being plotted
     epochs:    {source_id: standard epoch table}
     context:   {eb_id: dict of extra summary columns} (cross-match info, flags)
     lc_getter: callable(tic_id) -> (btjd, flux, flux_err) or None; None disables TESS.
+    progress_every: print a line every this many EBs (0: quiet).
+
+    A TESS light curve is kept only until the last EB on its TIC has been drawn (a few TICs host
+    two EBs); before Dec 8, 2026 every light curve stayed in memory for the whole run, which
+    filled a laptop's memory on the full catalog.
     """
+    from collections import Counter
+
     out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True)
     context = context or {}
     sig = {r["eb_id"]: r for r in phase_sigma_table(cat)}
+    needs_lc = lambda row: lc_getter is not None and (gaia_ids.get(row["eb_id"]) in epochs or _needs_geometry(row))
+    uses = Counter(int(r["tic_id"]) for r in cat if needs_lc(r))
     lc_cache, rows = {}, []
-    for row in cat:
+    n_pages = 0
+    for i, row in enumerate(cat):
+        if progress_every and i and i % progress_every == 0:
+            print(f"  {i}/{len(cat)} EBs, {n_pages} pages", flush=True)
         eid = row["eb_id"]; tic = int(row["tic_id"]); sid = gaia_ids.get(eid)
         s = sig[eid]
         rec = {"eb_id": eid, "tic_id": tic, f"gaia_{release.lower()}_id": sid if sid else -1,
@@ -62,10 +107,13 @@ def build_pages(cat, gaia_ids, epochs, out_dir, context=None, lc_getter=None, re
         rec.update(context.get(eid, {}))
 
         lc = None
-        if lc_getter is not None and (sid in epochs or _needs_geometry(row)):
+        if needs_lc(row):
             if tic not in lc_cache:
                 lc_cache[tic] = lc_getter(tic)
             lc = lc_cache[tic]
+            uses[tic] -= 1
+            if uses[tic] <= 0:                        # last EB on this TIC: let the light curve go
+                lc_cache.pop(tic, None)
 
         overrides = {}
         if lc is not None and _needs_geometry(row):
@@ -81,6 +129,8 @@ def build_pages(cat, gaia_ids, epochs, out_dir, context=None, lc_getter=None, re
             rec.update(summarize(eph, epochs[sid]))
             atlas_page(eph, epochs[sid], tess=lc, title=f"{eid} / Gaia {release} {sid}",
                        out=out_dir / f"{eid}.png")
+            n_pages += 1
+        del lc
         rows.append(rec)
 
     summary = _rows_to_table(rows) if rows else Table()
@@ -132,19 +182,10 @@ def build_atlas_dr4(cat, xmatch_dr3, out_dir, with_tess=True, cache_dir="cache/d
                 ids[r["eb_id"]] = int(m["dr4_source_id"])
         ctx[r["eb_id"]] = c
     if cached_only:
-        epochs, unreadable = {}, 0
-        for sid in sorted(set(ids.values())):
-            q = Path(cache_dir) / f"{sid}.ecsv"
-            if not q.exists():
-                continue
-            try:
-                epochs[sid] = Table.read(q)
-            except Exception:
-                unreadable += 1
-        ids = {e: s for e, s in ids.items() if s in epochs}
+        epochs = CachedEpochs(cache_dir, set(ids.values()))
+        ids = {e: s for e, s in ids.items() if s in epochs.available}
         cat = cat[np.isin(np.asarray(cat["eb_id"]).astype(str), list(ids))]
-        print(f"cached only: {len(epochs)} DR4 sources in {cache_dir} -> {len(cat)} EBs"
-              + (f" ({unreadable} unreadable, skipped)" if unreadable else ""))
+        print(f"cached only: {len(epochs.available)} DR4 sources in {cache_dir} -> {len(cat)} EBs", flush=True)
     else:
         epochs = fetch_dr4_epoch_photometry(sorted(set(ids.values())), cache_dir=cache_dir)
     getter = partial(tess.fetch_tess_lc, cache_dir=tess_cache, offline=offline_tess) if with_tess else None
@@ -154,7 +195,13 @@ def build_atlas_dr4(cat, xmatch_dr3, out_dir, with_tess=True, cache_dir="cache/d
             return getter(tic)
         except tess.NotDownloaded:
             return None
-    return build_pages(cat, ids, epochs, out_dir, ctx, safe_getter if with_tess else None, "DR4")
+    summary = build_pages(cat, ids, epochs, out_dir, ctx, safe_getter if with_tess else None, "DR4")
+    if cached_only and epochs.unreadable:            # files that could not be read: as if not cached
+        keep = ~np.isin(np.asarray(summary["gaia_dr4_id"]), list(epochs.unreadable))
+        summary = summary[keep]
+        summary.write(Path(out_dir) / "summary.csv", overwrite=True)
+        print(f"skipped {len(epochs.unreadable)} unreadable cache file(s)")
+    return summary
 
 
 def main(argv=None):

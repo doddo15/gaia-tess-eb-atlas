@@ -12,7 +12,9 @@ problem there stops the run in seconds. Then the slow part, one Gaia-vs-TESS com
 saved every 100 EBs to <out>/triage_measurements.ecsv. A rerun reuses saved measurements and
 measures only what is missing, so after a crash it resumes, and changing thresholds in
 src/ebatlas/triage.py only reclassifies (seconds). Use --remeasure after the DR4 or TESS caches
-change. Uses data/dr3_noise_curve.ecsv if present.
+change. Workers get a fresh pool every few hundred EBs; an EB that produces no result for
+--stall-minutes is saved as an error (class 'error'), and --retry-errors measures those again.
+Uses data/dr3_noise_curve.ecsv if present.
 
 Writes triage.csv (one row per EB: measurements, class, flags, properties), triage_report.md,
 depth_ratio_vs_snr.png, triage_by_property.png, gaia_eb_recall_by_property.png. Classes and
@@ -29,7 +31,7 @@ from astropy.table import Table, join
 
 from ebatlas.catalogs import apply_refit, load_catalog, row_to_ephemeris
 from ebatlas.triage import (classify, depth_ratio_figure, flags_for, load_measurements, population_figures,
-                            report, run_triage, save_measurements, system_properties)
+                            relative_scatter, report, run_triage, save_measurements, system_properties)
 
 
 def main():
@@ -48,6 +50,9 @@ def main():
     ap.add_argument("--n-boot", type=int, default=5, help="bootstrap TESS templates per EB (template noise)")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--remeasure", action="store_true", help="ignore saved measurements")
+    ap.add_argument("--retry-errors", action="store_true", help="measure again EBs saved with an error (e.g. timeouts)")
+    ap.add_argument("--stall-minutes", type=float, default=15,
+                    help="give up on EBs that produce no result for this long (they are saved as errors)")
     ap.add_argument("--offline", action="store_true", help="no Gaia query for properties")
     a = ap.parse_args()
 
@@ -87,6 +92,8 @@ def main():
     # ---- 2. the slow part: measure, with checkpoints ------------------------------------------
     ckpt = out / "triage_measurements.ecsv"
     done = {} if a.remeasure else load_measurements(ckpt)
+    if a.retry_errors:
+        done = {k: v for k, v in done.items() if not v.get("error")}
     todo = [t for t in tasks if t["eb_id"] not in done]
     print(f"triage: {len(tasks)} EBs with DR4 epochs; {len(tasks) - len(todo)} already measured "
           f"({ckpt.name}), {len(todo)} to measure with {a.workers} worker{'s' if a.workers > 1 else ''}")
@@ -95,7 +102,7 @@ def main():
             done[rec["eb_id"]] = rec
             if (i + 1) % 100 == 0 or i + 1 == len(todo):
                 save_measurements(list(done.values()), ckpt)
-        run_triage(todo, workers=a.workers, on_result=checkpoint)
+        run_triage(todo, workers=a.workers, on_result=checkpoint, stall_timeout=60 * a.stall_minutes)
     recs = [done[t["eb_id"]] for t in tasks if t["eb_id"] in done]
     if not recs:
         raise SystemExit("nothing to triage")
@@ -114,12 +121,13 @@ def main():
         t = join(t, Table({"eb_id": np.asarray(diag["eb_id"]).astype(str), "refit_flags": np.asarray(fl).astype(str)}),
                  keys="eb_id", join_type="left")
     t = join(t, sp, keys="eb_id", join_type="left")
+    t["gaia_jitter_rel"] = relative_scatter(t)
 
     rows = []
     for r in t:
         d = {c: (None if np.ma.is_masked(r[c]) else (r[c].item() if hasattr(r[c], "item") else r[c])) for c in t.colnames}
-        d["primary_gaia_outlier_transits"] = np.nan if d.get("primary_gaia_outlier_transits") is None \
-            else d["primary_gaia_outlier_transits"]
+        for k in ("primary_gaia_outlier_transits", "gaia_jitter_rel"):
+            d[k] = np.nan if d.get(k) is None else d[k]
         d["refit_grade"] = d.get("refit_grade") or ""
         d["class"] = classify(d)
         d["flags"] = ";".join(flags_for(d))

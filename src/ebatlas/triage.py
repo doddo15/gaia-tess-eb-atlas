@@ -32,8 +32,8 @@ CLASS_COLORS = dict(zip(CLASSES, ["#257de0", "#f47230", "#00b894", "#f2a600", "#
 CLASS_TEXT = {
     "consistent": "Gaia sees the TESS eclipse at the expected phase and depth",
     "deeper_in_gaia": "Gaia eclipse deeper than TESS: light from neighbours dilutes TESS",
-    "shallower_in_gaia": "Gaia eclipse clearly shallower than TESS (partial blend, or a poor template)",
-    "off_target": "Gaia flat where TESS shows eclipses: the eclipse is probably on another source",
+    "shallower_in_gaia": "Gaia eclipse clearly shallower than TESS, but present (depth ratio 0.3-0.7: partial blend, band difference, or a poor template)",
+    "off_target": "Gaia (nearly) flat where TESS shows eclipses: the eclipse is probably on another source (flag 'tentative' if not confidently flat)",
     "phase_offset": "Gaia eclipses at a different phase: the ephemeris is off at the Gaia epochs",
     "not_covered": "too few Gaia points where the eclipse would be (< 3, or expected S/N < 5) to tell",
     "ephemeris_unreliable": "refit grade C/- or phase uncertainty at Gaia epochs too large",
@@ -44,37 +44,40 @@ CLASS_TEXT = {
 }
 FLAGS = {
     "not_in_gaia_eb": "not among Gaia DR4 vari_eclipsing_binary solutions",
-    "gaia_noisy": "Gaia out-of-eclipse scatter about the TESS template > 3x its per-transit noise (classes where the template fits)",
-    "high_leverage": "the phase offset is driven by a single Gaia transit",
+    "tentative": "off_target, but Gaia is not confidently flat (depth ratio + 3 sigma >= 0.3)",
+    "gaia_scatter_high": "Gaia out-of-eclipse scatter about the TESS template > 5x the median for EBs of similar morphology",
+    "fragile_offset": "phase_offset that a single Gaia transit can move (jackknife leverage > 2)",
+    "drift_candidate": "Gaia eclipses shifted by 10-25% of the eclipse width from the TESS ephemeris: period change or third-body candidate",
+    "odd_even_differ": "alternate TESS eclipses differ in depth (> 10%, > 5 sigma): the true period is probably twice the catalog period",
+    "no_secondary": "the TESS fold shows no secondary eclipse (true; or the period is half the true one with equal eclipses)",
     "gaia_outliers_in_eclipse": "Gaia flagged in-eclipse transits as outliers for its mean photometry",
 }
 TH = dict(min_points=10, min_expected_snr=5.0, min_in_eclipse=3, flat_max=0.3, shallow_max=0.7, deep_min=1.15, nsig=3.0,
-          offset_z=5.0, offset_width_frac=0.25, offset_scale=(0.5, 2.0), sigma_max=0.05, sigma_width_frac=0.5, noisy_jitter=3.0,
+          offset_z=5.0, offset_width_frac=0.25, offset_scale=(0.5, 2.0), drift_width_frac=0.1,
+          odd_even_tol=0.1, odd_even_z=5.0, sigma_max=0.05, sigma_width_frac=0.5, scatter_rel=5.0,
           in_frac=0.2)
 
 
 # ---------------------------------------------------------------------------------- measuring
-def compare_gaia_tess(ephem, tab, template, noise_curve=None, boot_templates=None, band="G"):
-    """Depth ratio, expected S/N, phase offset and Gaia scatter for one EB (see module docstring)."""
+def _depth_fit(ephem, tab, template, band="G", noise_curve=None):
+    """Gaia depth / TESS depth in one band at zero phase shift: flux = a + b (template - 1), with
+    Gaia errors (+) the instrumental floor (+) a jitter fitted to the out-of-eclipse residuals
+    about the template. Returns dict(n, n_in, b, b_err, jitter_ratio) (NaNs if it cannot fit)."""
     from .errors import instrumental_floor, jitter_ml
-    from .verify import _gaia_points, phase_offset_scan
+    from .verify import _gaia_points
 
-    out = dict(n_points=0, n_in_eclipse=0, depth_ratio=np.nan, depth_ratio_err=np.nan, expected_snr=np.nan,
-               gaia_jitter_ratio=np.nan, sigma_phase_gaia=np.nan, shift=np.nan, shift_err=np.nan,
-               shift_constrained=False, shift_leverage=np.nan, shift_depth_scale=np.nan, shift_n_in_eclipse=0)
+    out = dict(n=0, n_in=0, b=np.nan, b_err=np.nan, jitter_ratio=np.nan)
     t, f, e, mag = _gaia_points(tab, band)
-    out["n_points"] = int(len(t))
+    out["n"] = int(len(t))
     if len(t) < TH["min_points"]:
         return out
     ph = ephem.phase(t)
-    out["sigma_phase_gaia"] = float(np.median(ephem.phase_sigma(t)))
     grid = np.linspace(-0.5, 0.5, 4001)
     tg = template(grid); base = float(np.median(tg)); depth = base - float(np.min(tg))
     if not depth > 0:
         return out
     m = template(ph) - base                                  # <= 0 in eclipse
-    inn = -m > TH["in_frac"] * depth
-    out["n_in_eclipse"] = int(inn.sum())
+    out["n_in"] = int(np.sum(-m > TH["in_frac"] * depth))
     g = float(np.nanmedian(mag)) if np.isfinite(mag).any() else np.nan
     e1 = np.hypot(e, instrumental_floor(noise_curve, g))
     oot = -m < 0.05 * depth
@@ -84,16 +87,41 @@ def compare_gaia_tess(ephem, tab, template, noise_curve=None, boot_templates=Non
     c0, *_ = np.linalg.lstsq(X / e1[:, None], f / e1, rcond=None)
     res = f - X @ c0
     jit = jitter_ml(res[oot], e1[oot]) if oot.sum() >= 5 else jitter_ml(res, e1)
-    out["gaia_jitter_ratio"] = float(jit / np.median(e1))
+    out["jitter_ratio"] = float(jit / np.median(e1))
     ee = np.hypot(e1, jit)
     A = X / ee[:, None]
     coef, *_ = np.linalg.lstsq(A, f / ee, rcond=None)
     try:
-        cov = np.linalg.inv(A.T @ A)
-        sb = float(np.sqrt(cov[1, 1]))
+        out["b_err"] = float(np.sqrt(np.linalg.inv(A.T @ A)[1, 1]))
     except np.linalg.LinAlgError:
-        sb = np.nan
-    out.update(depth_ratio=float(coef[1]), depth_ratio_err=sb, expected_snr=1 / sb if sb > 0 else 0.0)
+        pass
+    out["b"] = float(coef[1])
+    return out
+
+
+def compare_gaia_tess(ephem, tab, template, noise_curve=None, boot_templates=None, band="G"):
+    """Depth ratio (G, and RP: the Gaia band closest to TESS), expected S/N, phase offset and Gaia
+    scatter for one EB (see module docstring)."""
+    from .verify import phase_offset_scan
+
+    out = dict(n_points=0, n_in_eclipse=0, depth_ratio=np.nan, depth_ratio_err=np.nan, expected_snr=np.nan,
+               depth_ratio_rp=np.nan, depth_ratio_rp_err=np.nan, expected_snr_rp=np.nan,
+               gaia_jitter_ratio=np.nan, sigma_phase_gaia=np.nan, shift=np.nan, shift_err=np.nan,
+               shift_constrained=False, shift_leverage=np.nan, shift_depth_scale=np.nan, shift_n_in_eclipse=0)
+    d = _depth_fit(ephem, tab, template, band, noise_curve)
+    out.update(n_points=d["n"], n_in_eclipse=d["n_in"])
+    if d["n"] < TH["min_points"]:
+        return out
+    t_band = np.asarray(tab["btjd"], float)[np.asarray(tab["band"]) == band]
+    out["sigma_phase_gaia"] = float(np.median(ephem.phase_sigma(t_band))) if len(t_band) else np.nan
+    if not np.isfinite(d["b"]):
+        return out
+    sb = d["b_err"]
+    out.update(depth_ratio=d["b"], depth_ratio_err=sb, expected_snr=1 / sb if sb > 0 else 0.0,
+               gaia_jitter_ratio=d["jitter_ratio"])
+    rp = _depth_fit(ephem, tab, template, "RP", noise_curve) if band != "RP" else d
+    if np.isfinite(rp["b"]) and rp["b_err"] > 0:
+        out.update(depth_ratio_rp=rp["b"], depth_ratio_rp_err=rp["b_err"], expected_snr_rp=1 / rp["b_err"])
     # full-phase scan, so offsets far beyond the ephemeris uncertainty are found too
     scan = phase_offset_scan(ephem, tab, template, span=0.5, n=2001, boot_templates=boot_templates,
                              noise_curve=noise_curve)
@@ -103,15 +131,52 @@ def compare_gaia_tess(ephem, tab, template, noise_curve=None, boot_templates=Non
     return out
 
 
+def odd_even(ephem, t, f, core_frac=0.3, min_points=5):
+    """Do alternate TESS eclipses differ? Median flux deficit in the eclipse core (|phase| <
+    core_frac x primary width) for odd and even cycles, relative to the out-of-eclipse median.
+    Returns (even/odd depth ratio, significance of the difference in sigma). Equal-depth eclipses
+    folded at half the true period give ratio far from 1 when the true eclipses differ."""
+    t = np.asarray(t, float); f = np.asarray(f, float)
+    ok = np.isfinite(t) & np.isfinite(f)
+    t, f = t[ok], f[ok]
+    w = ephem.primary_width if ephem.primary_width and np.isfinite(ephem.primary_width) else 0.05
+    ph = ((ephem.phase(t) + 0.5) % 1.0) - 0.5
+    cyc = np.round((t - ephem.t0) / ephem.period).astype(np.int64)
+    sec = ephem.secondary_phase if ephem.secondary_phase is not None and np.isfinite(ephem.secondary_phase) else 0.5
+    d_sec = np.abs(((ph - sec + 0.5) % 1.0) - 0.5)
+    oot = (np.abs(ph) > w) & (d_sec > w)
+    if oot.sum() < 20:
+        return np.nan, np.nan
+    fn = f / np.median(f[oot])
+    core = np.abs(ph) < core_frac * w
+    res = []
+    for parity in (1, 0):                                    # odd, even
+        x = 1 - fn[core & (cyc % 2 == parity)]
+        if len(x) < min_points:
+            return np.nan, np.nan
+        res.append((np.median(x), 1.4826 * np.median(np.abs(x - np.median(x))) / np.sqrt(len(x)) * 1.2533))
+    (d_o, e_o), (d_e, e_e) = res
+    if not d_o > 0:
+        return np.nan, np.nan
+    return float(d_e / d_o), float(abs(d_e - d_o) / max(np.hypot(e_o, e_e), 1e-12))
+
+
+def _yes(v):
+    """True for real booleans and for 'True'/'true'/'1' read back from a CSV ('False' is not)."""
+    if isinstance(v, str):
+        return v.strip().lower() in ("true", "t", "1", "yes")
+    return bool(v) and not (isinstance(v, float) and np.isnan(v))
+
+
 def classify(r, th=TH):
     """One class per EB from a triage record (first rule that applies)."""
     if r.get("error"):
         return "error"
     if not r.get("n_points", 0) >= th["min_points"]:
         return "no_gaia"
-    if not r.get("has_tess"):
+    if not _yes(r.get("has_tess")):
         return "no_tess"
-    if not r.get("tess_primary_detected"):
+    if not _yes(r.get("tess_primary_detected")):
         return "tess_fold_bad"
     w = r.get("primary_width", np.nan); sig = r.get("sigma_phase_gaia", np.nan)
     grade = str(r.get("refit_grade", ""))
@@ -120,17 +185,18 @@ def classify(r, th=TH):
         return "ephemeris_unreliable"
     b, sb = r.get("depth_ratio", np.nan), r.get("depth_ratio_err", np.nan)
     covered = r.get("expected_snr", 0) >= th["min_expected_snr"] and r.get("n_in_eclipse", 0) >= th["min_in_eclipse"]
-    zero_shift_fits = covered and abs(b - 1) < th["nsig"] * sb
-    s, se = r.get("shift", np.nan), r.get("shift_err", np.nan)
-    if r.get("shift_constrained") and se > 0 and abs(s) > th["offset_z"] * se \
-            and (not w > 0 or abs(s) > th["offset_width_frac"] * w) \
-            and th["offset_scale"][0] < r.get("shift_depth_scale", np.nan) < th["offset_scale"][1] \
-            and r.get("shift_n_in_eclipse", 0) >= th["min_in_eclipse"] and not zero_shift_fits:
+    if _offset_ok(r, th) and not _half_orbit(r, th) and not (covered and abs(b - 1) < th["nsig"] * sb) \
+            and (not w > 0 or abs(r["shift"]) > th["offset_width_frac"] * w):
         return "phase_offset"
     if not covered:
         return "not_covered"
-    if b + th["nsig"] * sb < th["flat_max"]:
+    if b < th["flat_max"] and b + th["nsig"] * sb < 1:
         return "off_target"
+    # deeper/shallower: in RP, the Gaia band closest to TESS, when it has the S/N (G is bluer than
+    # TESS, so eclipses of stars of different temperature differ in depth between G and TESS)
+    br, sbr = r.get("depth_ratio_rp", np.nan), r.get("depth_ratio_rp_err", np.nan)
+    if np.isfinite(br) and r.get("expected_snr_rp", 0) >= th["min_expected_snr"]:
+        b, sb = br, sbr
     if b < th["shallow_max"] and b + th["nsig"] * sb < 1:
         return "shallower_in_gaia"
     if b > th["deep_min"] and b - th["nsig"] * sb > 1:
@@ -138,18 +204,64 @@ def classify(r, th=TH):
     return "consistent"
 
 
+def _offset_ok(r, th=TH):
+    """A significant, physical phase shift on enough in-eclipse points."""
+    s, se = r.get("shift", np.nan), r.get("shift_err", np.nan)
+    return bool(_yes(r.get("shift_constrained")) and se > 0 and abs(s) > th["offset_z"] * se
+                and th["offset_scale"][0] < r.get("shift_depth_scale", np.nan) < th["offset_scale"][1]
+                and r.get("shift_n_in_eclipse", 0) >= th["min_in_eclipse"])
+
+
+def _half_orbit(r, th=TH):
+    """Shift of half an orbit while the zero-shift depth already matches TESS: primary and secondary
+    look alike, so the scan cannot tell them apart. Not an offset (vetting, Dec 8, 2026: 6/6 good)."""
+    s, se, w = r.get("shift", np.nan), r.get("shift_err", np.nan), r.get("primary_width", np.nan)
+    tol = max(0.25 * w if w > 0 else 0.0, 3 * se if se > 0 else 0.0, 0.01)
+    return bool(abs(abs(s) - 0.5) < tol and r.get("depth_ratio", np.nan) >= th["shallow_max"])
+
+
 def flags_for(r, th=TH):
     f = []
+    cls = r.get("class")
     if str(r.get("in_vari_eclipsing_binary", "")) == "False":
         f.append("not_in_gaia_eb")
-    if r.get("class") in ("consistent", "deeper_in_gaia", "shallower_in_gaia", "not_covered") \
-            and r.get("gaia_jitter_ratio", 0) > th["noisy_jitter"]:
-        f.append("gaia_noisy")
-    if r.get("shift_leverage", 0) > 2:
-        f.append("high_leverage")
+    if cls == "off_target" and r.get("depth_ratio", 0) + th["nsig"] * r.get("depth_ratio_err", 0) >= th["flat_max"]:
+        f.append("tentative")
+    if r.get("gaia_jitter_rel", 0) > th["scatter_rel"]:
+        f.append("gaia_scatter_high")
+    if cls == "phase_offset" and r.get("shift_leverage", 0) > 2:
+        f.append("fragile_offset")
+    w = r.get("primary_width", np.nan)
+    if cls in ("consistent", "deeper_in_gaia", "shallower_in_gaia") and w > 0 and _offset_ok(r, th) \
+            and not _half_orbit(r, th) and th["drift_width_frac"] * w <= abs(r["shift"]) < th["offset_width_frac"] * w:
+        f.append("drift_candidate")
+    oe, oz = r.get("odd_even_ratio", np.nan), r.get("odd_even_z", np.nan)
+    if np.isfinite(oe) and abs(oe - 1) > th["odd_even_tol"] and oz > th["odd_even_z"]:
+        f.append("odd_even_differ")
+    sd = r.get("tess_secondary_detected", -1)
+    if _yes(r.get("tess_primary_detected")) and sd is not None and np.isfinite(float(sd)) and int(sd) == 0:
+        f.append("no_secondary")
     if r.get("primary_gaia_outlier_transits", 0) >= 1:
         f.append("gaia_outliers_in_eclipse")
     return f
+
+
+def relative_scatter(t, bins=5):
+    """gaia_jitter_ratio / its median among EBs of similar morphology (bins of morph_coeff; EBs
+    without one form their own group). Out-of-eclipse scatter about the TESS template grows from
+    ~4x (detached) to ~20x (contact) the quoted Gaia errors (TEBC, Dec 2026): mostly band-dependent
+    ellipsoidal/reflection/spot variation, not bad photometry, so 'high' means high for its kind."""
+    j = np.asarray(t["gaia_jitter_ratio"], float)
+    m = np.asarray(t["morph_coeff"], float) if "morph_coeff" in t.colnames else np.full(len(j), np.nan)
+    ok = np.isfinite(m)
+    grp = np.full(len(j), bins)
+    grp[ok] = np.clip((m[ok] * bins).astype(int), 0, bins - 1)
+    rel = np.full(len(j), np.nan)
+    for k in np.unique(grp):
+        s = (grp == k) & np.isfinite(j)
+        if s.sum():
+            rel[s] = j[s] / np.median(j[s])
+    return rel
 
 
 # Every measurement record has exactly these fields (checkpoint files and tables need them uniform).
@@ -157,7 +269,9 @@ MEASURE_DEFAULTS = dict(eb_id="", has_tess=False, tess_primary_detected=False, p
                         tess_primary_depth=np.nan, error="", n_points=0, n_in_eclipse=0, depth_ratio=np.nan,
                         depth_ratio_err=np.nan, expected_snr=np.nan, gaia_jitter_ratio=np.nan,
                         sigma_phase_gaia=np.nan, shift=np.nan, shift_err=np.nan, shift_constrained=False,
-                        shift_leverage=np.nan, shift_depth_scale=np.nan, shift_n_in_eclipse=0)
+                        shift_leverage=np.nan, shift_depth_scale=np.nan, shift_n_in_eclipse=0,
+                        depth_ratio_rp=np.nan, depth_ratio_rp_err=np.nan, expected_snr_rp=np.nan,
+                        tess_secondary_detected=-1, odd_even_ratio=np.nan, odd_even_z=np.nan)   # -1 unknown, 0 no, 1 yes
 
 
 def normalize(rec):
@@ -211,12 +325,14 @@ def triage_one(task):
         geom = measure_eclipses(base, t, f)
         rec["tess_primary_depth"] = float(geom["primary_depth"])
         rec["tess_primary_detected"] = bool(np.isfinite(geom["primary_depth"]))
+        rec["tess_secondary_detected"] = int(bool(geom.get("secondary_detected", False)))
         pick = lambda k, d: geom[k] if np.isfinite(geom[k]) else d
         eph = Ephemeris(base.period, base.t0, base.period_err, base.t0_err,
                         primary_width=pick("primary_width", base.primary_width),
                         secondary_phase=pick("secondary_phase", base.secondary_phase),
                         secondary_width=pick("secondary_width", base.secondary_width))
         rec["primary_width"] = float(eph.primary_width) if eph.primary_width is not None else np.nan
+        rec["odd_even_ratio"], rec["odd_even_z"] = odd_even(eph, t, f)
         tmpl = tess_template(eph, t, f)
         boots = bootstrap_templates(eph, t, f, n=task.get("n_boot", 5))
         rec.update(compare_gaia_tess(eph, tab, tmpl, noise_curve=noise, boot_templates=boots))
@@ -225,52 +341,32 @@ def triage_one(task):
     return normalize(rec)
 
 
-THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS",
-               "NUMEXPR_NUM_THREADS")
+def run_triage(tasks, workers=1, progress=True, on_result=None, stall_timeout=900.0, batch=None):
+    """Run triage_one over tasks, in worker processes if workers > 1 (see pool.run_pool: a fresh
+    pool per batch, one math thread per worker, a stall guard). Returns the list of records.
 
-
-def run_triage(tasks, workers=1, progress=True, on_result=None, max_tasks_per_child=20):
-    """Run triage_one over tasks, in parallel processes if workers > 1. Returns list of records.
-
-    `on_result(i, rec)` is called for each record as it arrives (in task order), e.g. to checkpoint.
-    Workers start by spawn on every platform (the macOS default), each with one math-library
-    thread (otherwise every worker starts its own thread pool and the machine is oversubscribed),
-    and are replaced after `max_tasks_per_child` chunks so memory from long TESS light curves is
-    returned. The calling script needs an `if __name__ == "__main__":` guard.
+    `on_result(i, rec)` is called for each record as it arrives (i counts arrivals), e.g. to
+    checkpoint. A task that times out or whose worker dies twice comes back as a record with
+    `error` set, so it is saved and classified as 'error' (retry with 09 --retry-errors).
     """
-    import os
     out = []
 
-    def handle(i, r):
-        out.append(r)
+    def handle(rec):
+        out.append(rec)
         if on_result:
-            on_result(i, r)
-        if progress and (i + 1) % 100 == 0:
-            print(f"  {i + 1}/{len(tasks)}", flush=True)
+            on_result(len(out) - 1, rec)
 
     if workers > 1 and len(tasks) > 1:
-        import multiprocessing as mp
-        import sys
-        from concurrent.futures import ProcessPoolExecutor
-        saved = {v: os.environ.get(v) for v in THREAD_VARS}
-        for v in THREAD_VARS:                       # inherited by the spawned workers
-            os.environ[v] = "1"
-        kw = dict(max_workers=workers, mp_context=mp.get_context("spawn"))
-        if sys.version_info >= (3, 11) and max_tasks_per_child:
-            kw["max_tasks_per_child"] = max_tasks_per_child
-        try:
-            with ProcessPoolExecutor(**kw) as ex:
-                for i, r in enumerate(ex.map(triage_one, tasks, chunksize=4)):
-                    handle(i, r)
-        finally:
-            for v, old in saved.items():
-                if old is None:
-                    os.environ.pop(v, None)
-                else:
-                    os.environ[v] = old
+        from .pool import run_pool
+        run_pool(triage_one, tasks, workers=workers, batch=batch, stall_timeout=stall_timeout,
+                 on_result=lambda t, r: handle(r),
+                 on_failure=lambda t, why: handle(normalize({"eb_id": t["eb_id"], "error": why})),
+                 progress_every=100 if progress else 0)
     else:
         for i, t in enumerate(tasks):
-            handle(i, triage_one(t))
+            handle(triage_one(t))
+            if progress and (i + 1) % 100 == 0:
+                print(f"  {i + 1}/{len(tasks)}", flush=True)
     return out
 
 

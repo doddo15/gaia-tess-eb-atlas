@@ -30,10 +30,16 @@ LABELS = {
     "interesting": "something worth a closer look (say what in notes)",
     "unsure": "cannot tell",
 }
-# what each triage class predicts a vetter would say
-EXPECTED = {"consistent": "good", "deeper_in_gaia": "diluted_in_tess", "off_target": "off_target",
-            "phase_offset": "ephemeris_wrong", "ephemeris_unreliable": "ephemeris_wrong",
-            "tess_fold_bad": "tess_problem", "shallower_in_gaia": "tess_problem", "not_covered": "unsure"}
+# labels that confirm each triage class (a class is a triage, not a diagnosis: for the problem
+# classes any of several labels confirms it). Set from the first vetting round, Dec 8, 2026.
+EXPECTED = {"consistent": {"good"},
+            "deeper_in_gaia": {"diluted_in_tess"},
+            "shallower_in_gaia": {"tess_problem", "off_target", "diluted_in_tess"},
+            "off_target": {"off_target"},
+            "phase_offset": {"ephemeris_wrong", "period_wrong", "interesting"},
+            "ephemeris_unreliable": {"ephemeris_wrong", "period_wrong", "tess_problem", "off_target", "not_an_eb"},
+            "tess_fold_bad": {"tess_problem", "ephemeris_wrong", "period_wrong", "not_an_eb", "off_target"},
+            "not_covered": {"unsure"}}
 VET_CLASSES = ("deeper_in_gaia", "shallower_in_gaia", "off_target", "phase_offset", "ephemeris_unreliable",
                "tess_fold_bad")
 
@@ -111,14 +117,18 @@ def vetting_summary(triage, labels):
     classes = sorted({by_cls.get(str(e), "?") for e in labels["eb_id"]})
     cols = [k for k in LABELS if np.any(lab == k)]
     L += ["", "## Auto class (rows) against vetted label (columns)", "",
-          "| class | " + " | ".join(cols) + " | agrees |", "|---" * (len(cols) + 2) + "|"]
+          "| class | " + " | ".join(cols) + " | N | agrees | problem found |", "|---" * (len(cols) + 4) + "|"]
     for c in classes:
         m = np.array([by_cls.get(str(e), "?") == c for e in labels["eb_id"]])
         exp = EXPECTED.get(c)
-        agree = f"{np.mean(lab[m] == exp):.0%}" if exp and m.any() else "–"
-        L.append(f"| {c} | " + " | ".join(str(int(np.sum(m & (lab == k)))) for k in cols) + f" | {agree} |")
-    L += ["", "'agrees' = share labelled with the label the class predicts (vetting.EXPECTED). For 'consistent' "
-          "(the controls) 1 − agrees estimates how often the automatic triage misses a problem.", ""]
+        decided = m & (lab != "unsure")
+        agree = f"{np.mean(np.isin(lab[decided], sorted(exp))):.0%}" if exp and decided.any() else "–"
+        prob = f"{np.mean(lab[decided] != 'good'):.0%}" if decided.any() else "–"
+        L.append(f"| {c} | " + " | ".join(str(int(np.sum(m & (lab == k)))) for k in cols)
+                 + f" | {int(m.sum())} | {agree} | {prob} |")
+    L += ["", "'agrees' = share of decided labels (not 'unsure') among those the class predicts (vetting.EXPECTED); "
+          "'problem found' = share not labelled good. For 'consistent' (the controls) 'problem found' estimates how "
+          "often the automatic triage misses a problem; for the problem classes it is the triage's hit rate.", ""]
     return "\n".join(L)
 
 
