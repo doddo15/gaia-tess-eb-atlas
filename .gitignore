@@ -6,7 +6,7 @@ __pycache__/
 
 # --- Everything downloaded or derived: re-creatable, often large ---
 cache/
-data/
+data/*
 !data/README.txt
 *.fits
 *.bak
@@ -32,4 +32,4 @@ atlas_*/*/TIC*.png
 
 # --- Pre-release Gaia data: never commit ---
 tests/private/
-private_figures/
+private_figures/.DS_Store
