@@ -141,17 +141,18 @@ def part_path(out, index, n):
     return out if n <= 1 else out.with_name(f"{out.stem}_part{index:03d}of{n:03d}{out.suffix}")
 
 
-def _download_one(t, tess_cache, keep_raw):
+def _download_one(t, tess_cache, keep_raw, fetch=None):
     """Fetch one TIC into the cache (runs in a worker process). Never raises."""
-    from .tess import fetch_tess_lc
+    if fetch is None:
+        from .tess import fetch_tess_lc as fetch
     try:
-        fetch_tess_lc(t, cache_dir=tess_cache, keep_raw=keep_raw)
+        fetch(t, cache_dir=tess_cache, keep_raw=keep_raw)
         return t, None
     except Exception as exc:
         return t, f"{type(exc).__name__}: {exc}"
 
 
-def download_catalog(cat, tess_cache="cache/tess", workers=2, keep_raw=False, progress_every=25):
+def download_catalog(cat, tess_cache="cache/tess", workers=2, keep_raw=False, progress_every=25, fetch=None):
     """Only fill the TESS cache (needs internet). Resumable: cached targets are skipped.
 
     Returns [(tic, error message)] for failures; rerunning retries exactly those.
@@ -161,6 +162,9 @@ def download_catalog(cat, tess_cache="cache/tess", workers=2, keep_raw=False, pr
     by temporarily replacing sys.stdout, which is not thread-safe. With threads, one
     download can "restore" another's already-closed stand-in, leaving the whole
     program's stdout closed ("I/O operation on closed file").
+
+    `fetch` replaces tess.fetch_tess_lc (tests). It is handed to the workers explicitly, because
+    with spawn (the macOS default) workers start fresh and a monkeypatched module is not seen.
     """
     from concurrent.futures import ProcessPoolExecutor, as_completed
 
@@ -170,7 +174,7 @@ def download_catalog(cat, tess_cache="cache/tess", workers=2, keep_raw=False, pr
     _say(f"{len(tics) - len(todo)} TICs already cached, {len(todo)} to download into {cache}")
     t0, failed = time.time(), []
     with ProcessPoolExecutor(max_workers=max(1, workers)) as ex:
-        futs = [ex.submit(_download_one, t, str(tess_cache), keep_raw) for t in todo]
+        futs = [ex.submit(_download_one, t, str(tess_cache), keep_raw, fetch) for t in todo]
         for i, fu in enumerate(as_completed(futs), 1):
             t, err = fu.result()
             if err:

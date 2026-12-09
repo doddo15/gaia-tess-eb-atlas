@@ -8,6 +8,10 @@ source activate ebatlas            # created once with: conda env create -f envi
 cd "$SLURM_SUBMIT_DIR"             # always submit from the repo root
 mkdir -p slurm_logs runs
 
+# Which catalog the jobs refit: tebc (default) or e.g. tess_mms. Set it when submitting:
+#   CATALOG=tess_mms bash slurm/submit_all.sh       (sbatch passes the environment on)
+export CATALOG="${CATALOG:-tebc}"
+
 # Where the TESS light curves you copied over live (default: inside the repo, gitignored).
 export TESS_CACHE="${TESS_CACHE:-cache/tess}"
 

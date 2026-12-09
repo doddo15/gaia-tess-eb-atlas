@@ -1,18 +1,26 @@
-"""Is every TEBC target in the TESS cache? Run before copying the cache to the cluster, and after.
+"""Is every catalog target in the TESS cache? Run before copying the cache to the cluster, and after.
 
     python scripts/check_tess_cache.py data/TEBC.csv cache/tess
+    python scripts/check_tess_cache.py --name tess_mms            # M&Ms, data/tess_mms/ and cache/tess
 
 Counts TICs with data (.npz), with no TESS data (.none) and missing (never downloaded or
 failed), plus the cache size. Exit code 0 only if nothing is missing.
 """
+import argparse
 import sys
 from pathlib import Path
 
 from ebatlas.catalogs import load_catalog
+from ebatlas.paths import add_name_argument, fill_defaults
 
-cat_path = sys.argv[1] if len(sys.argv) > 1 else "data/TEBC.csv"
-cache = Path(sys.argv[2] if len(sys.argv) > 2 else "cache/tess")
-cat = load_catalog(cat_path, "tebc")
+ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+ap.add_argument("catalog", nargs="?", help="catalog file or folder (default from --name)")
+ap.add_argument("cache", nargs="?", default="cache/tess")
+add_name_argument(ap)
+a = ap.parse_args()
+fill_defaults(a, catalog="catalog")
+cat_path, cache = a.catalog, Path(a.cache)
+cat = load_catalog(cat_path, a.name)
 tics = sorted({int(t) for t in cat["tic_id"][cat["has_ephemeris"]]})
 have = {int(p.stem[3:]) for p in cache.glob("TIC*.npz") if p.stem[3:].isdigit()}
 none = {int(p.stem[3:]) for p in cache.glob("TIC*.none") if p.stem[3:].isdigit()}

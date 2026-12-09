@@ -1,6 +1,9 @@
 # Refitting all TEBC ephemerides on the cluster
 
 Downloads happen on your desktop; the cluster only refits from the copied cache (offline).
+The commands below are for TEBC. For another catalog, add `--name <catalog>` to the Python
+commands and submit with `CATALOG=<catalog> bash slurm/submit_all.sh` (e.g. `tess_mms`: copy
+`data/tess_mms/` over instead of `data/TEBC.csv`; results come back as `data/tess_mms_refit*`).
 
 | Step | Where | Command |
 |---|---|---|

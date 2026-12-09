@@ -4,6 +4,7 @@
     python scripts/12_rv_fit.py atlas_dr4 --only sb2         # double-lined systems only (masses)
     python scripts/12_rv_fit.py atlas_dr4 --limit 20         # a first look
     python scripts/12_rv_fit.py atlas_dr4 --cached-only      # no archive calls
+    python scripts/12_rv_fit.py atlas_tess_mms_dr4 --name tess_mms   # M&M catalog files
 
 Targets come from step 11 (<atlas>/orbits/orbits.csv): sources with a spectroscopic Gaia solution
 (SB1, SB2, combined eclipsing+spectroscopic, astro+spectro, or rvs_two_body_orbit) whose period
@@ -36,6 +37,7 @@ from astropy.table import Table
 from ebatlas.catalogs import apply_refit, load_catalog
 from ebatlas.dr4_rvs import btjd, fetch_epoch_rvs
 from ebatlas.orbits import fit_epochs, model_rv, rv_page, rv_summary_figure
+from ebatlas.paths import add_name_argument, fill_defaults
 
 SB2_TYPES = ("SB2", "SB2ScanAngleK1", "AstroSpectroSB2", "EclipsingSpectroSB2")
 SPEC_ORDER = ("SB2", "EclipsingSpectroSB2", "SB2ScanAngleK1", "AstroSpectroSB2", "SB1", "EclipsingSpectroSB1",
@@ -131,20 +133,22 @@ def main():
     ap.add_argument("atlas")
     ap.add_argument("--orbits", help="default <atlas>/orbits/orbits.csv")
     ap.add_argument("--out", help="default <atlas>/rv")
-    ap.add_argument("--catalog", default="data/TEBC.csv")
-    ap.add_argument("--refit", default="data/tebc_refit_graded.csv")
-    ap.add_argument("--cache", default="cache/dr4_epoch_rvs")
+    ap.add_argument("--catalog", default=None, help="catalog file or folder (default from --name)")
+    ap.add_argument("--refit", default=None)
+    ap.add_argument("--cache", default="cache/dr4_epoch_rvs", help="per source, shared by every catalog")
     ap.add_argument("--only", choices=("all", "sb2"), default="all")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--cached-only", action="store_true", help="no archive calls")
     ap.add_argument("--bary", choices=("auto", "add", "none"), default="auto")
     ap.add_argument("--pages-all", action="store_true", help="pages for single-lined fits too")
+    add_name_argument(ap)
     a = ap.parse_args()
+    fill_defaults(a, catalog="catalog", refit="refit_graded")
 
     atlas = Path(a.atlas)
     out = Path(a.out) if a.out else atlas / "rv"; (out / "pages").mkdir(parents=True, exist_ok=True)
     orb = Table.read(a.orbits or atlas / "orbits" / "orbits.csv", format="ascii.csv")
-    cat = load_catalog(a.catalog, "tebc")
+    cat = load_catalog(a.catalog, a.name)
     if Path(a.refit).exists():
         cat = apply_refit(cat, a.refit)
     eph = {str(r["eb_id"]): (float(r["period"]), float(r["t0_btjd"])) for r in cat}

@@ -31,6 +31,7 @@ USEFUL = [
     ("runs/refit_oc", "per-EB O-C figures from the cluster refit"),
     ("data/tebc_refit_graded.csv", "re-made in seconds by 07_grade_refit.py"),
     ("data/tebc_refit_summary.png", "re-made by 05_merge_refit.py"),
+    ("data/tess_mms", "M&M catalog Tables 1-3 (Oddo et al. 2026, ApJ 996, 82); re-download from the journal"),
 ]
 PRIVATE = [
     ("tests/private", "pre-release Gaia sample: never commit or post"),

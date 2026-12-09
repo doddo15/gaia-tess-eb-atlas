@@ -230,6 +230,9 @@ def prepare_dr3_crossmatch(cat, positional_fallback=True, tic_dr3=None):
     """Stage 1: one row per catalog EB with its DR3 source_id and DR3 context.
 
     Match order, recorded in `match_method`:
+      'catalog'     -- the catalog's own DR3 ID (a `dr3_source_id` column > 0, e.g. the M&M
+                       catalog's Table 1); no distance or magnitude difference, so
+                       `passes_hu26_cuts` is False for these,
       'hu26'        -- the published TIC/DR3 table (pass a path as `tic_dr3`),
       'tic_dr2'     -- TIC -> DR2 (MAST) -> gaiadr3.dr2_neighbourhood, closest match, no cuts,
       'positional'  -- nearest DR3 source within 2 arcsec of the TIC position,
@@ -240,9 +243,17 @@ def prepare_dr3_crossmatch(cat, positional_fallback=True, tic_dr3=None):
     """
     tics = np.unique(np.asarray(cat["tic_id"]))
     found = {}   # tic -> dict
+    if "dr3_source_id" in cat.colnames:
+        for r in cat:
+            d3 = int(r["dr3_source_id"]) if not np.ma.is_masked(r["dr3_source_id"]) else -1
+            if d3 > 0:
+                found.setdefault(int(r["tic_id"]), {"dr3_source_id": d3, "n_dr3_candidates": 1,
+                                                    "match_method": "catalog"})
     if tic_dr3 is not None:
         hu = tic_dr3 if isinstance(tic_dr3, Table) else load_tic_dr3_table(tic_dr3, tics)
         for tic, (r, n) in _best_per("tic_id", hu, "angular_distance_mas").items():
+            if tic in found:                 # the catalog's own ID comes first
+                continue
             found[tic] = {"gaia_dr2_id": int(r["gaia_dr2_id"]) if "gaia_dr2_id" in hu.colnames else -1,
                           "dr3_source_id": int(r["dr3_source_id"]), "n_dr3_candidates": n,
                           "angular_distance_mas": float(r["angular_distance_mas"]) if "angular_distance_mas" in hu.colnames else np.nan,

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Refit every TEBC ephemeris from the TESS cache, offline (no internet needed).
+# Refit every catalog ephemeris (TEBC unless CATALOG is set) from the TESS cache, offline.
 # One array task per shard; NSHARDS must equal the number of array tasks (0..NSHARDS-1).
 #SBATCH --job-name=ebatlas-refit
 #SBATCH --output=slurm_logs/ebatlas_refit_%A_%a.out
@@ -17,7 +17,8 @@
 set -o pipefail   # not -u: conda's activation scripts use unset variables
 NSHARDS=50
 source slurm/_env.sh
-echo "Array ${SLURM_ARRAY_JOB_ID} task ${SLURM_ARRAY_TASK_ID} on $(hostname), cache ${TESS_CACHE}"
-python -u scripts/04_refit_tebc.py data/TEBC.csv data/tebc_refit.csv \
+echo "Array ${SLURM_ARRAY_JOB_ID} task ${SLURM_ARRAY_TASK_ID} on $(hostname), catalog ${CATALOG}, cache ${TESS_CACHE}"
+if [[ "$CATALOG" == tebc ]]; then OC=runs/refit_oc/; else OC="runs/${CATALOG}_refit_oc/"; fi
+python -u scripts/04_refit_tebc.py --name "$CATALOG" \
     --offline --workers "$SLURM_CPUS_PER_TASK" --tess-cache "$TESS_CACHE" \
-    --shard "$SLURM_ARRAY_TASK_ID" --nshards "$NSHARDS" --oc-dir runs/refit_oc/
+    --shard "$SLURM_ARRAY_TASK_ID" --nshards "$NSHARDS" --oc-dir "$OC"

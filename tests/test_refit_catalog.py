@@ -131,33 +131,38 @@ def test_concurrent_saves_of_same_tic(tmp_path):
     assert not list(tmp_path.glob("*.tmp.npz"))
 
 
-def test_download_survives_lightkurve_stdout_swapping(tmp_path, monkeypatch):
+def _suppress_stdout(f):                         # same pattern as lightkurve.utils.suppress_stdout
+    import os, sys
+    from functools import wraps
+
+    @wraps(f)
+    def wrapper(*a, **k):
+        with open(os.devnull, "w") as devnull:
+            old, sys.stdout = sys.stdout, devnull
+            try:
+                return f(*a, **k)
+            finally:
+                sys.stdout = old
+    return wrapper
+
+
+@_suppress_stdout
+def _fake_fetch(tic, cache_dir=None, keep_raw=False):
+    """Module level, so spawned workers (macOS) can import it; writes a no-data marker, no network."""
+    import time
+    from pathlib import Path
+    time.sleep(0.02)
+    (Path(cache_dir) / f"TIC{tic}.none").touch()
+
+
+def test_download_survives_lightkurve_stdout_swapping(tmp_path):
     """Regression: lightkurve's suppress_stdout swaps sys.stdout, which broke threaded downloads
     ("I/O operation on closed file" at the first progress message). Downloads now run in
-    processes and progress goes to sys.__stdout__."""
-    import os, sys, time
-    from functools import wraps
-    import ebatlas.tess as tess
+    processes and progress goes to sys.__stdout__. The fake fetch is passed in explicitly: a
+    monkeypatch is not seen by spawned workers (macOS), which then queried MAST for real
+    (fixed Dec 9, 2026)."""
     from ebatlas.refit_catalog import download_catalog
-
-    def suppress_stdout(f):                     # same pattern as lightkurve.utils.suppress_stdout
-        @wraps(f)
-        def wrapper(*a, **k):
-            with open(os.devnull, "w") as devnull:
-                old, sys.stdout = sys.stdout, devnull
-                try:
-                    return f(*a, **k)
-                finally:
-                    sys.stdout = old
-        return wrapper
-
-    @suppress_stdout
-    def fake_fetch(tic, cache_dir=None, keep_raw=False):
-        time.sleep(0.02)
-        (tmp_path / f"TIC{tic}.none").touch()
-
-    monkeypatch.setattr(tess, "fetch_tess_lc", fake_fetch)      # inherited by forked workers
     cat = Table({"tic_id": list(range(1000, 1060))})
-    failed = download_catalog(cat, tmp_path, workers=4, progress_every=10)
+    failed = download_catalog(cat, tmp_path, workers=4, progress_every=10, fetch=_fake_fetch)
     assert failed == [] and len(list(tmp_path.glob("TIC*.none"))) == 60
     print("stdout still usable")                                  # would raise if stdout were closed

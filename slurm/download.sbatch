@@ -12,5 +12,5 @@
 
 set -o pipefail
 source slurm/_env.sh
-python -u scripts/04_refit_tebc.py data/TEBC.csv data/tebc_refit.csv \
+python -u scripts/04_refit_tebc.py --name "$CATALOG" \
     --download-only --workers 4 --tess-cache "$TESS_CACHE"

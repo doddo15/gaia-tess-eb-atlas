@@ -170,3 +170,78 @@ def test_script_12_offline(tmp_path):
     assert np.allclose(np.abs(t["k1"]), 50, atol=5)
     assert len(list((tmp_path / "atl" / "rv" / "pages").glob("*.png"))) == 2
     assert "Double-lined masses: 2" in (tmp_path / "atl" / "rv" / "rv_report.md").read_text()
+
+
+# ---- after the first real run (Dec 9, 2026): blended points near conjunction pulled free-e fits to
+# e ~ 0.9 with absurd masses --------------------------------------------------------------------
+def _blended_sb2(rng, n=45, k1=110.0, k2=125.0, gamma=10.0, err=2.0):
+    raw = raw_rvs(rng, 3, n=n, double=True, k1=k1, k2=k2, gamma=gamma, err=err)
+    # three transits near conjunction where Gaia's two-component fit failed: both velocities far off
+    s = standardize(raw, "double")
+    ph = np.mod((btjd(s, True) - T0) / P + 0.5, 1) - 0.5
+    near = np.argsort(np.abs(np.abs(ph) - 0.0))[:2].tolist() + np.argsort(np.abs(np.abs(ph) - 0.5))[:1].tolist()
+    order = np.argsort(np.asarray(raw["obs_time_rv"]))
+    for i in near:
+        j = order[i]
+        raw["radial_velocity_primary"][j] = gamma - 250
+        raw["radial_velocity_secondary"][j] = gamma - 240
+    return raw
+
+
+def test_blended_conjunction_points_do_not_make_an_eccentric_orbit():
+    rng = np.random.default_rng(11)
+    raw = _blended_sb2(rng)
+    s = standardize(raw, "double")
+    t = btjd(s, True)
+    f = fit_epochs(t, s["rv1"], s["rv1_err"], s["ok1"], P, T0, rv2=s["rv2"], err2=s["rv2_err"], ok2=s["ok2"],
+                   min_sep=50.0, e_max=0.6, ecosw_prior=(0.0, 0.02), esinw_prior=(0.0, 0.1))
+    assert f["ecc_model"] == "circular" and f["n_blended"] + f["n_clipped"] >= 4
+    assert f["k1"] == pytest.approx(110, abs=3) and f["k2"] == pytest.approx(125, abs=3)
+    m1, m2 = msini3(P, 110, 125)
+    assert f["m1_sin3i"] == pytest.approx(m1, rel=0.05)
+
+
+def test_in_eclipse_mask_and_priors():
+    from ebatlas.orbits import eclipse_priors, in_eclipse
+    t = T0 + P * np.array([0.0, 0.01, 0.1, 0.5, 0.52, 0.7, 3.0])
+    m = in_eclipse(t, P, T0, primary_width=0.04, secondary_phase=0.5, secondary_width=0.06)
+    assert list(m) == [True, True, False, True, True, False, True]
+    assert not in_eclipse(t, P, T0, np.nan, np.nan, np.nan).any()
+    ec, es, emax = eclipse_priors(0.5 + 2 / np.pi * 0.1, 0.05, 0.07)
+    assert ec[0] == pytest.approx(0.1) and es[0] == pytest.approx(0.02 / 0.12) and emax == pytest.approx(1 - np.pi * 0.05)
+    assert eclipse_priors(np.nan, np.nan, np.nan) == (None, None, 0.9)
+
+
+def test_real_eccentricity_survives_the_tess_prior():
+    rng = np.random.default_rng(12)
+    e, w = 0.3, 0.6
+    raw = raw_rvs(rng, 4, n=45, e=e, w=w, k1=60.0, k2=70.0, double=True)
+    s = standardize(raw, "double")
+    f = fit_epochs(btjd(s, True), s["rv1"], s["rv1_err"], s["ok1"], P, T0, rv2=s["rv2"], err2=s["rv2_err"], ok2=s["ok2"],
+                   min_sep=30.0, e_max=0.8, ecosw_prior=(e * np.cos(w), 0.02), esinw_prior=(e * np.sin(w), 0.1))
+    assert f["ecc_model"] == "eccentric" and f["e"] == pytest.approx(e, abs=0.03) and not f["e_at_limit"]
+
+
+def test_eclipse_points_left_out_by_fit_source():
+    mod = _load_script()
+    rng = np.random.default_rng(13)
+    raw = raw_rvs(rng, 5, n=60, double=True, k1=80.0, k2=90.0)
+    s = standardize(raw, "double")
+    geom = dict(primary_width=0.08, secondary_phase=0.5, secondary_width=0.08)
+    f = mod.fit_source(s, P, T0, True, False, geom=geom)
+    ph = np.mod((btjd(s, True) - T0) / P + 0.5, 1) - 0.5
+    expected = int(np.sum((np.abs(ph) < 0.04) | (np.abs(np.abs(ph) - 0.5) < 0.04)))
+    assert f["n_excluded"] == expected > 0
+    g = mod.fit_source(s, P, T0, True, False, geom=geom, mask_eclipses=False)
+    assert g["n_excluded"] == 0
+
+
+def test_phase_shift_diagnostic():
+    rng = np.random.default_rng(14)
+    raw = raw_rvs(rng, 6, n=50, double=True, k1=100.0, k2=110.0, t0=T0 + 0.06 * P)   # RVs 0.06 orbit late
+    s = standardize(raw, "double")
+    f = fit_epochs(btjd(s, True), s["rv1"], s["rv1_err"], s["ok1"], P, T0, rv2=s["rv2"], err2=s["rv2_err"],
+                   ok2=s["ok2"], min_sep=50.0, e_max=0.6, ecosw_prior=(0.0, 0.02), esinw_prior=(0.0, 0.1))
+    assert f["phase_shift"] == pytest.approx(0.06, abs=0.004) and f["phase_shift_dchi2"] > 100
+    g = _fit(raw_rvs(rng, 7, n=50, double=True, k1=100.0, k2=110.0))
+    assert abs(g["phase_shift"]) < 0.01

@@ -3,6 +3,8 @@
 DR3 (now):     ebatlas-build data/TEBC.csv --catalog tebc --release dr3 --out atlas_dr3/
 DR4 (release): ebatlas-build data/TEBC.csv --catalog tebc --release dr4 \
                    --xmatch data/tebc_dr3_xmatch.ecsv --out atlas_dr4/
+Any catalog:   ebatlas-build --name tess_mms --release dr4 --out atlas_tess_mms_dr4/
+               (the catalog path and --xmatch default to that catalog's files; see paths.py)
 
 `build_pages` does the per-target work and is shared by both flows.
 """
@@ -206,15 +208,18 @@ def build_atlas_dr4(cat, xmatch_dr3, out_dir, with_tess=True, cache_dir="cache/d
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("catalog"); p.add_argument("--catalog", dest="name", default="tebc")
+    from .paths import CATALOG_NAMES, catalog_paths
+    p.add_argument("catalog", nargs="?", help="catalog file or folder (default: the named catalog's, see paths.py)")
+    p.add_argument("--catalog", "--name", dest="name", default="tebc", choices=CATALOG_NAMES)
     p.add_argument("--out", default="atlas"); p.add_argument("--release", choices=["dr3", "dr4"], default="dr3")
-    p.add_argument("--xmatch", help="stage-1 cross-match file (required for --release dr4)")
+    p.add_argument("--xmatch", help="stage-1 cross-match file (--release dr4; default: data/<name>_dr3_xmatch.ecsv)")
     p.add_argument("--limit", type=int, default=None); p.add_argument("--no-tess", action="store_true")
     p.add_argument("--dr4-xmatch", default=None, help="cached DR3->DR4 match (data/tebc_dr4_xmatch.ecsv); skips the archive queries")
     p.add_argument("--cached-only", action="store_true", help="DR4: pages only for sources already in the epoch-photometry cache; fetch nothing")
     p.add_argument("--refit", default=None, help="graded refit from scripts/07_grade_refit.py (grades A/B used; catalog ephemeris elsewhere)")
     a = p.parse_args(argv)
-    cat = load_catalog(a.catalog, a.name)
+    paths = catalog_paths(a.name)
+    cat = load_catalog(a.catalog or paths.catalog, a.name)
     if a.refit:
         from .catalogs import apply_refit
         cat = apply_refit(cat, a.refit)
@@ -224,9 +229,10 @@ def main(argv=None):
     if a.release == "dr3":
         s = build_atlas_dr3(cat, a.out, with_tess=not a.no_tess)
     else:
-        if not a.xmatch:
-            p.error("--release dr4 needs --xmatch (run scripts/01_prepare_dr3_xmatch.py first)")
-        xm = Table.read(a.xmatch)
+        xmatch = a.xmatch or paths.dr3_xmatch
+        if not Path(xmatch).exists():
+            p.error(f"--release dr4 needs the stage-1 file {xmatch} (run scripts/01_prepare_dr3_xmatch.py first)")
+        xm = Table.read(xmatch)
         xm = xm[np.isin(xm["eb_id"], cat["eb_id"])]
         xm4 = Table.read(a.dr4_xmatch) if a.dr4_xmatch else None
         s = build_atlas_dr4(cat, xm, a.out, with_tess=not a.no_tess, xmatch_dr4=xm4, cached_only=a.cached_only)

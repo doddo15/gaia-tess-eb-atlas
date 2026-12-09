@@ -1,7 +1,8 @@
 """Load TESS EB catalogs into one unified schema.
 
 Each catalog gets either a simple column mapping (CATALOG_MAPPINGS) or a
-dedicated reader when its file needs special handling (e.g. TEBC).
+dedicated reader when its file needs special handling (READERS: TEBC, the TESS
+M&M catalog). Default file locations per catalog are in paths.py.
 Rows are keyed by `eb_id`, not `tic_id`: one TIC can host more than one
 catalogued EB signal.
 """
@@ -33,7 +34,6 @@ CATALOG_MAPPINGS = {
         "_t0_offset": 0.0,  # amount to SUBTRACT to get BTJD (2457000 if t0 is BJD)
     },
     "tess10k": None,    # Kostov et al. 2025 -- TODO
-    "tess_mms": None,   # Oddo et al. 2026 -- TODO
 }
 
 
@@ -105,7 +105,170 @@ def read_tebc(path):
     return out
 
 
-READERS = {"tebc": read_tebc}
+# --- TESS M&M catalog (Oddo et al. 2026) ------------------------------------------------------
+MMS_PERIOD_ERR = 5e-7       # periods published to 1e-6 d without uncertainties: half the last digit
+MMS_T0_ERR = 5e-5           # epochs published to 1e-4 d
+MMS_T0_ERR_COARSE = 0.05    # epochs ending in .x000 (rounded to 0.1 d or coarser)
+MMS_WIDTH_CAP = 0.6         # widths (days) of exactly 0.6000 are a fit bound, not a measurement
+MMS_SHARED_RADIUS = 120.0   # arcsec: neighbouring TICs with the same period share one signal
+MMS_SHARED_DP = 1e-4        # ... "same period": relative difference below this
+MMS_TABLE_TITLES = {"observables": "Observables", "eclipses": "Eclipse and orbital properties",
+                    "physical": "Physical properties"}
+
+
+def _mms_tables(path):
+    """The M&M tables in `path` (a folder, or any file in it), recognised by their 'Table:' line."""
+    from pathlib import Path
+    p = Path(path)
+    folder = p if p.is_dir() else p.parent
+    found = {}
+    for f in sorted(folder.iterdir()):
+        if not f.is_file():
+            continue
+        try:
+            with open(f, errors="replace") as fh:
+                head = [next(fh, "") for _ in range(6)]
+        except OSError:
+            continue
+        title = next((h.split(":", 1)[1].strip() for h in head if h.startswith("Table:")), "")
+        for key, prefix in MMS_TABLE_TITLES.items():
+            if title.startswith(prefix):
+                found.setdefault(key, f)
+    missing = [MMS_TABLE_TITLES[k] for k in ("observables", "eclipses") if k not in found]
+    if missing:
+        raise FileNotFoundError(f"no M&M table(s) titled {missing} in {folder}: put the paper's "
+                                "machine-readable Tables 1-3 there (any file names)")
+    return found
+
+
+def _masked(v):
+    return v is None or np.ma.is_masked(v)
+
+
+def _fval(v):
+    if _masked(v):
+        return np.nan
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return np.nan
+
+
+def read_tess_mms(path):
+    """Read the TESS M&M catalog (Oddo et al. 2026, ApJ 996, 82; Table 1 from the erratum).
+
+    `path`: the folder holding the paper's machine-readable tables, or any file in it. Each table
+    is recognised by its 'Table:' title line, so file names do not matter. Tables 1 (observables)
+    and 2 (eclipse and orbital properties) are required; Table 3 (physical properties) is optional.
+
+    Quirks handled (all checked against the 1291-system tables):
+    * eclipse widths are in days (the header says so, and width/period matches the width expected
+      from the Table 3 radii and masses in every period range); converted to phase units;
+    * 16 widths (7 primary, 9 secondary) are exactly 0.6000 d, 2-5x the physical width: a fit
+      bound. Set to NaN, so the atlas measures them from TESS, and flagged *_width_cap;
+    * no period or epoch uncertainties: period_err and t0_err are half the last published digit
+      (5e-7 d, 5e-5 d), i.e. lower limits. Use the refit (04-07) for real uncertainties;
+    * two epochs end in .x000 (rounded to 0.1 d or coarser): t0_err 0.05 d, flagged t0_coarse;
+    * TIC 354051137 is in Tables 2 and 3 twice: identical rows in Table 2 (kept once), different
+      masses in Table 3 (first kept, flagged physical_rows_differ);
+    * 10 pairs of TICs 4-19" apart list the same period: one eclipse signal seen in two blended
+      TESS apertures. Both are kept, each flagged shared_signal:TIC<other>; Gaia can tell which
+      star eclipses;
+    * Table 1 repeats a few sector numbers ("66, 66"): sectors are stored unique, sorted and
+      ';'-joined, as for TEBC;
+    * the Gaia DR3 ID from Table 1 is kept as `dr3_source_id`, which stage 1
+      (crossmatch.prepare_dr3_crossmatch) uses directly (match_method 'catalog').
+    Extra columns: dr3_source_id, gmag, hmag, distance_pc, ruwe, contamination_ratio,
+    high_contamination, sectors, other_catalogs, primary_depth, secondary_depth, ecc, teff_ratio,
+    teff (primary, SED fit), teff2, r1, r2, m1, m2, av, feh, sep_au, sed_chi2, mms_flags.
+    """
+    files = _mms_tables(path)
+    t1 = Table.read(files["observables"], format="ascii.mrt")
+    t2 = Table.read(files["eclipses"], format="ascii.mrt")
+    t3 = Table.read(files["physical"], format="ascii.mrt") if "physical" in files else None
+
+    obs = {int(r["TIC"]): r for r in t1}
+    phys, phys_differ = {}, set()
+    for r in (t3 if t3 is not None else []):
+        tic = int(r["TIC"])
+        if tic in phys:
+            if [str(x) for x in phys[tic]] != [str(x) for x in r]:
+                phys_differ.add(tic)
+            continue
+        phys[tic] = r
+
+    seen_rows, per_tic, rows = set(), {}, []
+    for r in t2:
+        tic = int(r["TIC"])
+        key = (tic, str(r["Period"]), str(r["Epoch"]))
+        if key in seen_rows:                 # exact duplicate row (TIC 354051137)
+            continue
+        seen_rows.add(key)
+        per_tic[tic] = per_tic.get(tic, 0) + 1
+        o, x = obs.get(tic), phys.get(tic)
+        flags = []
+        P, t0 = _fval(r["Period"]), _fval(r["Epoch"])
+        widths = {}
+        for k, c in (("primary_width", "PWidth"), ("secondary_width", "SWidth")):
+            w = _fval(r[c])
+            if np.isclose(w, MMS_WIDTH_CAP):
+                flags.append(k.replace("_width", "") + "_width_cap")
+                w = np.nan
+            widths[k] = w / P if np.isfinite(w) and P > 0 else np.nan
+        coarse = np.isfinite(t0) and round(t0 * 1e4) % 1000 == 0
+        if coarse:
+            flags.append("t0_coarse")
+        if tic in phys_differ:
+            flags.append("physical_rows_differ")
+        gaia = str(o["Gaia"]).split()[-1] if o is not None and not _masked(o["Gaia"]) else ""
+        sectors = ""
+        if o is not None and not _masked(o["Sectors"]):
+            sectors = ";".join(str(s) for s in sorted({int(s) for s in str(o["Sectors"]).split(",") if s.strip()}))
+        cats = ""
+        if o is not None and not _masked(o["Catalogs"]):
+            cats = ";".join(s.strip(" '\"") for s in str(o["Catalogs"]).split(",") if s.strip(" '\""))
+        g = lambda t, c: _fval(t[c]) if t is not None and c in t.colnames else np.nan
+        rows.append(dict(
+            eb_id=f"TIC{tic}.{per_tic[tic]:02d}", tic_id=tic,
+            ra=g(o, "RAdeg"), dec=g(o, "DEdeg"), tmag=g(o, "Tmag"),
+            period=P, period_err=MMS_PERIOD_ERR, t0_btjd=t0, t0_err=MMS_T0_ERR_COARSE if coarse else MMS_T0_ERR,
+            primary_width=widths["primary_width"], secondary_phase=_fval(r["Phase"]),
+            secondary_width=widths["secondary_width"], morph_coeff=np.nan, source_catalog="tess_mms",
+            dr3_source_id=int(gaia) if gaia.isdigit() else -1,
+            gmag=g(o, "Gmag"), hmag=g(o, "Hmag"), distance_pc=g(o, "Dis"), ruwe=g(o, "RUWE"),
+            contamination_ratio=g(o, "contratio"),
+            high_contamination=o is not None and str(o["Contam"]).strip() == "True",
+            sectors=sectors, other_catalogs=cats,
+            primary_depth=_fval(r["PDepth"]), secondary_depth=_fval(r["SDepth"]), ecc=_fval(r["e"]),
+            teff_ratio=_fval(r["Ratio"]), teff=g(x, "PTeff"), teff2=g(x, "STeff"),
+            r1=g(x, "PRad"), r2=g(x, "SRad"), m1=g(x, "PMass"), m2=g(x, "SMass"),
+            av=g(x, "AV"), feh=g(x, "[Fe/H]"), sep_au=g(x, "Sep"), sed_chi2=g(x, "ChiSq"),
+            mms_flags=flags))
+
+    # One signal in two blended apertures: neighbours with the same period
+    ra = np.array([d["ra"] for d in rows]); dec = np.array([d["dec"] for d in rows])
+    per = np.array([d["period"] for d in rows])
+    ok = np.flatnonzero(np.isfinite(ra) & np.isfinite(dec))
+    if len(ok) > 1:
+        from astropy import units as u
+        from astropy.coordinates import SkyCoord
+        c = SkyCoord(ra[ok] * u.deg, dec[ok] * u.deg)
+        i1, i2, _, _ = c.search_around_sky(c, MMS_SHARED_RADIUS * u.arcsec)
+        for a, b in zip(ok[i1], ok[i2]):
+            if a != b and rows[a]["tic_id"] != rows[b]["tic_id"] and \
+                    abs(per[a] / per[b] - 1) < MMS_SHARED_DP:
+                rows[a]["mms_flags"].append(f"shared_signal:TIC{rows[b]['tic_id']}")
+
+    out = Table()
+    for c in rows[0]:
+        out[c] = [";".join(d[c]) if c == "mms_flags" else d[c] for d in rows]
+    out["tic_id"] = np.asarray(out["tic_id"], np.int64)
+    out["dr3_source_id"] = np.asarray(out["dr3_source_id"], np.int64)
+    out["has_ephemeris"] = np.isfinite(out["period"]) & np.isfinite(out["t0_btjd"])
+    return out
+
+
+READERS = {"tebc": read_tebc, "tess_mms": read_tess_mms}
 
 
 def load_catalog(path, name, mapping=None, fmt=None):

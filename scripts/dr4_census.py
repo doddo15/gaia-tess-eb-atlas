@@ -1,4 +1,4 @@
-"""What does DR4 have for the TEBC sources? Counts of every availability flag and table membership.
+"""What does DR4 have for the catalog's sources (TEBC by default; --name tess_mms for the M&Ms)? Counts of every availability flag and table membership.
 
     python scripts/dr4_census.py                    # adds any missing memberships, then counts
     python scripts/dr4_census.py --no-update        # counts only what the cached file already has
@@ -18,14 +18,17 @@ import numpy as np
 from astropy.table import Table
 
 from ebatlas.crossmatch import DR4_MEMBERSHIP, add_dr4_memberships
+from ebatlas.paths import add_name_argument, fill_defaults
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-ap.add_argument("--dr4-xmatch", default="data/tebc_dr4_xmatch.ecsv")
-ap.add_argument("--xmatch", default="data/tebc_dr3_xmatch.ecsv")
-ap.add_argument("--refit", default="data/tebc_refit_graded.csv")
-ap.add_argument("--diagnostics", default="runs/refit_diagnostics/refit_diagnostics.csv")
+ap.add_argument("--dr4-xmatch", default=None)
+ap.add_argument("--xmatch", default=None)
+ap.add_argument("--refit", default=None)
+ap.add_argument("--diagnostics", default=None)
 ap.add_argument("--no-update", action="store_true", help="do not query missing memberships")
+add_name_argument(ap)
 a = ap.parse_args()
+fill_defaults(a, dr4_xmatch="dr4_xmatch", xmatch="dr3_xmatch", refit="refit_graded", diagnostics="diagnostics")
 
 p = Path(a.dr4_xmatch)
 if not p.exists():

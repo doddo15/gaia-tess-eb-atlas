@@ -1,0 +1,31 @@
+Title: Erratum: ``A Catalog of M&M Eclipsing Binaries with TESS" 
+       (2026, ApJ, 996, 82)
+Authors: Oddo D., Dragomir D., Powell B.P., Kostov V.B., Han T. 
+Table: Observables
+================================================================================
+Byte-by-byte Description of file: apjae82f4t1_mrt.txt
+--------------------------------------------------------------------------------
+   Bytes Format Units Label      Explanations
+--------------------------------------------------------------------------------
+   1-  9 I9     ---   TIC        TESS Input Catalog identifier
+  11- 38 A28    ---   Gaia       Gaia identifier
+  40- 49 F10.6  deg   RAdeg      Right Ascension in decimal degrees (J2000) 
+  51- 60 F10.6  deg   DEdeg      Declination in decimal degrees (J2000) 
+  62- 68 F7.4   mag   Tmag       TESS apparent magnitude
+  70- 76 F7.4   mag   Gmag       ? Gaia DR3 apparent G band magnitude
+  78- 83 F6.3   mag   Hmag       2MASS H band magnitude
+  85-101 A17    ---   contratio  TESS contamination ratio
+ 103-107 A5     ---   Contam     High contamination boolean flag
+ 109-116 F8.4   pc    Dis        Distance 
+ 118-124 F7.4   ---   RUWE       ? Gaia DR3 Renormalized Unit Weight Error
+ 126-283 A158   ---   Sectors    TESS sectors used
+ 285-315 A40    ---   Catalogs   Found in the these catalogs
+--------------------------------------------------------------------------------
+316050212 Gaia DR3 446592078128154240   51.388823  54.136557 14.5735 15.8408 12.35  0.0273527522      False 143.6227  1.0429 18, 59                                                                                                                                                         'Simbad', 'VSX', 'Gaia'
+101845148 Gaia DR3 6666147241802888576 304.055499 -50.929182 14.8661         12.784 0.0153922085      False 234.2519         13, 27, 67                                                                                                                                                     
+270275404 Gaia DR3 6357798963958598272 334.330223 -75.070413 12.2384 13.2112 10.34  0.4112999         False 122.0937  1.2204 1, 13, 67                                                                                                                                                      
+ 75089780 Gaia DR3 5920506044093233152 266.344900 -54.895835 14.1859 15.2007 12.193 0.9532878         False 226.9767  1.0049 13, 39, 66, 66                                                                                                                                                 'Simbad', 'VSX'
+334070778 Gaia DR3 2202954769848400256 330.369398  60.192689 13.7508 14.8562 11.666 0.248992026       False 231.2195  1.2578 16, 17, 24, 56, 57, 76, 77, 83                                                                                                                                 
+ 44736355 Gaia DR3 4889040270372250624  60.753173 -28.484707 14.4333 15.5128 12.397 0.367904425       False 214.8916  1.0242 4, 5, 31                                                                                                                                                       
+354051137 Gaia DR3 2283544402302725888 326.213241  76.744928 14.6669 15.7672 12.526 0.00388973067     False 333.3685  1.0608 17, 18, 19, 24, 25, 26, 52, 57, 58, 59, 73, 77, 78, 79                                                                                                         
+ 44736354 Gaia DR3 4889040270372250496  60.754104 -28.485275 14.1597 15.3186 11.929 0.23042661        False 209.3196  1.0210 4, 5, 31                                                                                                                                                       

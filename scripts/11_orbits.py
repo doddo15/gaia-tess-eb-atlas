@@ -1,11 +1,13 @@
-"""Gaia DR4 orbit solutions for the TEBC EBs, checked against TESS.
+"""Gaia DR4 orbit solutions for a catalog's EBs (TEBC by default), checked against TESS.
 
     python scripts/11_orbits.py atlas_dr4                 # writes atlas_dr4/orbits/
     python scripts/11_orbits.py atlas_dr4 --refresh       # query Gaia again instead of the cache
+    python scripts/11_orbits.py atlas_tess_mms_dr4 --name tess_mms   # M&M catalog files
 
 Needs the triage (scripts/09_atlas_triage.py) for the DR4 IDs and classes. Fetches every column
 of gaiadr4.nss_two_body_orbit and gaiadr4.rvs_two_body_orbit for those IDs (one query per 2000
-IDs; cached as data/dr4_<table>.ecsv) and compares each solution with the TESS EB on the same
+IDs; cached as data/dr4_<table>.ecsv, data/<name>_dr4_<table>.ecsv for another catalog, since a
+cache holds only the sources it was asked for) and compares each solution with the TESS EB on the same
 source:
   - period: Gaia / TESS, and the nearest simple alias (1/2, 2, 1/3, ...), match within 1%
   - eccentricity: Gaia e cos w against (pi/2)(TESS secondary phase - 0.5)
@@ -20,7 +22,8 @@ names it found; if one is missing, add DR4's name there.
 A failed query is never cached (the next run asks again), and an empty cache file is asked again
 too. If astropy cannot parse the archive's VOTable (DR4's nss_two_body_orbit declares a column
 it rejects), the query is repeated as ECSV, then CSV. The report compares the number of sources
-found with the in_<table> memberships in data/tebc_dr4_xmatch.ecsv and lists every column.
+found with the in_<table> memberships in data/<name>_dr4_xmatch.ecsv and lists every column.
+The cache does not record which IDs were asked for: after triaging more EBs, use --refresh.
 
 Writes orbits.csv, orbits_report.md, orbits.png and rv_targets.txt (DR4 IDs with a spectroscopic
 solution whose period matches TESS, on a host the triage does not call off target: the ones worth
@@ -34,6 +37,7 @@ from astropy.table import Table
 
 from ebatlas.catalogs import apply_refit, load_catalog
 from ebatlas.orbits import compare_solutions, fetch_orbit_solutions, figure, found_columns, report, rv_targets
+from ebatlas.paths import add_name_argument, fill_defaults
 
 TABLES = ("nss_two_body_orbit", "rvs_two_body_orbit")
 
@@ -43,19 +47,21 @@ def main():
     ap.add_argument("atlas", help="atlas folder with triage/triage.csv")
     ap.add_argument("--triage", help="default <atlas>/triage/triage.csv")
     ap.add_argument("--out", help="default <atlas>/orbits")
-    ap.add_argument("--catalog", default="data/TEBC.csv")
-    ap.add_argument("--refit", default="data/tebc_refit_graded.csv")
+    ap.add_argument("--catalog", default=None, help="catalog file or folder (default from --name)")
+    ap.add_argument("--refit", default=None)
     ap.add_argument("--cache-dir", default="data")
-    ap.add_argument("--dr4-xmatch", default="data/tebc_dr4_xmatch.ecsv", help="for the expected membership counts")
+    ap.add_argument("--dr4-xmatch", default=None, help="for the expected membership counts")
     ap.add_argument("--schema", default="gaiadr4")
     ap.add_argument("--refresh", action="store_true", help="query Gaia again even if cached")
+    add_name_argument(ap)
     a = ap.parse_args()
+    paths = fill_defaults(a, catalog="catalog", refit="refit_graded", dr4_xmatch="dr4_xmatch")
 
     atlas = Path(a.atlas)
     out = Path(a.out) if a.out else atlas / "orbits"; out.mkdir(parents=True, exist_ok=True)
     tri = Table.read(a.triage or atlas / "triage" / "triage.csv", format="ascii.csv")
     idcol = next(c for c in tri.colnames if c.startswith("gaia_") and c.endswith("_id"))
-    cat = load_catalog(a.catalog, "tebc")
+    cat = load_catalog(a.catalog, a.name)
     if Path(a.refit).exists():
         cat = apply_refit(cat, a.refit)
     by = {str(r["eb_id"]): r for r in cat}
@@ -86,7 +92,7 @@ def main():
 
     parts, found, columns, failed = [], {}, {}, {}
     for tbl in TABLES:
-        cache = Path(a.cache_dir) / f"dr4_{tbl}.ecsv"
+        cache = Path(a.cache_dir) / f"{paths.orbit_cache_prefix}{tbl}.ecsv"
         sol = Table.read(cache) if cache.exists() and not a.refresh else None
         if sol is not None and not len(sol):
             sol = None                                  # an empty cache may be an old failed query: ask again

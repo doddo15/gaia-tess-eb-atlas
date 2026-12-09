@@ -1,6 +1,7 @@
-"""Refit all TEBC ephemerides from every TESS sector (needs network; resumable).
+"""Refit all catalog ephemerides from every TESS sector (needs network; resumable).
 
     python scripts/04_refit_tebc.py data/TEBC.csv data/tebc_refit.csv [--workers 4] [--sample 100 --seed 0]
+    python scripts/04_refit_tebc.py --name tess_mms [...]    # M&Ms: data/tess_mms/ -> data/tess_mms_refit.csv
         [--tess-cache cache/tess] [--oc-dir refit_oc/] [--keep-raw]
         [--download-only] [--offline] [--shard I --nshards N]
 
@@ -21,22 +22,25 @@ import argparse
 import numpy as np
 
 from ebatlas.catalogs import load_catalog
+from ebatlas.paths import add_name_argument, fill_defaults
 from ebatlas.refit_catalog import refit_catalog
 from ebatlas.refit_summary import summarize_refit
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("catalog"); ap.add_argument("out")
+    ap.add_argument("catalog", nargs="?"); ap.add_argument("out", nargs="?")
     ap.add_argument("--workers", type=int, default=4); ap.add_argument("--tess-cache", default="cache/tess")
     ap.add_argument("--sample", type=int, default=None); ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--oc-dir", default=None); ap.add_argument("--keep-raw", action="store_true")
     ap.add_argument("--download-only", action="store_true", help="only fill the TESS cache (needs internet)")
     ap.add_argument("--offline", action="store_true", help="never use the network; read the TESS cache only")
     ap.add_argument("--shard", type=int, default=0); ap.add_argument("--nshards", type=int, default=1)
+    add_name_argument(ap)
     a = ap.parse_args()
+    fill_defaults(a, catalog="catalog", out="refit")
 
-    cat = load_catalog(a.catalog, "tebc")
+    cat = load_catalog(a.catalog, a.name)
     cat = cat[cat["has_ephemeris"]]
     if a.sample and a.sample < len(cat):
         cat = cat[np.sort(np.random.default_rng(a.seed).choice(len(cat), a.sample, replace=False))]

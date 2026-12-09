@@ -5,9 +5,10 @@ look at the classes against magnitude, period, distance, Teff, morphology and la
     python scripts/09_atlas_triage.py atlas_dr4 --workers 3         # more processes (default 2)
     python scripts/09_atlas_triage.py atlas_dr4 --limit 50          # quick look
     python scripts/09_atlas_triage.py atlas_dr4 --remeasure         # ignore saved measurements
+    python scripts/09_atlas_triage.py atlas_tess_mms_dr4 --name tess_mms   # M&M catalog files
 
 Order of work: everything cheap first (atlas summary, catalog, refit, cross-match, Gaia DR3
-properties: one query, cached as data/tebc_dr3_properties.ecsv, skipped with --offline), so a
+properties: one query, cached as data/<name>_dr3_properties.ecsv, skipped with --offline), so a
 problem there stops the run in seconds. Then the slow part, one Gaia-vs-TESS comparison per EB,
 saved every 100 EBs to <out>/triage_measurements.ecsv. A rerun reuses saved measurements and
 measures only what is missing, so after a crash it resumes, and changing thresholds in
@@ -32,17 +33,18 @@ from astropy.table import Table, join
 from ebatlas.catalogs import apply_refit, load_catalog, row_to_ephemeris
 from ebatlas.triage import (classify, depth_ratio_figure, flags_for, load_measurements, population_figures,
                             relative_scatter, report, run_triage, save_measurements, system_properties)
+from ebatlas.paths import add_name_argument, fill_defaults
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("atlas", help="atlas folder with summary.csv")
     ap.add_argument("--out", help="default <atlas>/triage")
-    ap.add_argument("--catalog", default="data/TEBC.csv")
-    ap.add_argument("--refit", default="data/tebc_refit_graded.csv")
-    ap.add_argument("--xmatch", default="data/tebc_dr3_xmatch.ecsv")
-    ap.add_argument("--diagnostics", default="runs/refit_diagnostics/refit_diagnostics.csv")
-    ap.add_argument("--properties", default="data/tebc_dr3_properties.ecsv")
+    ap.add_argument("--catalog", default=None, help="catalog file or folder (default from --name)")
+    ap.add_argument("--refit", default=None)
+    ap.add_argument("--xmatch", default=None)
+    ap.add_argument("--diagnostics", default=None)
+    ap.add_argument("--properties", default=None)
     ap.add_argument("--noise-curve", default="data/dr3_noise_curve.ecsv")
     ap.add_argument("--epoch-cache", default="cache/dr4_epoch_photometry")
     ap.add_argument("--tess-cache", default="cache/tess")
@@ -54,12 +56,15 @@ def main():
     ap.add_argument("--stall-minutes", type=float, default=15,
                     help="give up on EBs that produce no result for this long (they are saved as errors)")
     ap.add_argument("--offline", action="store_true", help="no Gaia query for properties")
+    add_name_argument(ap)
     a = ap.parse_args()
+    fill_defaults(a, catalog="catalog", refit="refit_graded", xmatch="dr3_xmatch", diagnostics="diagnostics",
+                  properties="dr3_properties")
 
     # ---- 1. everything cheap, so problems show up before the slow part -------------------------
     atlas = Path(a.atlas); out = Path(a.out) if a.out else atlas / "triage"; out.mkdir(parents=True, exist_ok=True)
     summ = Table.read(atlas / "summary.csv", format="ascii.csv")
-    cat = load_catalog(a.catalog, "tebc")
+    cat = load_catalog(a.catalog, a.name)
     if Path(a.refit).exists():
         cat = apply_refit(cat, a.refit)
     by = {str(r["eb_id"]): r for r in cat}

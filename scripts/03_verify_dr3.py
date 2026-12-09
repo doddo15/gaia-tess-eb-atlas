@@ -1,6 +1,7 @@
 """Verification on Gaia DR3 (needs network): fold DR3 epoch photometry on TESS ephemerides.
 
     python scripts/03_verify_dr3.py data/TEBC.csv data/tebc_dr3_xmatch.ecsv --out verify_dr3/ [--limit 20] [--no-pages]
+    python scripts/03_verify_dr3.py --name tess_mms             # M&Ms, default files (out: verify_dr3_tess_mms/)
         [--sample 50 --seed 1] [--min-period 0.5] [--max-period 20]
 
 TEBC is sorted by period, so --limit alone picks the shortest-period (mostly contact)
@@ -16,11 +17,12 @@ import numpy as np
 from astropy.table import Table
 
 from ebatlas.catalogs import load_catalog
+from ebatlas.paths import add_name_argument, fill_defaults
 from ebatlas.verify import verify_dr3
 
 ap = argparse.ArgumentParser()
-ap.add_argument("catalog"); ap.add_argument("xmatch")
-ap.add_argument("--out", default="verify_dr3"); ap.add_argument("--limit", type=int, default=None)
+ap.add_argument("catalog", nargs="?"); ap.add_argument("xmatch", nargs="?")
+ap.add_argument("--out", default=None); ap.add_argument("--limit", type=int, default=None)
 ap.add_argument("--no-pages", action="store_true"); ap.add_argument("--cache", default="cache/dr3_epoch_photometry")
 ap.add_argument("--sample", type=int, default=None, help="random subset of this size (after period cuts)")
 ap.add_argument("--seed", type=int, default=0)
@@ -29,9 +31,11 @@ ap.add_argument("--no-refit", action="store_true", help="use catalog ephemerides
 ap.add_argument("--noise-curve", default="data/dr3_noise_curve.ecsv",
                 help="instrumental noise floor (from diagnose_errors.py --noise-curve); used if the file exists")
 ap.add_argument("--tess-cache", default="cache/tess")
+add_name_argument(ap)
 a = ap.parse_args()
+fill_defaults(a, catalog="catalog", xmatch="dr3_xmatch", out="verify_dr3_dir")
 
-cat = load_catalog(a.catalog, "tebc")
+cat = load_catalog(a.catalog, a.name)
 cat = cat[cat["has_ephemeris"]]
 if a.min_period is not None:
     cat = cat[cat["period"] >= a.min_period]
@@ -50,7 +54,7 @@ res = verify_dr3(cat, xm, a.out, cache_dir=a.cache, pages=not a.no_pages, limit=
                  noise_curve=nc, tess_cache=a.tess_cache)
 
 n = len(res)
-print(f"{n} TEBC systems with DR3 epoch photometry checked")
+print(f"{n} {a.name} systems with DR3 epoch photometry checked")
 if n:
     print(f"  with TESS light curve: {np.sum(res['has_tess'])}")
     if "refit_status" in res.colnames:

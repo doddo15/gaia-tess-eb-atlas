@@ -1,5 +1,5 @@
 #!/bin/bash
-# Merge the shard outputs into data/tebc_refit.csv (+ _timings, _sectors, _summary.png).
+# Merge the shard outputs into data/<catalog>_refit.csv (+ _timings, _sectors, _summary.png).
 #SBATCH --job-name=ebatlas-merge
 #SBATCH --output=slurm_logs/ebatlas_merge_%j.out
 #SBATCH --error=slurm_logs/ebatlas_merge_%j.err
@@ -11,4 +11,4 @@
 
 set -o pipefail
 source slurm/_env.sh
-python -u scripts/05_merge_refit.py data/tebc_refit.csv
+python -u scripts/05_merge_refit.py --name "$CATALOG"

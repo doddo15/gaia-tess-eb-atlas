@@ -1,20 +1,26 @@
 """Grade the merged refit (A trustworthy / B usable / C unreliable) and re-fit robustly.
 
     python scripts/07_grade_refit.py data/tebc_refit.csv data/tebc_refit_graded.csv
+    python scripts/07_grade_refit.py --name tess_mms      # data/tess_mms_refit.csv -> data/tess_mms_refit_graded.csv
 
 Reads data/tebc_refit_timings.csv next to the input. Takes seconds. Later steps
 (06_dr4_subset.py, ebatlas-build --refit) use only grades A and B.
 """
-import sys
+import argparse
 from pathlib import Path
 
 import numpy as np
 from astropy.table import Table
 
+from ebatlas.paths import add_name_argument, fill_defaults
 from ebatlas.refit_grade import grade_refit
 
-src = Path(sys.argv[1] if len(sys.argv) > 1 else "data/tebc_refit.csv")
-dst = Path(sys.argv[2] if len(sys.argv) > 2 else "data/tebc_refit_graded.csv")
+ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+ap.add_argument("src", nargs="?"); ap.add_argument("dst", nargs="?")
+add_name_argument(ap)
+a = ap.parse_args()
+fill_defaults(a, src="refit", dst="refit_graded")
+src, dst = Path(a.src), Path(a.dst)
 summary = Table.read(src, format="ascii.csv")
 timings = Table.read(src.with_name(src.stem + "_timings.csv"), format="ascii.csv")
 out = grade_refit(summary, timings)

@@ -11,6 +11,7 @@ fetches only what is missing. `ebatlas-build` / 02_release_day.sh then finds eve
     python scripts/prefetch_dr4.py --shard 1 --nshards 3         # terminal 2
     python scripts/prefetch_dr4.py --shard 2 --nshards 3         # terminal 3
     python scripts/prefetch_dr4.py --tiers core --shard 0 --nshards 3   # clean core only
+    python scripts/prefetch_dr4.py --name tess_mms --dry-run      # M&M catalog files (same cache)
 
 Tiers: core = clean core from runs/refit_diagnostics/refit_diagnostics.csv (scripts/08),
 ab = other refit grades A/B, rest = everything else. Shards are interleaved, so each one
@@ -24,19 +25,22 @@ from astropy.table import Table
 
 from ebatlas.dr4_photometry import fetch_dr4_epoch_photometry
 from ebatlas.dr4_subset import PREFETCH_TIERS, dr4_crossmatch_all, prefetch_order, shard
+from ebatlas.paths import add_name_argument, fill_defaults
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-ap.add_argument("--xmatch", default="data/tebc_dr3_xmatch.ecsv", help="stage-1 file (01)")
-ap.add_argument("--dr4-xmatch", default="data/tebc_dr4_xmatch.ecsv", help="cached DR3->DR4 match (06 step 1); made if missing")
-ap.add_argument("--refit", default="data/tebc_refit_graded.csv")
-ap.add_argument("--diagnostics", default="runs/refit_diagnostics/refit_diagnostics.csv")
+ap.add_argument("--xmatch", default=None, help="stage-1 file (01)")
+ap.add_argument("--dr4-xmatch", default=None, help="cached DR3->DR4 match (06 step 1); made if missing")
+ap.add_argument("--refit", default=None)
+ap.add_argument("--diagnostics", default=None)
 ap.add_argument("--cache", default="cache/dr4_epoch_photometry")
 ap.add_argument("--tiers", default="core,ab,rest", help="comma list from core, ab, rest")
 ap.add_argument("--shard", type=int, default=0)
 ap.add_argument("--nshards", type=int, default=1)
 ap.add_argument("--chunk", type=int, default=10, help="sources per request")
 ap.add_argument("--dry-run", action="store_true", help="print counts and stop")
+add_name_argument(ap)
 a = ap.parse_args()
+fill_defaults(a, xmatch="dr3_xmatch", dr4_xmatch="dr4_xmatch", refit="refit_graded", diagnostics="diagnostics")
 
 xm3 = Table.read(a.xmatch)
 xm4 = dr4_crossmatch_all(xm3, a.dr4_xmatch)

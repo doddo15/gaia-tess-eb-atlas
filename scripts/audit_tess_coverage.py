@@ -16,13 +16,15 @@ from astropy.table import Table
 
 from ebatlas.catalogs import load_catalog
 from ebatlas.coverage import observed_sectors, available_products, audit_target, coverage_figure
+from ebatlas.paths import add_name_argument
 
 ap = argparse.ArgumentParser()
 ap.add_argument("catalog"); ap.add_argument("verification")
 ap.add_argument("--sector-status", default=None); ap.add_argument("--max-sector", type=int, default=None)
+add_name_argument(ap)
 a = ap.parse_args()
 
-cat = load_catalog(a.catalog, "tebc")
+cat = load_catalog(a.catalog, a.name)
 by_eb = {r["eb_id"]: r for r in cat}
 ver = Table.read(a.verification)
 status = Table.read(a.sector_status) if a.sector_status else None

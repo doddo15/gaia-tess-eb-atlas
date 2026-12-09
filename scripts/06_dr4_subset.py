@@ -2,8 +2,9 @@
 
     python scripts/06_dr4_subset.py data/TEBC.csv data/tebc_dr3_xmatch.ecsv \\
         --refit data/tebc_refit_graded.csv --out runs/dr4_prelim --limit 20
+    python scripts/06_dr4_subset.py --name tess_mms --limit 20     # M&Ms: every file from data/tess_mms_*
 
-1. DR3 -> DR4 cross-match for ALL of TEBC (one-time, cached in --dr4-xmatch) + day-one counts.
+1. DR3 -> DR4 cross-match for the whole catalog (one-time, cached in --dr4-xmatch) + day-one counts.
 2. Subset: graded refit ephemeris (default grade A) + well-defined eclipses + cached TESS +
    DR4 epoch photometry; new-in-DR4 first, then wider eclipses first. --limit takes the top N.
 3. DR4 epoch photometry for the subset (DataLink, cached per source in --gaia-cache).
@@ -21,29 +22,33 @@ from ebatlas.catalogs import load_catalog, apply_refit
 from ebatlas.crossmatch import dr4_day_one_summary
 from ebatlas.dr4_subset import dr4_crossmatch_all, select_subset
 from ebatlas.dr4_photometry import fetch_dr4_epoch_photometry
+from ebatlas.paths import add_name_argument, fill_defaults
 from ebatlas.tess import fetch_tess_lc
 from ebatlas.verify import verify_dr3
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-ap.add_argument("catalog"); ap.add_argument("xmatch3")
-ap.add_argument("--refit", default="data/tebc_refit_graded.csv",
+ap.add_argument("catalog", nargs="?"); ap.add_argument("xmatch3", nargs="?")
+ap.add_argument("--refit", default=None,
                 help="graded refit from scripts/07_grade_refit.py (only grades in --grades are used)")
 ap.add_argument("--grades", default="A", help="refit grades to include, e.g. A or AB")
 ap.add_argument("--all-morphologies", action="store_true",
                 help="also include near-sinusoidal (contact-like) systems; default: well-defined eclipses only")
-ap.add_argument("--dr4-xmatch", default="data/tebc_dr4_xmatch.ecsv")
+ap.add_argument("--dr4-xmatch", default=None)
 ap.add_argument("--refresh-xmatch", action="store_true", help="redo the DR4 cross-match even if cached")
 ap.add_argument("--tess-cache", default="cache/tess")
 ap.add_argument("--gaia-cache", default="cache/dr4_epoch_photometry")
 ap.add_argument("--data-release", default="Gaia DR4", help="astroquery DataLink release string")
-ap.add_argument("--out", default="runs/dr4_prelim")
+ap.add_argument("--out", default=None)
 ap.add_argument("--limit", type=int, default=20)
 ap.add_argument("--include-catalog-ephem", action="store_true",
                 help="also use EBs without a refit (catalog ephemeris: pages only, not timing)")
 ap.add_argument("--noise-curve", default="data/dr3_noise_curve.ecsv")
 ap.add_argument("--no-pages", action="store_true")
 ap.add_argument("--xmatch-only", action="store_true", help="stop after step 1")
+add_name_argument(ap)
 a = ap.parse_args()
+fill_defaults(a, catalog="catalog", xmatch3="dr3_xmatch", refit="refit_graded",
+              dr4_xmatch="dr4_xmatch", out="dr4_prelim_dir")
 out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
 
 # 1. cross-match + day-one numbers
@@ -58,7 +63,7 @@ if a.xmatch_only:
     raise SystemExit(0)
 
 # 2. subset
-cat = load_catalog(a.catalog, "tebc")
+cat = load_catalog(a.catalog, a.name)
 cat = cat[cat["has_ephemeris"]]
 if not Path(a.refit).exists():
     raise SystemExit(f"{a.refit} not found: run scripts/07_grade_refit.py first")

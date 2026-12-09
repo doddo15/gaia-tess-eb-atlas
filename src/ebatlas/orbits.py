@@ -167,13 +167,17 @@ def _solve_linear(g1, v1, s1, g2=None, v2=None, s2=None):
     return p, cov, chi2
 
 
-def fit_rv(t1, rv1, err1, P, t0, t2=None, rv2=None, err2=None, e=None, w=None, e_max=0.9, grid=41):
+def fit_rv(t1, rv1, err1, P, t0, t2=None, rv2=None, err2=None, e=None, w=None, e_max=0.9, grid=41,
+           ecosw_prior=None, esinw_prior=None):
     """Fit RVs with P and the primary-eclipse time t0 fixed (from TESS).
 
     t1, rv1, err1: primary (or the only) component; t2, rv2, err2: secondary for a double-lined
     system. e, w: fix them (e=0 for circular); otherwise searched on a grid in (sqrt(e) cos w,
-    sqrt(e) sin w), refined twice. Uncertainties are scaled by sqrt(chi2_red) when it exceeds 1
-    (errors that are too small), and those of gamma/K are at the best e, w.
+    sqrt(e) sin w), refined twice, with e < e_max. ecosw_prior / esinw_prior: (mean, sigma) from
+    the TESS light curve (secondary-eclipse phase, eclipse-width ratio) added to chi^2 in that
+    search. Uncertainties are scaled by sqrt(chi2_red) when it exceeds 1 (errors that are too
+    small), and those of gamma/K are at the best e, w. 'chi2' is the data part only; 'chi2_prior'
+    the prior part.
     Returns dict: gamma, k1, k1_err, k2, k2_err, e, w, chi2_red, n, double, and masses
     (m1_sin3i, m2_sin3i with errors for double-lined; mass_function otherwise).
     """
@@ -189,11 +193,19 @@ def fit_rv(t1, rv1, err1, P, t0, t2=None, rv2=None, err2=None, e=None, w=None, e
         g2 = rv_shape(t2, P, t0, ee, ww) if double else None
         return _solve_linear(g1, rv1, err1, g2, rv2, err2)
 
+    def prior(ee, ww):
+        c = 0.0
+        if ecosw_prior is not None and np.all(np.isfinite(ecosw_prior)):
+            c += ((ee * np.cos(ww) - ecosw_prior[0]) / ecosw_prior[1]) ** 2
+        if esinw_prior is not None and np.all(np.isfinite(esinw_prior)):
+            c += ((ee * np.sin(ww) - esinw_prior[0]) / esinw_prior[1]) ** 2
+        return c
+
     if e is not None:
         best = (float(e), float(w if w is not None else np.pi / 2))
     else:
         r = np.sqrt(e_max)
-        best, best_chi2 = (0.0, np.pi / 2), chi2_at(0.0, np.pi / 2)[2]
+        best, best_chi2 = (0.0, np.pi / 2), chi2_at(0.0, np.pi / 2)[2] + prior(0.0, np.pi / 2)
         lo_x, hi_x, lo_y, hi_y = -r, r, -r, r
         for _ in range(3):
             xs, ys = np.linspace(lo_x, hi_x, grid), np.linspace(lo_y, hi_y, grid)
@@ -202,7 +214,7 @@ def fit_rv(t1, rv1, err1, P, t0, t2=None, rv2=None, err2=None, e=None, w=None, e
                     ee = x * x + y * y
                     if ee >= e_max:
                         continue
-                    c2 = chi2_at(ee, np.arctan2(y, x))[2]
+                    c2 = chi2_at(ee, np.arctan2(y, x))[2] + prior(ee, np.arctan2(y, x))
                     if c2 < best_chi2:
                         best_chi2, best = c2, (ee, float(np.arctan2(y, x)))
             bx, by = np.sqrt(best[0]) * np.cos(best[1]), np.sqrt(best[0]) * np.sin(best[1])
@@ -216,6 +228,7 @@ def fit_rv(t1, rv1, err1, P, t0, t2=None, rv2=None, err2=None, e=None, w=None, e
                k2=float(p[2]) if double else np.nan, k2_err=float(err[2]) if double else np.nan,
                e=float(best[0]), w=float(best[1]), chi2_red=float(chi2 / dof), n=int(n), double=bool(double))
     out["chi2"] = float(chi2)
+    out["chi2_prior"] = float(prior(*best)) if e is None else 0.0
     k1, k2 = abs(out["k1"]), abs(out["k2"])
     if double:
         out.update(sb2_masses(P, out["e"], k1, out["k1_err"], k2, out["k2_err"]))
@@ -230,90 +243,205 @@ def model_rv(t, P, t0, e, w, gamma, k1, k2=np.nan):
     return gamma + k1 * g, gamma - k2 * g
 
 
+def eclipse_priors(secondary_phase, primary_width, secondary_width):
+    """What the TESS light curve says about the orbit shape (i near 90 deg, modest e):
+    e cos w = (pi/2)(phase2 - 0.5) +- 0.02; e sin w = (w2 - w1)/(w2 + w1) +- 0.1 (eclipse widths,
+    noisier); e_max from the primary width: periastron outside contact, a(1-e) > R1 + R2 with
+    (R1 + R2)/a ~ pi w1. Returns (ecosw_prior, esinw_prior, e_max); unknown parts are None / 0.9."""
+    ec = (float(ecosw_from_secondary(secondary_phase)), 0.02) if np.isfinite(secondary_phase) else None
+    es = None
+    if np.isfinite(primary_width) and np.isfinite(secondary_width) and primary_width > 0 and secondary_width > 0:
+        es = ((secondary_width - primary_width) / (secondary_width + primary_width), 0.1)
+    e_max = float(np.clip(1 - np.pi * primary_width, 0.0, 0.9)) if np.isfinite(primary_width) and primary_width > 0 else 0.9
+    return ec, es, e_max
+
+
+def in_eclipse(t, P, t0, primary_width, secondary_phase, secondary_width, pad=1.0):
+    """True for times inside the TESS eclipses (widths in phase units, total duration; NaN -> none).
+    Spectra taken there are distorted (Rossiter-McLaughlin effect, partly hidden star)."""
+    ph = np.mod((np.asarray(t, float) - t0) / P + 0.5, 1.0) - 0.5
+    m = np.zeros(len(ph), bool)
+    if np.isfinite(primary_width):
+        m |= np.abs(ph) < pad * primary_width / 2
+    if np.isfinite(secondary_width):
+        sp = secondary_phase if np.isfinite(secondary_phase) else 0.5
+        m |= np.abs(np.mod(ph - sp + 0.5, 1.0) - 0.5) < pad * secondary_width / 2
+    return m
+
+
+def phase_shift_scan(t, rv1, err1, m1, P, t0, rv2=None, err2=None, m2=None, cap=25.0, step=0.002):
+    """Circular orbit with the time of conjunction free: is the RV curve shifted from the TESS
+    ephemeris? Scans shifts in [-0.25, 0.25) of the orbit (a half-orbit shift is the same as
+    exchanging the stars) with chi^2 terms capped at `cap` so single outliers do not decide.
+    Returns (best shift in phase, capped chi^2 at zero shift minus at the best shift)."""
+    def c2(d):
+        g1 = rv_shape(t[m1], P, t0 + d * P)
+        g2 = rv_shape(t[m2], P, t0 + d * P) if m2 is not None else None
+        p, _, _ = _solve_linear(g1, rv1[m1], err1[m1], g2, rv2[m2] if m2 is not None else None,
+                                err2[m2] if m2 is not None else None)
+        r = (rv1[m1] - p[0] - p[1] * g1) / err1[m1]
+        tot = np.sum(np.minimum(r ** 2, cap))
+        if m2 is not None:
+            r2 = (rv2[m2] - p[0] + p[2] * g2) / err2[m2]
+            tot += np.sum(np.minimum(r2 ** 2, cap))
+        return tot
+    if m1.sum() + (m2.sum() if m2 is not None else 0) < 6:
+        return np.nan, np.nan
+    ds = np.arange(-0.25, 0.25, step)
+    vals = np.array([c2(d) for d in ds])
+    i = int(np.argmin(vals))
+    return float(ds[i]), float(c2(0.0) - vals[i])
+
+
 def fit_epochs(t, rv1, err1, ok1, P, t0, rv2=None, err2=None, ok2=None, e=None, clip=5.0, swaps=True,
-               min_points=6, bic_margin=10.0, max_iter=6):
+               min_points=6, bic_margin=10.0, max_iter=6, exclude=None, min_sep=None, e_max=0.9,
+               ecosw_prior=None, esinw_prior=None):
     """Fit one source's epoch RVs (P, t0 fixed from TESS), robustly.
 
     t: BTJD per transit; rv1/err1/ok1 (and rv2/err2/ok2 for double-lined data) per transit.
-    - e=None: fits a circular and an eccentric orbit, keeps the eccentric one only if its BIC is
-      lower by `bic_margin` (short-period EBs are mostly circular, and free e soaks up noise).
-    - swaps: for transits with both velocities, takes whichever assignment of the two to the
-      components fits better (Gaia's primary/secondary labels can flip between transits).
-    - clip: drops points more than `clip` sigma (errors scaled by sqrt(chi2_red)) off, repeatedly.
-    - Labels: star 1 is the one eclipsed at the primary eclipse. If Gaia's 'primary' turns out to
-      be star 2 (both K negative), the labels are exchanged and `components_exchanged` set;
-      K1 < 0 in a single-lined fit sets `phase_reversed` (the visible star is the one eclipsed at
-      the secondary eclipse, or the times are off).
-    Returns the fit_rv dict plus n_used, n_clipped, n_swapped, ecc_model ('circular'/'eccentric'),
-    delta_bic, components_exchanged, phase_reversed; or None with too few points.
+    Order of work (after the first real run, Dec 9, 2026, where single bad points near conjunction
+    pulled free-e fits to e ~ 0.9 and absurd masses):
+      1. `exclude` (e.g. in_eclipse) transits are dropped: their spectra are distorted.
+      2. Circular fit, repeated: per-transit primary/secondary swaps where that fits better
+         (`swaps`), outliers beyond `clip` x the robust (MAD) scatter dropped, and for double-lined
+         data transits where the two model velocities are closer than `min_sep` km/s dropped (the
+         lines are blended there, so the two velocities are not separately measured).
+      3. Errors rescaled so the circular fit has chi2_red >= 1 (`err_scale`): Gaia's epoch errors are
+         often too small, and unscaled they make every extra parameter look significant.
+      4. e=None: an eccentric orbit (e < e_max, with the TESS priors on e cos w and e sin w) replaces
+         the circular one only if its BIC (data + prior) is lower by `bic_margin`; then step 2's
+         cleaning is repeated with the chosen model.
+    Labels: star 1 is the one eclipsed at the primary eclipse. If Gaia's 'primary' turns out to be
+    star 2 (both K negative), the labels are exchanged (`components_exchanged`); K1 < 0 in a
+    single-lined fit sets `phase_reversed`.
+    Diagnostic: phase_shift / phase_shift_dchi2 (phase_shift_scan), how far a circular RV curve
+    would rather sit from the TESS ephemeris, and how much better it fits there.
+    Returns the fit_rv dict plus n_used, n_clipped, n_swapped, n_excluded, n_blended, err_scale,
+    ecc_model ('circular'/'eccentric'/'fixed'), delta_bic, e_max, e_at_limit, phase_shift,
+    phase_shift_dchi2, flags; or None with too few points.
     """
     t = np.asarray(t, float)
-    rv1, err1, ok1 = (np.asarray(x) for x in (rv1, err1, ok1))
+    n_t = len(t)
+    rv1, err1, ok1 = np.asarray(rv1, float), np.asarray(err1, float), np.asarray(ok1, bool)
     double = rv2 is not None and ok2 is not None and np.sum(ok2) >= 3
     if double:
-        rv2, err2, ok2 = (np.asarray(x) for x in (rv2, err2, ok2))
-    keep1, keep2 = ok1.astype(bool).copy(), (ok2.astype(bool).copy() if double else None)
-    if keep1.sum() + (keep2.sum() if double else 0) < min_points:
-        return None
-    a1, a2 = rv1.astype(float).copy(), (rv2.astype(float).copy() if double else None)
-    s1, s2 = err1.astype(float).copy(), (err2.astype(float).copy() if double else None)
-    swapped = np.zeros(len(t), bool)
+        rv2, err2, ok2 = np.asarray(rv2, float), np.asarray(err2, float), np.asarray(ok2, bool)
+    ex = np.zeros(n_t, bool) if exclude is None else np.asarray(exclude, bool)
+    base1 = ok1 & ~ex
+    base2 = (ok2 & ~ex) if double else None
+    keep1, keep2 = base1.copy(), (base2.copy() if double else None)
+    a1, s1 = rv1.copy(), err1.copy()
+    a2, s2 = (rv2.copy(), err2.copy()) if double else (None, None)
+    swapped = np.zeros(n_t, bool)
+    blended = np.zeros(n_t, bool)
 
-    def run(ee, ww):
+    def count():
+        return int(keep1.sum() + (keep2.sum() if double else 0))
+
+    def run(ee, ww=None, priors=False):
+        kw = dict(e=ee, w=ww, e_max=e_max)
+        if priors:
+            kw.update(ecosw_prior=ecosw_prior, esinw_prior=esinw_prior)
         if double:
-            return fit_rv(t[keep1], a1[keep1], s1[keep1], P, t0, t2=t[keep2], rv2=a2[keep2], err2=s2[keep2], e=ee, w=ww)
-        return fit_rv(t[keep1], a1[keep1], s1[keep1], P, t0, e=ee, w=ww)
+            return fit_rv(t[keep1], a1[keep1], s1[keep1], P, t0, t2=t[keep2], rv2=a2[keep2], err2=s2[keep2], **kw)
+        return fit_rv(t[keep1], a1[keep1], s1[keep1], P, t0, **kw)
 
-    def choose_e():
-        if e is not None:
-            return run(e, None), "fixed", np.nan
-        circ, ecc = run(0.0, None), run(None, None)
-        n = circ["n"]
-        bic_c, bic_e = circ["chi2"] + (3 + double) * np.log(n), ecc["chi2"] + (5 + double) * np.log(n)
-        return (ecc, "eccentric", bic_c - bic_e) if bic_c - bic_e > bic_margin else (circ, "circular", bic_c - bic_e)
-
-    fit, mode, dbic = choose_e()
-    for _ in range(max_iter):
+    def clean(fit):
+        """Swaps, blends, outliers against `fit`; returns True if anything changed."""
+        nonlocal keep1, keep2
         changed = False
         m1, m2 = model_rv(t, P, t0, fit["e"], fit["w"], fit["gamma"], fit["k1"], fit["k2"] if double else np.nan)
         if double and swaps:
-            both = ok1.astype(bool) & ok2.astype(bool)
+            both = ok1 & ok2
             keep_cost = ((a1 - m1) / s1) ** 2 + ((a2 - m2) / s2) ** 2
             swap_cost = ((a2 - m1) / s2) ** 2 + ((a1 - m2) / s1) ** 2
             flip = both & (swap_cost < keep_cost)
             if flip.any():
                 a1[flip], a2[flip] = a2[flip].copy(), a1[flip].copy()
                 s1[flip], s2[flip] = s2[flip].copy(), s1[flip].copy()
-                swapped ^= flip
+                swapped[flip] ^= True
                 changed = True
-        sc = np.sqrt(max(fit["chi2_red"], 1.0))
-        bad1 = keep1 & (np.abs(a1 - m1) / (s1 * sc) > clip)
+        if double and min_sep:
+            bl = np.abs(m1 - m2) < min_sep
+            if ((keep1 | keep2) & bl).any():
+                changed = True
+            blended[:] = bl
+            keep1 &= ~bl
+            keep2 &= ~bl
+        r = [((a1 - m1) / s1)[keep1]] + ([((a2 - m2) / s2)[keep2]] if double else [])
+        r = np.concatenate(r)
+        scale = max(1.4826 * np.median(np.abs(r)) if len(r) else 1.0, 1.0)
+        bad1 = keep1 & (np.abs(a1 - m1) / s1 > clip * scale)
         if bad1.any():
             keep1 &= ~bad1; changed = True
         if double:
-            bad2 = keep2 & (np.abs(a2 - m2) / (s2 * sc) > clip)
+            bad2 = keep2 & (np.abs(a2 - m2) / s2 > clip * scale)
             if bad2.any():
                 keep2 &= ~bad2; changed = True
-        if not changed:
+        return changed
+
+    # 2. circular, cleaned
+    if count() < min_points:
+        return None
+    fit = run(0.0)
+    for _ in range(max_iter):
+        if not clean(fit) or count() < min_points:
             break
-        if keep1.sum() + (keep2.sum() if double else 0) < min_points:
-            return None
-        fit, mode, dbic = choose_e()
+        fit = run(0.0)
+    if count() < min_points:
+        return None
+    fit = run(0.0)
+    # 3. error scale from the cleaned circular fit
+    err_scale = float(np.sqrt(max(fit["chi2_red"], 1.0)))
+    s1 *= err_scale
+    if double:
+        s2 *= err_scale
+    circ = run(0.0)
+
+    # 4. eccentricity
+    def choose():
+        c = run(0.0)
+        if e is not None:
+            return run(e, None), "fixed", np.nan
+        if e_max < 0.03:
+            return c, "circular", np.nan
+        x = run(None, priors=True)
+        n = c["n"]
+        k = 3 + int(double)
+        bic_c = c["chi2"] + k * np.log(n)
+        bic_e = x["chi2"] + x["chi2_prior"] + (k + 2) * np.log(n)
+        return (x, "eccentric", bic_c - bic_e) if bic_c - bic_e > bic_margin else (c, "circular", bic_c - bic_e)
+
+    fit, mode, dbic = choose()
+    for _ in range(max_iter):
+        if not clean(fit) or count() < min_points:
+            break
+        fit, mode, dbic = choose()
+    if count() < min_points:
+        return None
+
+    shift, dchi2 = phase_shift_scan(t, a1, s1 / err_scale, base1 & ~blended, P, t0,     # Gaia's own errors
+                                    a2 if double else None, s2 / err_scale if double else None,
+                                    (base2 & ~blended) if double else None)
 
     exchanged = reversed_ = False
     if double and fit["k1"] < 0 and fit["k2"] < 0:
-        # Gaia's 'primary' is the star eclipsed at the secondary eclipse: relabel
         k1, k1e, k2, k2e = -fit["k2"], fit["k2_err"], -fit["k1"], fit["k1_err"]
         fit.update(k1=k1, k1_err=k1e, k2=k2, k2_err=k2e, **sb2_masses(P, fit["e"], k1, k1e, k2, k2e))
         exchanged = True
     elif not double and fit["k1"] < 0:
         reversed_ = True
-    n_ok = int(ok1.sum() + (ok2.sum() if double else 0))
-    n_used = int(keep1.sum() + (keep2.sum() if double else 0))
-    fit.update(n_used=n_used, n_clipped=n_ok - n_used, n_swapped=int(swapped.sum()), ecc_model=mode,
-               delta_bic=float(dbic), components_exchanged=exchanged, phase_reversed=reversed_,
+    n_ok = int(base1.sum() + (base2.sum() if double else 0))
+    n_used = count()
+    n_bl = int((base1 & blended).sum() + ((base2 & blended).sum() if double else 0))
+    fit.update(n_used=n_used, n_clipped=n_ok - n_used - n_bl, n_swapped=int(swapped.sum()),
+               n_excluded=int((ex & (ok1 | ok2 if double else ok1)).sum()), n_blended=n_bl,
+               err_scale=err_scale, ecc_model=mode, delta_bic=float(dbic), e_max=float(e_max),
+               e_at_limit=bool(mode == "eccentric" and fit["e"] > 0.95 * e_max),
+               phase_shift=shift, phase_shift_dchi2=dchi2,
+               components_exchanged=exchanged, phase_reversed=reversed_,
                signs_disagree=bool(double and (fit["k1"] < 0) != (fit["k2"] < 0)))
-    fit["_arrays"] = dict(t=t, rv1=a1, err1=s1, keep1=keep1, rv2=a2, err2=s2, keep2=keep2)
+    fit["_arrays"] = dict(t=t, rv1=a1, err1=s1, keep1=keep1, rv2=a2, err2=s2, keep2=keep2, excluded=ex, blended=blended)
     return fit
 
 
@@ -525,8 +653,9 @@ def figure(t, out):
 STAR_COLORS = ("#257de0", "#f47230")     # star 1 (eclipsed at primary eclipse), star 2
 
 
-def rv_page(fit, P, t0, title, out):
-    """One EB: epoch RVs folded on the TESS ephemeris (phase 0 = primary eclipse), the model, residuals."""
+def rv_page(fit, P, t0, title, out, eclipses=()):
+    """One EB: epoch RVs folded on the TESS ephemeris (phase 0 = primary eclipse), the model, residuals.
+    eclipses: (centre phase, total width) pairs, shaded. Points not used in the fit are crosses."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -554,12 +683,19 @@ def rv_page(fit, P, t0, title, out):
         k = A[kp]
         ax.plot(grid, mg, color=c, lw=1.6)
         ax.errorbar(ph[k], A[v][k], A[ev][k], fmt="o", ms=4, color=c, mec="white", mew=0.5, elinewidth=0.8, label=lab)
-        ax.plot(ph[~k & np.isfinite(A[v])], A[v][~k & np.isfinite(A[v])], "x", color=c, ms=5, alpha=0.6)
+        nu = ~k & np.isfinite(A[v])
+        ax.plot(ph[nu], A[v][nu], "x", color=c, ms=6, alpha=0.8,
+                label="not used (in eclipse, blended or outlier)" if j == len(rows) - 1 and nu.any() else None)
         rx.errorbar(ph[k], (A[v] - mp)[k], A[ev][k], fmt="o", ms=3, color=c, elinewidth=0.6)
     ax.axhline(fit["gamma"], color="0.7", lw=0.8, ls=":")
     for a in (ax, rx):
         for x in (0, 0.5):
             a.axvline(x, color="0.85", lw=0.8, zorder=0)
+        for c0, wd in eclipses:
+            if np.isfinite(c0) and np.isfinite(wd):
+                for off in (-1, 0, 1):
+                    a.axvspan(c0 + off - wd / 2, c0 + off + wd / 2, color="0.93", zorder=-1, lw=0)
+        a.set_xlim(-0.25, 0.75)
         a.spines[["top", "right"]].set_visible(False)
     rx.axhline(0, color="0.6", lw=0.8)
     ax.set_ylabel("RV (km/s)"); rx.set_ylabel("O−C"); rx.set_xlabel("phase (TESS ephemeris; 0 = primary eclipse)")
@@ -580,11 +716,16 @@ def rv_summary_figure(t, out):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     fig, ax = plt.subplots(1, 2, figsize=(11, 4.6), constrained_layout=True)
+    good = np.asarray(t["good"], bool) if "good" in t.colnames else np.ones(len(t), bool)
     for col, gcol, lab, c in (("k1", "gaia_k1", "K1", STAR_COLORS[0]), ("k2", "gaia_k2", "K2", STAR_COLORS[1])):
         x, y = np.abs(np.asarray(t[gcol], float)), np.abs(np.asarray(t[col], float))
         m = np.isfinite(x) & np.isfinite(y)
-        if m.any():
-            ax[0].scatter(x[m], y[m], s=16, color=c, edgecolors="white", linewidths=0.4, label=f"{lab} ({m.sum()})")
+        if (m & good).any():
+            ax[0].scatter(x[m & good], y[m & good], s=16, color=c, edgecolors="white", linewidths=0.4,
+                          label=f"{lab} ({(m & good).sum()})")
+        if (m & ~good).any():
+            ax[0].scatter(x[m & ~good], y[m & ~good], s=18, color="0.6", marker="x", linewidths=0.8,
+                          label=f"{lab}, fit flagged ({(m & ~good).sum()})")
     lim = ax[0].get_xlim()[1] if len(t) else 1
     ax[0].plot([0, lim], [0, lim], color="0.6", lw=0.8)
     ax[0].set_xlabel("Gaia solution K (km/s)"); ax[0].set_ylabel("this fit, TESS ephemeris (km/s)")
@@ -592,7 +733,7 @@ def rv_summary_figure(t, out):
     d = np.asarray(t["double"], bool)
     m1, m2 = np.asarray(t["m1_sin3i"], float), np.asarray(t["m2_sin3i"], float)
     e1, e2 = np.asarray(t["m1_sin3i_err"], float), np.asarray(t["m2_sin3i_err"], float)
-    m = d & np.isfinite(m1) & np.isfinite(m2)
+    m = d & np.isfinite(m1) & np.isfinite(m2) & good
     if m.any():
         ax[1].errorbar(m1[m], m2[m], xerr=e1[m], yerr=e2[m], fmt="o", ms=3.5, color=STAR_COLORS[0],
                        mec="white", mew=0.4, elinewidth=0.5, alpha=0.9)
@@ -601,7 +742,7 @@ def rv_summary_figure(t, out):
     else:
         ax[1].text(0.5, 0.5, "no double-lined fits", ha="center", transform=ax[1].transAxes, color="0.4")
     ax[1].set_xlabel("M1 sin³i (M☉)"); ax[1].set_ylabel("M2 sin³i (M☉)")
-    ax[1].set_title(f"Double-lined fits: {int(m.sum())} systems", fontsize=10, loc="left")
+    ax[1].set_title(f"Double-lined fits not flagged: {int(m.sum())} systems", fontsize=10, loc="left")
     for a in ax:
         a.spines[["top", "right"]].set_visible(False)
     fig.savefig(out, dpi=130); plt.close(fig)
