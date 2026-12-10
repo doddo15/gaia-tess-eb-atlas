@@ -11,7 +11,8 @@ source each, the ID only in the file name (datalink.split_by_source handles both
 
 Standard epoch-RV table (one row per transit): source_id, transit_id, kind ('single'/'double'),
 time_gaia (obs_time_rv, d), bary_corr_s (obs_time_bary_corr in seconds), rv1, rv1_err, ok1, rv2,
-rv2_err, ok2 (NaN / False for single), reordered, assumed_sb2, outlier_status, grvs_mag, snr.
+rv2_err, ok2 (NaN / False for single), reordered, assumed_sb2, outlier_status, template_teff1,
+template_teff2 (the RVS templates Gaia used, DOUBLE only: low values flag M dwarfs), grvs_mag, snr.
 
 Velocities are already barycentric (rad_vel_bary_corr is the correction that was applied). Whether
 obs_time_rv is already barycentric is not stated in the layout: obs_time_bary_corr (a few hundred
@@ -28,7 +29,8 @@ from .ephemeris import gaia_time_to_btjd
 RETRIEVAL = {"single": "EPOCH_PARAMETERS_RVS_SINGLE", "double": "EPOCH_PARAMETERS_RVS_DOUBLE"}
 DR4_RELEASE = "Gaia DR4"
 STANDARD = ("source_id", "transit_id", "kind", "time_gaia", "bary_corr_s", "rv1", "rv1_err", "ok1",
-            "rv2", "rv2_err", "ok2", "reordered", "assumed_sb2", "outlier_status", "grvs_mag", "snr")
+            "rv2", "rv2_err", "ok2", "reordered", "assumed_sb2", "outlier_status", "template_teff1",
+            "template_teff2", "grvs_mag", "snr")
 
 
 def _get(tab, name, n, fill=np.nan, dtype=float):
@@ -73,6 +75,8 @@ def standardize(tab, kind, source_id=None):
     out["reordered"] = _get(tab, "is_reordered", n, dtype=bool)
     out["assumed_sb2"] = _get(tab, "rv_assumed_sb2", n, dtype=bool)
     out["outlier_status"] = _get(tab, "outlier_status", n, fill=0).astype(np.int16)
+    out["template_teff1"] = _get(tab, "template_teff_primary", n)     # DOUBLE only: Gaia's template per star
+    out["template_teff2"] = _get(tab, "template_teff_secondary", n)
     out["grvs_mag"] = _get(tab, "grvs_mag", n)
     out["snr"] = _get(tab, "expected_sig_to_noise", n)
     for c, u in (("time_gaia", "d"), ("bary_corr_s", "s"), ("rv1", "km/s"), ("rv1_err", "km/s"),

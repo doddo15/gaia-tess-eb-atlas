@@ -14,6 +14,7 @@ dependencies = ["numpy", "astropy>=6", "matplotlib"]
 [project.optional-dependencies]
 online = ["astroquery>=0.4.11", "lightkurve>=2.4", "pygaia", "polars>=1.0", "tess-point"]
 dev = ["pytest"]
+mirror = ["pyarrow>=12"]
 
 [project.scripts]
 ebatlas-build = "ebatlas.atlas:main"

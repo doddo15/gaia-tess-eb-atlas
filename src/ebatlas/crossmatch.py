@@ -387,12 +387,7 @@ def dr4_flags(dr4_ids, schema="gaiadr4"):
     Returns (table, column used for epoch-photometry availability or None).
     """
     t = _in_list_query(f"SELECT * FROM {schema}.all_source_flags WHERE source_id IN ({{ids}})", dr4_ids)
-    col = None
-    if len(t):
-        low = {c.lower(): c for c in t.colnames}
-        col = low.get("has_epoch_photometry") or next(
-            (c for l, c in low.items() if "epoch_photometry" in l and "ccd" not in l), None)
-    return t, col
+    return t, flags_epoch_photometry_column(t)
 
 
 def dr4_membership(dr4_ids, table, schema="gaiadr4"):
@@ -414,13 +409,34 @@ def dr3_to_dr4(dr3_ids, cfg=None, membership=DR4_MEMBERSHIP):
     warning if all_source_flags has no such column), flag_* (all_source_flags has_* columns),
     in_<table> for each membership table (masked -> table unavailable).
     """
-    import warnings
     c = {**DR4_XMATCH, **(cfg or {})}
     best = resolve_dr4_matches(dr4_neighbours(dr3_ids, c))
     if len(best) == 0:
         return best
     d4 = [int(x) for x in best["dr4_source_id"]]
-    flags, col = dr4_flags(d4, c["schema"])
+    flags, _ = dr4_flags(d4, c["schema"])
+    return assemble_dr4_xmatch(best, flags, {tbl: dr4_membership(d4, tbl, c["schema"]) for tbl in membership})
+
+
+def flags_epoch_photometry_column(flags):
+    """Name of the all_source_flags column that says a source has epoch photometry, or None."""
+    if not len(flags):
+        return None
+    low = {c.lower(): c for c in flags.colnames}
+    return low.get("has_epoch_photometry") or next(
+        (c for l, c in low.items() if "epoch_photometry" in l and "ccd" not in l), None)
+
+
+def assemble_dr4_xmatch(best, flags, memberships):
+    """The stage-2 table from its pieces, whatever their source (archive queries or a local copy).
+
+    best: resolve_dr4_matches output; flags: all_source_flags rows (source_id + has_* columns);
+    memberships: {table: set of DR4 IDs in it, or None if unknown}.
+    """
+    import warnings
+    best = best.copy()
+    d4 = [int(x) for x in best["dr4_source_id"]]
+    col = flags_epoch_photometry_column(flags)
     fl = {int(r["source_id"]): r for r in flags} if len(flags) else {}
     if col is None:
         warnings.warn("all_source_flags has no epoch-photometry column; columns are: "
@@ -429,8 +445,7 @@ def dr3_to_dr4(dr3_ids, cfg=None, membership=DR4_MEMBERSHIP):
     for fc in (flags.colnames if len(flags) else []):
         if fc.lower().startswith("has_") and fc != col:
             best[f"flag_{fc.lower()}"] = [bool(_bool_col([fl[i][fc]])[0]) if i in fl else False for i in d4]
-    for tbl in membership:
-        mem = dr4_membership(d4, tbl, c["schema"])
+    for tbl, mem in memberships.items():
         if mem is None:
             best[f"in_{tbl}"] = np.ma.masked_all(len(best), dtype=bool)
         else:

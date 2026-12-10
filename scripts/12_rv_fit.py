@@ -236,6 +236,9 @@ def main():
         if f is None:
             continue
         r = {**d, **{k: v for k, v in f.items() if not k.startswith("_")}, "kind": str(tab["kind"][0])}
+        for k in ("template_teff1", "template_teff2"):          # Gaia's RVS template (DOUBLE files): M dwarfs show here
+            v = np.asarray(tab[k], float) if k in tab.colnames else np.array([np.nan])
+            r[f"gaia_{k}"] = float(np.nanmedian(v)) if np.isfinite(v).any() else np.nan
         for k in ("m1_sin3i", "m1_sin3i_err", "m2_sin3i", "m2_sin3i_err", "q", "mass_function", "mass_function_err"):
             r.setdefault(k, np.nan)
         s3 = np.sin(np.radians(d["inclination"])) ** 3 if np.isfinite(d["inclination"]) else np.nan
@@ -291,6 +294,8 @@ def report(t, decided):
          f"- Single-lined fits with K1 < 0 (visible star eclipsed at the secondary eclipse, or times off): {int(np.sum(t['phase_reversed']))}",
          f"- Double-lined fits whose two K have opposite signs (not a clean SB2 fit): {int(np.sum(t['signs_disagree']))}",
          f"- Period doubled (2 × TESS fits better): {int(np.sum(t['period_doubled']))}",
+         f"- Gaia's RVS template cooler than 4000 K for a star (M dwarf; RVS velocities less reliable): "
+         f"{int(np.sum((np.asarray(t['gaia_template_teff1'], float) < 4000) | (np.asarray(t['gaia_template_teff2'], float) < 4000)))}",
          f"- RV curve shifted from the TESS ephemeris (> 0.01 of the orbit, capped Δχ² > 25): {int(np.sum(shifted(t)))}"
          " (ephemeris off at the Gaia epochs, a time-system problem, or a third body)",
          f"- Not flagged (raw χ²ν < 10, no sign problem, e not at its limit): {good.sum()}", ""]
