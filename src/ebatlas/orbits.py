@@ -42,7 +42,12 @@ ORBIT_COLUMNS = {
     "mass_ratio": ("mass_ratio",),
     "inclination": ("inclination",),
     "significance": ("significance",),
-    "goodness_of_fit": ("goodness_of_fit",),
+    "goodness_of_fit": ("goodness_of_fit", "gof"),
+    "t_periastron": ("t_periastron",),
+    "node": ("pos_ascending_node", "ascending_node"),
+    "a0": ("semi_major_axis", "a0"),
+    "parallax": ("parallax",),
+    "flags": ("flags",),
 }
 
 
@@ -488,10 +493,11 @@ def compare_solutions(sol, ebs, table_name):
     Perr = _col(sol, "period_error")
     K1, K2, gam, sig = _col(sol, "k1"), _col(sol, "k2"), _col(sol, "gamma"), _col(sol, "significance")
     q, inc = _col(sol, "mass_ratio"), _col(sol, "inclination")
+    tp, node, a0, plx, fl = (_col(sol, k) for k in ("t_periastron", "node", "a0", "parallax", "flags"))
     nan = np.full(len(sol), np.nan)
     st = st if st is not None else np.full(len(sol), "RVS" if table_name == "rvs_two_body_orbit" else "")
-    P, Perr, e, w, K1, K2, gam, sig, q, inc = (x if x is not None else nan
-                                               for x in (P, Perr, e, w, K1, K2, gam, sig, q, inc))
+    P, Perr, e, w, K1, K2, gam, sig, q, inc, tp, node, a0, plx, fl = (
+        x if x is not None else nan for x in (P, Perr, e, w, K1, K2, gam, sig, q, inc, tp, node, a0, plx, fl))
     rows = []
     for i, sid in enumerate(np.asarray(sol["source_id"], np.int64)):
         for eb in by.get(int(sid), []):
@@ -510,6 +516,8 @@ def compare_solutions(sol, ebs, table_name):
                        ecosw_gaia=float(ecw_gaia), ecosw_tess=ecw_tess,
                        gamma=float(gam[i]), k1=float(K1[i]), k2=float(K2[i]), significance=float(sig[i]),
                        mass_ratio=float(q[i]), inclination=float(inc[i]),
+                       period_error=float(Perr[i]), t_periastron=float(tp[i]), node_deg=float(node[i]),
+                       a0=float(a0[i]), parallax=float(plx[i]), flags=float(fl[i]),
                        k2_from_q=False, m1=np.nan, m2=np.nan,
                        triage_class=str(eb["triage_class"]), host=host_status(eb["triage_class"]),
                        trusted=host_status(eb["triage_class"]) == "confirmed")

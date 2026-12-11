@@ -14,6 +14,9 @@ On the mirror (a Binder terminal, or `!python ...` in a notebook):
     python mirror_extract.py tebc_mirror_targets.csv --out ~/extract_test --sample 50   # time it first
     python mirror_extract.py tebc_mirror_targets.csv --out ~/extract_tebc
     python mirror_extract.py tebc_mirror_targets.csv --out ~/extract_tebc --heavy   # + RVS epoch spectra, epoch astrometry
+    python mirror_extract.py tebc_mirror_targets.csv --out ~/extract_tebc --nss-control 30000
+        # + nss_control.parquet: a random sample of Gaia astrometric orbits of OTHER stars (step 13's
+        #   control for Gaia's inclination bias); only a few columns, but it reads every NssTwoBodyOrbit file
     cd ~ && tar czf extract_tebc.tgz extract_tebc        # then download it from the file browser
 
 Mirror layout (from its AGENTS.md, Dec 2026): <root>/<Group>/<Table>/data/region=<cell>/sector_<nnn>/*.parquet,
@@ -166,6 +169,43 @@ def extract(root, folder, ids, cells, key="source_id", key_ids_for_cells=None, w
 
 
 # ------------------------------------------------------------------------------ targets
+CONTROL_COLUMNS = ["source_id", "solution_type", "period", "eccentricity", "inclination", "significance",
+                   "semi_major_axis", "parallax"]
+
+
+def nss_control(root, exclude, n, workers=8, seed=1):
+    """A random sample of astrometric orbits (solution_type containing 'Orbital' or starting 'Astro')
+    from every NssTwoBodyOrbit file, without our targets: the control for Gaia's inclination bias."""
+    import pyarrow as pa
+    import pyarrow.compute as pc
+    import pyarrow.parquet as pq
+    files = sorted((root / "Non-single_stars/NssTwoBodyOrbit/data").rglob("*.parquet"))
+    t0 = time.time()
+
+    def one(f):
+        pf = pq.ParquetFile(f)
+        cols = [c for c in CONTROL_COLUMNS if c in pf.schema_arrow.names]
+        t = pf.read(columns=cols)
+        st = pc.cast(t.column("solution_type"), pa.string())
+        m = pc.or_(pc.match_substring(st, "Orbital"), pc.starts_with(st, "Astro"))
+        return t.filter(m)
+
+    parts = []
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        for i, t in enumerate(ex.map(one, files), 1):
+            parts.append(t)
+            if i % 300 == 0:
+                say(f"    {i}/{len(files)} files")
+    tab = pa.concat_tables(parts)
+    sid = tab.column("source_id").to_numpy()
+    keep = np.flatnonzero(~np.isin(sid, np.fromiter(exclude, np.int64, len(exclude))))
+    rng = np.random.default_rng(seed)
+    pick = np.sort(rng.choice(keep, size=min(n, len(keep)), replace=False)) if len(keep) else keep
+    out = tab.take(pa.array(pick))
+    return out, dict(files=len(files), astrometric_orbits=int(len(keep)), sampled=int(out.num_rows),
+                     seconds=round(time.time() - t0, 1))
+
+
 def read_targets(path):
     import csv
     d3, d4 = [], []
@@ -209,6 +249,8 @@ def main(argv=None):
     ap.add_argument("--heavy", action="store_true", help=f"also {' '.join(HEAVY)} (much bigger)")
     ap.add_argument("--workers", type=int, default=8, help="parallel file reads")
     ap.add_argument("--overwrite", action="store_true")
+    ap.add_argument("--nss-control", type=int, metavar="N",
+                    help="also write nss_control.parquet: N random astrometric orbits of stars not in the targets")
     ap.add_argument("--sample", type=int, help="only the first N targets (to time a run before the full one)")
     a = ap.parse_args(argv)
     import pyarrow.parquet as pq
@@ -265,6 +307,16 @@ def main(argv=None):
         manifest[name] = {**st, "folder": folder}
         say(f"  {st['ids_found']} of {st['ids_asked']} sources, {st['rows']} rows, {st['files']} files, {st['seconds']} s")
         manifest_f.write_text(json.dumps(manifest, indent=1))
+    if a.nss_control:
+        f = out / "nss_control.parquet"
+        if f.exists() and not a.overwrite:
+            say("nss_control: already extracted, skipped")
+        else:
+            say(f"nss_control: sampling {a.nss_control} astrometric orbits of other stars ...")
+            tab, st = nss_control(root, set(int(i) for i in ids), a.nss_control, a.workers)
+            pq.write_table(tab, f)
+            manifest["nss_control"] = st
+            say(f"  {st}")
     manifest_f.write_text(json.dumps(manifest, indent=1))
     say(f"done -> {out}  (tar czf it and download; then gaia_mirror.py import)")
     return 0

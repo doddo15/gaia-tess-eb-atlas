@@ -18,20 +18,28 @@ migrate_layout.log
 # --- Run outputs: nothing per source, no old runs ---
 runs/
 slurm_logs/
+verify_dr3*/
+*_oc/
 
 # --- Atlases, atlas/<catalog>/: keep only the small summaries ---
-# kept: summary.csv, <step>/<step>_report.md and the summary figures one level down
+# kept: summary.csv, <step>/<step>_report.md and the summary figures (one level down, or in <step>/figures/)
 atlas/*/**
 !atlas/*/
 !atlas/*/summary.csv
 !atlas/*/*/
-!atlas/*/triage/triage_report.md
-!atlas/*/orbits/orbits_report.md
-!atlas/*/rv/rv_report.md
+!atlas/*/*/*_report.md
 !atlas/*/*/*.png
+!atlas/*/*/figures/
+!atlas/*/*/figures/*.png
+!atlas/*/*/figures/*.pdf
 atlas/*/*/pages/
 atlas/*/*/TIC*.png
 
 # --- Pre-release Gaia data: never commit ---
 tests/private/
 private_figures/
+
+# --- Local DR4 extracts: imported into data/<catalog>/mirror/, then deleted ---
+extract_*/
+extract_*.tgz
+extract_*.tar.gz
