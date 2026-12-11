@@ -118,6 +118,8 @@ def main():
         r["ecosw_swapped"] = swapped_labels(r["gaia_type"], r["gaia_ecosw"], r["tess_ecosw"])
         rows.append(r)
     t = Table(rows=rows)
+    from ebatlas.morphology import attach, lookup
+    attach(t, lookup(cat))
     t.write(out / "inner_orbits.csv", format="ascii.csv", overwrite=True)
     rv = Path(a.atlas) / "rv" / "rv_fits.csv"
     rvf = Table.read(rv, format="ascii.csv") if rv.exists() else None
@@ -132,6 +134,14 @@ def swapped_labels(gaia_type, g, s, min_abs=0.02):
     swapped: both clearly non-zero, opposite signs, |g + s| < |g - s|."""
     return bool(str(gaia_type) in SB2_TYPES and np.isfinite(g) and np.isfinite(s) and abs(g) > min_abs
                 and abs(s) > min_abs and abs(g + s) < abs(g - s))
+
+
+def _morph_ok(t, analysis):
+    """Rows whose morphology class may enter `analysis` (all rows if there is no morph_class)."""
+    from ebatlas.morphology import allowed
+    if "morph_class" not in t.colnames:
+        return np.ones(len(t), bool)
+    return allowed(t["morph_class"], analysis)
 
 
 def _gaia_ok(t, trusted_only=True):
@@ -169,8 +179,9 @@ def figures(t, a, out):
     P = np.asarray(t["period"], float)
     ec_t = np.abs(np.asarray(t["tess_ecosw"], float))
     e_g = np.asarray(t["gaia_e"], float)
-    g = _gaia_ok(t)
-    m = np.isfinite(ec_t) & np.isfinite(P)
+    circ = _morph_ok(t, "circularization")
+    g = _gaia_ok(t) & circ
+    m = np.isfinite(ec_t) & np.isfinite(P) & circ
     written = []
 
     # e against P
@@ -198,7 +209,7 @@ def figures(t, a, out):
 
     # e cos w: Gaia against TESS
     a1, b1 = np.asarray(t["tess_ecosw"], float), np.asarray(t["gaia_ecosw"], float)
-    mm = np.isfinite(a1) & np.isfinite(b1) & (np.asarray(t["gaia_alias"], float) == 1)
+    mm = np.isfinite(a1) & np.isfinite(b1) & (np.asarray(t["gaia_alias"], float) == 1) & _morph_ok(t, "ecosw")
     sw = np.asarray(t["ecosw_swapped"]).astype(str) == "True"
     sb1 = np.asarray(t["gaia_type"]).astype(str) == "SB1"
     fig, ax = new_figure(3.2, 3.2)
@@ -227,8 +238,9 @@ def figures(t, a, out):
 
 def report(t, a, rvf):
     P = np.asarray(t["period"], float)
-    g = _gaia_ok(t)
-    ec_t = np.abs(np.asarray(t["tess_ecosw"], float)); m = np.isfinite(ec_t) & np.isfinite(P)
+    circ = _morph_ok(t, "circularization")
+    g = _gaia_ok(t) & circ
+    ec_t = np.abs(np.asarray(t["tess_ecosw"], float)); m = np.isfinite(ec_t) & np.isfinite(P) & circ
     e_g = np.asarray(t["gaia_e"], float)
     L = [f"# Inner orbits of {len(t)} EBs: {np.sum(np.asarray(t['gaia_type']).astype(str) != '')} with a Gaia orbit on the "
          f"TESS period (alias 1: {_gaia_ok(t, False).sum()}; eccentricity trusted: {g.sum()}), {m.sum()} with a TESS "
@@ -238,14 +250,26 @@ def report(t, a, rvf):
     d, sw = _delta_ecosw(t)
     L[-2] = "| Gaia solution | EBs | median |Δ e cos ω| | 90% | star labels swapped (double-lined) |"
     L[-1] = "|---|---|---|---|---|"
+    eok = _morph_ok(t, "ecosw")
     for s in PREFER:
-        k = (st == s) & np.isfinite(d) & (np.asarray(t["gaia_alias"], float) == 1)
+        k = (st == s) & np.isfinite(d) & (np.asarray(t["gaia_alias"], float) == 1) & eok
         if k.sum():
             L.append(f"| {s} | {k.sum()} | {np.median(np.abs(d[k])):.3f} | {np.percentile(np.abs(d[k]), 90):.3f} | "
                      f"{(sw & k).sum() if s in SB2_TYPES else '–'} |")
     L += ["", "Gaia SB1 eccentricities are left out of the circularization below: on EBs that TESS shows to be circular "
           f"(|e cos ω| < 0.005), {np.sum((st == 'SB1') & (np.abs(np.asarray(t['tess_ecosw'], float)) < 0.005) & (np.abs(np.asarray(t['gaia_ecosw'], float)) > 0.05))} "
           "SB1 solutions have |e cos ω| > 0.05.", "", "## Circularization", ""]
+    if "morph_class" in t.colnames:
+        mc = np.asarray(t["morph_class"]).astype(str)
+        L.insert(2, "Morphology (TEBC morph_coeff; Matijevič et al. 2012 classes, eclipse widths where there is none): "
+                 + ", ".join(f"{k} {np.sum(mc == k)}" for k in ("detached", "semidetached", "overcontact", "ellipsoidal", "unknown"))
+                 + ". The e cos ω comparison leaves out overcontact and ellipsoidal systems (secondary at 0.5 by geometry); "
+                 "circularization uses detached and unclassified systems only (semi-detached ones stay circular through "
+                 "mass transfer at any period).\n")
+        sd = (mc == "semidetached") & np.isfinite(ec_t) & np.isfinite(P)
+        if sd.sum() >= 20:
+            L.append(f"- For comparison, semi-detached: {np.mean(ec_t[sd] > a.ecosw_min):.0%} of {sd.sum()} have TESS "
+                     f"|e cos ω| > {a.ecosw_min} (median P {np.median(P[sd]):.1f} d)")
     for lab, PP, ecc in ((f"Gaia e > {a.e_min} (eclipsing and double-lined solutions)", P[g], e_g[g] > a.e_min),
                          (f"TESS |e cos ω| > {a.ecosw_min}", P[m], ec_t[m] > a.ecosw_min),
                          ("TESS |e cos ω| > 0.01 (inside the noise floor: ~30% 'eccentric' even below 3 d)", P[m], ec_t[m] > 0.01)):

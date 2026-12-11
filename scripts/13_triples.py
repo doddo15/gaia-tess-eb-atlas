@@ -15,7 +15,7 @@ it the alignment test is against isotropy only, which ignores Gaia's own prefere
 
 Writes atlas/<name>/triples/: triples.csv (one row per solution and EB), triples_report.md,
 alignment.json, figures/ (one panel per file, png + pdf: p1_p2, p2_e2, cos_i2, cos_i2_by_period_ratio,
-cos_i2_by_e2, etv_over_rv, outer_fraction_vs_p1) and pages/<eb_id>_<solution>_<P>d.png (TESS O-C with
+cos_i2_by_e2, etv_over_rv, outer_fraction_vs_p1, outer_fraction_vs_p1_by_morphology) and pages/<eb_id>_<solution>_<P>d.png (TESS O-C with
 the predicted light-time curve) for every outer orbit with timings.
 """
 import argparse
@@ -233,18 +233,44 @@ def figures(t, control, base, out):
             ax.set_xscale("log"); ax.set_ylim(0, None)
             ax.set_xlabel(r"$P_1$ (d)"); ax.set_ylabel("EBs with a Gaia outer orbit (%)")
             written.append(save(fig, out / "outer_fraction_vs_p1"))
+        if "morph_class" in base.colnames:
+            mc = np.asarray(base["morph_class"]).astype(str)
+            fig, ax = new_figure()
+            drew = False
+            for lab, classes, col, mk, dx in (("Detached", ("detached",), INK, "o", 0.97),
+                                              ("Semi-detached", ("semidetached",), ACCENT, "s", 1.0),
+                                              ("Overcontact", ("overcontact",), ACCENT2, "D", 1.03)):
+                cx, fy, fey = [], [], []
+                for lo, hi in zip(edges[:-1], edges[1:]):
+                    m = (bp >= lo) & (bp < hi) & np.isin(mc, classes)
+                    if m.sum() >= 30:
+                        cx.append(np.sqrt(lo * hi) * dx); fy.append(has[m].mean()); fey.append(binomial_err(has[m].sum(), m.sum()))
+                if cx:
+                    drew = True
+                    ax.errorbar(cx, np.array(fy) * 100, np.array(fey) * 100, fmt=mk, ms=3.5, color=col, mfc=col,
+                                elinewidth=0.7, capsize=0, label=lab)
+            if drew:
+                ax.set_xscale("log"); ax.set_ylim(0, None)
+                ax.set_xlabel(r"$P_1$ (d)"); ax.set_ylabel("EBs with a Gaia outer orbit (%)")
+                ax.legend(loc="upper right")
+                written.append(save(fig, out / "outer_fraction_vs_p1_by_morphology"))
+            else:
+                import matplotlib.pyplot as plt
+                plt.close(fig)
     return written
 
 
-def tertiary_fraction(t, base, edges=(0.2, 0.6, 1.0, 2.0, 3.0, 5.0, 10.0, 30.0)):
-    """Rows (P1 range, EBs, with an outer orbit, fraction, error)."""
+def tertiary_fraction(t, base, edges=(0.2, 0.6, 1.0, 2.0, 3.0, 5.0, 10.0, 30.0), morph=None):
+    """Rows (P1 range, EBs, with an outer orbit, fraction, error); morph: only EBs of these classes."""
     from ebatlas.figstyle import binomial_err
     idx = one_solution_per_eb(t)
     has = np.isin(np.asarray(base["eb_id"]).astype(str), np.asarray(t["eb_id"]).astype(str)[idx])
     bp = np.asarray(base["period"], float)
+    keep = np.ones(len(bp), bool) if morph is None or "morph_class" not in base.colnames else \
+        np.isin(np.asarray(base["morph_class"]).astype(str), morph)
     rows = []
     for lo, hi in zip(edges[:-1], edges[1:]):
-        m = (bp >= lo) & (bp < hi)
+        m = (bp >= lo) & (bp < hi) & keep
         if m.sum():
             rows.append((lo, hi, int(m.sum()), int(has[m].sum()), float(has[m].mean()), float(binomial_err(has[m].sum(), m.sum()))))
     return rows
@@ -257,13 +283,16 @@ def base_sample(catalog, name, triage_file):
         cat = load_catalog(catalog, name)
     except Exception:
         return None
+    from ebatlas.morphology import lookup
     per = {str(r["eb_id"]): _f(r["period"]) for r in cat}
+    lut = lookup(cat)
     ids = list(per)
     if Path(triage_file).exists():
         tr = Table.read(triage_file, format="ascii.csv")
         cl = np.asarray(tr["class"]).astype(str) if "class" in tr.colnames else np.full(len(tr), "")
         ids = [str(e) for e, c in zip(tr["eb_id"], cl) if c != "off_target" and str(e) in per]
-    return Table({"eb_id": ids, "period": [per[e] for e in ids]})
+    return Table({"eb_id": ids, "period": [per[e] for e in ids],
+                  "morph_class": [lut[e][1] for e in ids], "morph_coeff": [lut[e][0] for e in ids]})
 
 
 def main():
@@ -345,13 +374,24 @@ def main():
                     out / "pages" / f"{eb}_{d['solution_type']}_{int(round(d['gaia_period']))}d.png")
             n_pages += 1
     t = Table(rows=rows)
+    base = base_sample(a.catalog, a.name, tri)
+    from ebatlas.morphology import allowed, attach, lookup
+    try:
+        from ebatlas.catalogs import load_catalog
+        attach(t, lookup(load_catalog(a.catalog, a.name)))
+    except Exception:
+        attach(t, {})
     t.write(out / "triples.csv", format="ascii.csv", overwrite=True)
     cls = np.asarray(t["triple_class"]).astype(str)
+    # the alignment test assumes an edge-on inner orbit: ellipsoidal variables need not eclipse
+    cls_al = np.where(allowed(t["morph_class"], "alignment"), cls, "excluded")
     inc = np.asarray(t["inclination"], float)
     sig = np.asarray(t["significance"], float)
     ctrl_inc = None if control is None else np.asarray(control["inclination"], float)
-    idx = one_orbit_per_eb(t["eb_id"], cls, t["solution_type"], inc)
+    idx = one_orbit_per_eb(t["eb_id"], cls_al, t["solution_type"], inc)
     al = alignment_stats(inc[idx], ctrl_inc, significance=sig[idx])
+    al["n_excluded_ellipsoidal"] = len(set(np.asarray(t["eb_id"]).astype(str)[(cls_al == "excluded")
+                                                                          & np.isin(cls, ("outer_confirmed", "outer_candidate"))]))
     al["n_solutions"] = int(np.sum(np.isin(cls, ("outer_confirmed", "outer_candidate"))
                                    & np.array([is_astrometric(s) for s in t["solution_type"]]) & np.isfinite(inc)))
     ac = np.abs(np.cos(np.radians(inc[idx])))
@@ -371,12 +411,19 @@ def main():
         if k.sum() >= 10:
             al_split[lab] = {**alignment_stats(inc[idx][k], ctrl_inc, significance=sig[idx][k]),
                              "mixture": aligned_fraction(ac[k], null=null)}
-    idc = one_orbit_per_eb(t["eb_id"], cls, t["solution_type"], inc, use_classes=("outer_confirmed",))
+    idc = one_orbit_per_eb(t["eb_id"], cls_al, t["solution_type"], inc, use_classes=("outer_confirmed",))
     al_conf = alignment_stats(inc[idc], significance=sig[idc]) if len(idc) >= 3 else {}
-    base = base_sample(a.catalog, a.name, tri)
+    mclass = np.asarray(t["morph_class"]).astype(str)[idx]
+    for lab in ("detached", "semidetached", "overcontact"):
+        k = mclass == lab
+        if k.sum() >= 10:
+            al_split[f"inner pair {lab}"] = {**alignment_stats(inc[idx][k], ctrl_inc, significance=sig[idx][k]),
+                                             "mixture": aligned_fraction(ac[k], null=null)}
     figures(t, control, base, out / "figures")
     frac = tertiary_fraction(t, base) if base is not None else []
-    rep = report(t, al, al_conf, al_split, ref_note, n_pages, control is not None, frac)
+    frac_m = {k: tertiary_fraction(t, base, morph=(k,)) for k in ("detached", "semidetached", "overcontact")} \
+        if base is not None and "morph_class" in base.colnames else {}
+    rep = report(t, al, al_conf, al_split, ref_note, n_pages, control is not None, frac, frac_m)
     (out / "triples_report.md").write_text(rep)
     (out / "alignment.json").write_text(json.dumps({"candidates_and_confirmed": al, "confirmed": al_conf,
                                                     "subsets": al_split}, indent=1))
@@ -395,7 +442,7 @@ def _per_eb(t, mask):
     return len(set(np.asarray(t["eb_id"]).astype(str)[mask]))
 
 
-def report(t, al, al_conf, al_split, ref_note, n_pages, has_control, frac=()):
+def report(t, al, al_conf, al_split, ref_note, n_pages, has_control, frac=(), frac_m=None):
     cls = np.asarray(t["triple_class"]).astype(str)
     eb = np.asarray(t["eb_id"]).astype(str)
     L = [f"# Gaia orbits on TESS EBs: inner pairs, third bodies, alignment ({len(t)} solution–EB pairs, "
@@ -471,7 +518,19 @@ def report(t, al, al_conf, al_split, ref_note, n_pages, has_control, frac=()):
               "| P1 (d) | EBs | with an outer orbit | % |", "|---|---|---|---|"]
         for lo, hi, n, k, f, fe in frac:
             L.append(f"| {lo:g}–{hi:g} | {n} | {k} | {100 * f:.1f} ± {100 * fe:.1f} |")
+        if frac_m:
+            L += ["", "By the inner pair's morphology (TEBC morph_coeff; Matijevič et al. 2012 classes): where the "
+                  "classes overlap in period, a difference is the morphology, not the period.", "",
+                  "| P1 (d) | " + " | ".join(frac_m) + " |", "|---|" + "---|" * len(frac_m)]
+            for i, (lo, hi, *_r) in enumerate(frac):
+                cells = []
+                for k in frac_m:
+                    row = [r for r in frac_m[k] if r[0] == lo]
+                    cells.append(f"{100 * row[0][4]:.1f} ± {100 * row[0][5]:.1f} ({row[0][2]})" if row and row[0][2] >= 10 else "–")
+                L.append(f"| {lo:g}–{hi:g} | " + " | ".join(cells) + " |")
     L += ["", "## Alignment of outer orbits with the eclipsing pairs (one astrometric orbit per EB)", "",
+          f"- Ellipsoidal inner pairs (morph_coeff > 0.8) left out: they need not be edge-on "
+          f"({al.get('n_excluded_ellipsoidal', 0)} EBs).",
           f"- {al['n']} EBs (from {al.get('n_solutions', al['n'])} solutions); median |cos i_out| {al['median_abs_cos']:.2f} "
           f"(isotropic 0.50); within ~12° of edge-on: {al['frac_edge_on']:.0%} (isotropic 20%)",
           f"- KS against isotropic: D = {al['ks_uniform_d']:.2f}, p = {al['ks_uniform_p']:.2g}"]

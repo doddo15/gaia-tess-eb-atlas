@@ -81,21 +81,37 @@ EBs with a confirmed or candidate outer orbit, out of every EB Gaia observed (tr
 | 5–10 | 558 | 19 | 3.4 ± 0.8 |
 | 10–30 | 426 | 11 | 2.6 ± 0.8 |
 
+By the inner pair's morphology (TEBC morph_coeff; Matijevič et al. 2012 classes): where the classes overlap in period, a difference is the morphology, not the period.
+
+| P1 (d) | detached | semidetached | overcontact |
+|---|---|---|---|
+| 0.2–0.6 | 6.7 ± 4.6 (30) | 7.7 ± 2.2 (143) | 7.8 ± 1.6 (269) |
+| 0.6–1 | 13.7 ± 4.8 (51) | 13.5 ± 2.4 (207) | 11.7 ± 4.1 (60) |
+| 1–2 | 12.3 ± 2.3 (204) | 10.0 ± 1.5 (389) | 9.8 ± 4.2 (51) |
+| 2–3 | 9.9 ± 1.7 (302) | 7.7 ± 1.9 (194) | 11.1 ± 7.4 (18) |
+| 3–5 | 5.4 ± 1.0 (467) | 7.9 ± 2.3 (139) | 0.0 ± 4.8 (21) |
+| 5–10 | 3.5 ± 0.8 (490) | 3.4 ± 2.4 (58) | – |
+| 10–30 | 2.5 ± 0.8 (401) | 4.8 ± 4.8 (21) | – |
+
 ## Alignment of outer orbits with the eclipsing pairs (one astrometric orbit per EB)
 
-- 278 EBs (from 358 solutions); median |cos i_out| 0.29 (isotropic 0.50); within ~12° of edge-on: 40% (isotropic 20%)
-- KS against isotropic: D = 0.23, p = 4.5e-13
-- KS against isotropic orbits through Gaia's fit noise at each orbit's significance (noise favours edge-on; this null has median 0.49, 20% edge-on): D = 0.22, p = 1.3e-12
-- KS against the control sample (30000 orbits, median |cos i| 0.50): D = 0.24, p = 3e-14. This is the comparison that counts: it includes Gaia's own inclination selection.
-- Mixture fit (aligned + isotropic): 32% (28%–38%) nearly coplanar, spread σ ≈ 10° (8–12°); with the noisy-isotropic null: 32% (28%–36%) nearly coplanar, spread σ ≈ 10° (8–12°); with the control as null: 34% (30%–38%) nearly coplanar, spread σ ≈ 10° (8–12°)
-- P_out < 1000 d: 168 EBs, median |cos i_out| 0.25, edge-on 44%, p(isotropic) = 2e-11, p(control) = 2.3e-12; 40% (34%–44%) nearly coplanar, spread σ ≈ 10° (8–12°)
-- P_out >= 1000 d: 110 EBs, median |cos i_out| 0.34, edge-on 35%, p(isotropic) = 0.0012, p(control) = 0.00042; 26% (18%–34%) nearly coplanar, spread σ ≈ 12° (4–20°)
-- P_out / P_in < 300: 91 EBs, median |cos i_out| 0.17, edge-on 53%, p(isotropic) = 2.3e-11, p(control) = 5e-12; 56% (48%–62%) nearly coplanar, spread σ ≈ 10° (8–12°)
-- P_out / P_in >= 300: 187 EBs, median |cos i_out| 0.34, edge-on 34%, p(isotropic) = 4.3e-05, p(control) = 9.3e-06; 24% (20%–30%) nearly coplanar, spread σ ≈ 12° (8–16°)
-- e_out < 0.3: 117 EBs, median |cos i_out| 0.20, edge-on 50%, p(isotropic) = 1.3e-11, p(control) = 2.2e-12; 52% (44%–58%) nearly coplanar, spread σ ≈ 12° (8–14°)
-- e_out >= 0.3: 161 EBs, median |cos i_out| 0.36, edge-on 33%, p(isotropic) = 0.0006, p(control) = 0.00018; 22% (18%–28%) nearly coplanar, spread σ ≈ 10° (6–14°)
-- significance >= 20: 204 EBs, median |cos i_out| 0.28, edge-on 40%, p(isotropic) = 9.5e-10, p(control) = 1.1e-10; 34% (28%–38%) nearly coplanar, spread σ ≈ 10° (8–12°)
-- Confirmed only (84 EBs): median |cos i_out| 0.24, p(isotropic) = 3.6e-09. Biased towards edge-on: sin i_out sets the light-time amplitude, so edge-on orbits are easier to confirm.
+- Ellipsoidal inner pairs (morph_coeff > 0.8) left out: they need not be edge-on (41 EBs).
+- 241 EBs (from 358 solutions); median |cos i_out| 0.26 (isotropic 0.50); within ~12° of edge-on: 44% (isotropic 20%)
+- KS against isotropic: D = 0.27, p = 7.9e-16
+- KS against isotropic orbits through Gaia's fit noise at each orbit's significance (noise favours edge-on; this null has median 0.49, 20% edge-on): D = 0.26, p = 2.7e-15
+- KS against the control sample (30000 orbits, median |cos i| 0.50): D = 0.28, p = 4.9e-17. This is the comparison that counts: it includes Gaia's own inclination selection.
+- Mixture fit (aligned + isotropic): 40% (36%–46%) nearly coplanar, spread σ ≈ 12° (10–14°); with the noisy-isotropic null: 40% (34%–44%) nearly coplanar, spread σ ≈ 12° (10–14°); with the control as null: 42% (36%–46%) nearly coplanar, spread σ ≈ 12° (10–14°)
+- P_out < 1000 d: 145 EBs, median |cos i_out| 0.21, edge-on 49%, p(isotropic) = 1.5e-13, p(control) = 1.7e-14; 48% (42%–52%) nearly coplanar, spread σ ≈ 10° (8–12°)
+- P_out >= 1000 d: 96 EBs, median |cos i_out| 0.31, edge-on 35%, p(isotropic) = 0.00019, p(control) = 6.5e-05; 32% (24%–44%) nearly coplanar, spread σ ≈ 14° (10–26°)
+- P_out / P_in < 300: 88 EBs, median |cos i_out| 0.17, edge-on 55%, p(isotropic) = 2.1e-12, p(control) = 4.5e-13; 58% (50%–64%) nearly coplanar, spread σ ≈ 10° (8–12°)
+- P_out / P_in >= 300: 153 EBs, median |cos i_out| 0.31, edge-on 37%, p(isotropic) = 2.1e-06, p(control) = 4.3e-07; 32% (26%–38%) nearly coplanar, spread σ ≈ 14° (10–20°)
+- e_out < 0.3: 104 EBs, median |cos i_out| 0.18, edge-on 55%, p(isotropic) = 1.7e-12, p(control) = 3e-13; 56% (48%–62%) nearly coplanar, spread σ ≈ 10° (8–14°)
+- e_out >= 0.3: 137 EBs, median |cos i_out| 0.31, edge-on 35%, p(isotropic) = 1.9e-05, p(control) = 5.1e-06; 30% (24%–36%) nearly coplanar, spread σ ≈ 12° (10–18°)
+- significance >= 20: 175 EBs, median |cos i_out| 0.25, edge-on 43%, p(isotropic) = 1.8e-11, p(control) = 2e-12; 40% (36%–46%) nearly coplanar, spread σ ≈ 10° (8–14°)
+- inner pair detached: 108 EBs, median |cos i_out| 0.20, edge-on 50%, p(isotropic) = 2.1e-09, p(control) = 5.6e-10; 42% (36%–48%) nearly coplanar, spread σ ≈ 6° (4–8°)
+- inner pair semidetached: 100 EBs, median |cos i_out| 0.30, edge-on 37%, p(isotropic) = 2.5e-05, p(control) = 7.8e-06; 36% (28%–44%) nearly coplanar, spread σ ≈ 14° (10–22°)
+- inner pair overcontact: 33 EBs, median |cos i_out| 0.25, edge-on 42%, p(isotropic) = 0.00021, p(control) = 0.00013; 58% (42%–78%) nearly coplanar, spread σ ≈ 18° (12–32°)
+- Confirmed only (77 EBs): median |cos i_out| 0.21, p(isotropic) = 9e-10. Biased towards edge-on: sin i_out sets the light-time amplitude, so edge-on orbits are easier to confirm.
 - Per system only a lower limit exists: |90° − i_out| (column min_mutual_inc), since the inner orbit's orientation on the sky is unknown.
 
 ## Confirmed third bodies: 114 solutions on 85 EBs

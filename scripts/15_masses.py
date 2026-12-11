@@ -50,7 +50,7 @@ def spectral_class(teff):
     return out
 
 
-def build(rv, teff_by_eb, teff_min, teff_max):
+def build(rv, teff_by_eb, teff_min, teff_max, morph=None):
     d = _bool(rv, "double") & _bool(rv, "good")
     t = rv[d]
     ids = np.asarray(t["eb_id"]).astype(str)
@@ -65,8 +65,10 @@ def build(rv, teff_by_eb, teff_min, teff_max):
     out["prec_m2"] = out["m2_sin3i_err"] / out["m2_sin3i"]
     out["spectral_class"] = spectral_class(out["teff"])
     cool_template = np.asarray(out["gaia_template_teff1"], float) < 4000
+    from ebatlas.morphology import allowed, attach
+    attach(out, morph or {})
     out["fgk"] = (np.asarray(out["teff"]) >= teff_min) & (np.asarray(out["teff"]) < teff_max) & ~cool_template \
-        & np.isfinite(np.asarray(out["prec_m1"])) & (np.asarray(out["m1_sin3i"]) > 0)
+        & np.isfinite(np.asarray(out["prec_m1"])) & (np.asarray(out["m1_sin3i"]) > 0) & allowed(out["morph_class"], "masses")
     return out
 
 
@@ -146,8 +148,13 @@ def report(t, n_fits, n_double, teff_min, teff_max):
     p1, p2 = np.asarray(t["prec_m1"], float), np.asarray(t["prec_m2"], float)
     L = [f"# Stellar masses from Gaia epoch RVs: {len(t)} double-lined EBs with trusted fits", "",
          f"- Step 12: {n_fits} fits, {n_double} double-lined; {len(t)} double-lined and not flagged.",
-         f"- FGK ({teff_min:g} ≤ Teff < {teff_max:g} K, RVS template not cooler than 4000 K): {fgk.sum()} EBs, "
-         f"{2 * fgk.sum()} stars.",
+         f"- FGK ({teff_min:g} ≤ Teff < {teff_max:g} K, RVS template not cooler than 4000 K, not overcontact or "
+         f"ellipsoidal): {fgk.sum()} EBs, {2 * fgk.sum()} stars.",
+         "- Morphology of the trusted double-lined fits: " + ", ".join(
+             f"{k} {np.sum(np.asarray(t['morph_class']).astype(str) == k)}"
+             for k in ("detached", "semidetached", "overcontact", "ellipsoidal", "unknown")) +
+         ". Overcontact K values are biased by blended, rotationally broadened lines; ellipsoidal systems need not "
+         "eclipse, so M sin³i need not be close to M.",
          "- RVs from Gaia only; TESS fixes P and the primary-eclipse time. Eclipses make sin³i ≥ 0.955 for "
          "i > 80°, so M sin³i is within a few per cent of the mass.", "",
          "## Precision, FGK", "",
@@ -186,9 +193,10 @@ def main():
     ap.add_argument("atlas", nargs="?", help="default atlas/<name>")
     ap.add_argument("--teff-min", type=float, default=3900.0)
     ap.add_argument("--teff-max", type=float, default=7300.0)
+    ap.add_argument("--catalog", help="for the morphology classes (default from --name)")
     add_name_argument(ap)
     a = ap.parse_args()
-    fill_defaults(a, atlas="atlas_dir")
+    fill_defaults(a, atlas="atlas_dir", catalog="catalog")
     atlas = Path(a.atlas)
     f = atlas / "rv" / "rv_fits.csv"
     if not f.exists():
@@ -200,7 +208,14 @@ def main():
         tt = Table.read(tri, format="ascii.csv")
         if "teff" in tt.colnames:
             teff = {str(e): float(v) for e, v in zip(tt["eb_id"], _col(tt, "teff"))}
-    t = build(rv, teff, a.teff_min, a.teff_max)
+    morph = {}
+    try:
+        from ebatlas.catalogs import load_catalog
+        from ebatlas.morphology import lookup
+        morph = lookup(load_catalog(a.catalog, a.name))
+    except Exception as ex:
+        print(f"  no catalog for morphology ({ex}); every EB counted as unknown")
+    t = build(rv, teff, a.teff_min, a.teff_max, morph)
     out = atlas / "masses"
     out.mkdir(parents=True, exist_ok=True)
     t.write(out / "masses.csv", format="ascii.csv", overwrite=True)
