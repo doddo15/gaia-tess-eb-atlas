@@ -257,3 +257,40 @@ def test_etv_without_secondaries_or_with_a_straight_light_time_curve():
     r = V.etv_tests(E, T, err, np.full(E.size, "primary"), 2.0, 40.0, gaia=gaia, n_random=50)
     assert np.isfinite(r["p_p2"]) and r["n_eclipses"] == E.size
     assert r["ltte_amp_err_s"] > 0
+
+
+def test_verdict_rules_fixed_after_first_run():
+    """Dec 11: astrometric orbits were called aliases because RVs (blind to their small K) did not
+    need them, even when astrometry and eclipse times both showed P2; long-P2 orbits were failed by
+    an astrometric random-period test that cannot single out such periods; slow residual variability
+    made 'second pairs'."""
+    rv_blind = dict(dbic_outer=-3.0, p_p2=0.6, alias_ratio=0.9)
+    ast_yes = dict(p_p2=0.005, dchi2_p2=50.0)
+    etv_yes = dict(n_eclipses=200, p_p2=0.005, amp_p2_s=60.0, dyn_ratio=5.0, amp_limit_s=30.0)
+    etv_no = dict(n_eclipses=200, p_p2=0.5, amp_p2_s=5.0, dyn_ratio=5.0, amp_limit_s=30.0)
+    assert V.verdict("Orbital", etv=etv_yes, rv=rv_blind, ast=ast_yes, P2=250.0)[0] == "supported"
+    assert V.verdict("Orbital", etv=etv_no, rv=rv_blind, ast=ast_yes, P2=250.0)[0] == "gaia_only"
+    assert V.verdict("SB1", etv=etv_no, rv=rv_blind, ast=None, P2=250.0)[0] == "alias"
+    assert V.verdict("SB1", etv=etv_yes, rv=rv_blind, ast=None, P2=250.0)[0] == "supported"
+    ast_flat = dict(p_p2=0.9, dchi2_p2=1.0)
+    assert V.verdict("Orbital", etv=etv_no, rv=rv_blind, ast=ast_flat, P2=2000.0)[0] == "undecided"
+    assert V.verdict("Orbital", etv=etv_no, rv=rv_blind, ast=ast_flat, P2=300.0)[0] == "not_in_epoch_data"
+    slow = dict(dip_snr=2.0, sine_dchi2=500.0)
+    assert V.verdict("Orbital", etv=etv_no, rv=None, ast=ast_flat, resid=slow, P2=300.0)[0] == "not_in_epoch_data"
+    dips = dict(dip_snr=12.0, sine_dchi2=10.0)
+    assert V.verdict("SB1", etv=etv_no, rv=rv_blind, ast=None, resid=dips, P2=9.0)[0] == "alias"
+    assert V.verdict("SB1", etv=etv_no, rv=dict(dbic_outer=-3.0, p_p2=0.6, alias_ratio=0.1), resid=dips,
+                     P2=9.0)[0] == "second_pair"
+
+
+def test_script_18_reads_gaias_two_orbit_rows(tmp_path):
+    """Gaia's nss_multiple_orbits has one row per source, the second orbit in columns ending in 2."""
+    import pyarrow as pa, pyarrow.parquet as pq
+    from importlib import util
+    spec = util.spec_from_file_location("s18", Path(__file__).parents[1] / "scripts" / "18_mutual_inclinations.py")
+    s18 = util.module_from_spec(spec); spec.loader.exec_module(s18)
+    p = tmp_path / "mo.parquet"
+    pq.write_table(pa.table(dict(source_id=[7], period=[3.2], inclination=[88.0], pos_ascending_node=[40.0],
+                                 period2=[410.0], inclination2=[80.0], pos_ascending_node2=[55.0])), p)
+    rows, cols = s18.read_multiple_orbits(p)
+    assert rows == [(7, 3.2, 88.0, 40.0), (7, 410.0, 80.0, 55.0)]

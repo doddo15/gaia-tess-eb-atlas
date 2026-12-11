@@ -35,6 +35,9 @@ atlas/*/**
 atlas/*/*/pages/
 atlas/*/*/TIC*.png
 
+# keep tess_mms atlas
+!atlas/tess_mms/*
+
 # --- Pre-release Gaia data: never commit ---
 tests/private/
 private_figures/

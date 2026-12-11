@@ -3,8 +3,12 @@
     python scripts/11_orbits.py                           # TEBC: writes atlas/tebc/orbits/
     python scripts/11_orbits.py --refresh                 # query Gaia again instead of the cache
     python scripts/11_orbits.py --name tess_mms           # M&M catalog: atlas/tess_mms/orbits/
+    python scripts/11_orbits.py --name tess_mms --no-triage   # before 02/09 have been run
 
-Needs the triage (scripts/09_atlas_triage.py) for the DR4 IDs and classes. Fetches every column
+Needs the triage (scripts/09_atlas_triage.py) for the DR4 IDs and classes. With --no-triage the
+DR4 IDs come from the DR3->DR4 cross-match instead (data/<name>/dr4_xmatch.ecsv, through the
+catalog's own DR3 IDs or the stage-1 file), every host is 'unknown' (class not_triaged), and
+rv_targets.txt keeps them all, so step 12 can run on a catalog that has no atlas yet. Fetches every column
 of gaiadr4.nss_two_body_orbit and gaiadr4.rvs_two_body_orbit for those IDs (one query per 2000
 IDs; cached per catalog as data/<name>/dr4_<table>.ecsv, since a cache holds only the sources it
 was asked for) and compares each solution with the TESS EB on the same
@@ -42,6 +46,19 @@ from ebatlas.paths import add_name_argument, fill_defaults
 TABLES = ("nss_two_body_orbit", "rvs_two_body_orbit")
 
 
+def untriaged(cat, dr4_xmatch, dr3_xmatch=None):
+    """A stand-in for triage.csv (eb_id, gaia_dr4_id, class 'not_triaged') from the cross-match."""
+    from ebatlas.dr4_subset import dr4_ids_by_eb
+    if not Path(dr4_xmatch).exists():
+        raise SystemExit(f"{dr4_xmatch} not found: run 06_dr4_subset.py --xmatch-only (or the mirror import) first")
+    xm3 = Table.read(dr3_xmatch) if dr3_xmatch and Path(dr3_xmatch).exists() else None
+    ids = dr4_ids_by_eb(cat, Table.read(dr4_xmatch), xm3)
+    print(f"orbits: no triage; {len(ids)} EBs with a DR4 ID from {dr4_xmatch}")
+    eb = [str(e) for e in cat["eb_id"] if str(e) in ids]
+    return Table({"eb_id": eb, "gaia_dr4_id": np.array([ids[e] for e in eb], dtype=np.int64),
+                  "class": ["not_triaged"] * len(eb)})
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("atlas", nargs="?", help="atlas folder with triage/triage.csv (default atlas/<name>)")
@@ -53,19 +70,28 @@ def main():
     ap.add_argument("--dr4-xmatch", default=None, help="for the expected membership counts")
     ap.add_argument("--schema", default="gaiadr4")
     ap.add_argument("--refresh", action="store_true", help="query Gaia again even if cached")
+    ap.add_argument("--no-triage", action="store_true",
+                    help="DR4 IDs from the cross-match, not the triage; every host 'unknown' (before 02/09 are run)")
+    ap.add_argument("--dr3-xmatch", default=None, help="stage-1 file, for --no-triage when the catalog has no DR3 IDs")
     add_name_argument(ap)
     a = ap.parse_args()
     paths = fill_defaults(a, catalog="catalog", refit="refit_graded", dr4_xmatch="dr4_xmatch", atlas="atlas_dir",
-                          cache_dir="orbit_cache_dir")
+                          cache_dir="orbit_cache_dir", dr3_xmatch="dr3_xmatch")
 
     atlas = Path(a.atlas)
     out = Path(a.out) if a.out else atlas / "orbits"; out.mkdir(parents=True, exist_ok=True)
-    tri = Table.read(a.triage or atlas / "triage" / "triage.csv", format="ascii.csv")
-    idcol = next(c for c in tri.colnames if c.startswith("gaia_") and c.endswith("_id"))
     cat = load_catalog(a.catalog, a.name)
     if Path(a.refit).exists():
         cat = apply_refit(cat, a.refit)
     by = {str(r["eb_id"]): r for r in cat}
+    if a.no_triage:
+        tri = untriaged(cat, a.dr4_xmatch, a.dr3_xmatch)
+    else:
+        f = Path(a.triage or atlas / "triage" / "triage.csv")
+        if not f.exists():
+            raise SystemExit(f"{f} not found: run 09_atlas_triage.py first, or use --no-triage")
+        tri = Table.read(f, format="ascii.csv")
+    idcol = next(c for c in tri.colnames if c.startswith("gaia_") and c.endswith("_id"))
 
     rows = []
     for r in tri:

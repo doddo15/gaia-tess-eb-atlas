@@ -252,7 +252,7 @@ def check_eb(eb, sel, eph_by, morph, a, ast, out, rows):
             tp_years = (sol["tp"] + 2457000.0 - 2457389.0) / 365.25 if np.isfinite(sol["tp"]) else np.nan
             astt = astrometry_tests(obs, P2, tp_years, gaia["e"], flux_by_transit=fbt, P1=P1, n_random=a.n_random,
                                     t0_btjd=eph.t0)
-        vd, why = verdict(sol["type"], etv, rvt, astt, res)
+        vd, why = verdict(sol["type"], etv, rvt, astt, res, P2=P2)
         sol["verdict"] = vd
         row = dict(eb_id=eb, dr4_source_id=sid, morph_class=mclass, solution_type=sol["type"], triple_class=str(r["triple_class"]),
                    P1=P1, P2=P2, ratio=P2 / P1, e2=sol["e"], dyn_pred_s=dyn, verdict=vd, reasons="; ".join(why),

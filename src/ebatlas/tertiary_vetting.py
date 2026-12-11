@@ -617,44 +617,72 @@ def astrometry_tests(obs, P2, tp_years=np.nan, e2=0.0, flux_by_transit=None, n_r
 
 # ----------------------------------------------------------------------------- verdict
 
-def verdict(gaia_type, etv=None, rv=None, ast=None, resid=None, p_thresh=0.01, dyn_exclude=0.1):
-    """(verdict, reasons) from the test dictionaries (any may be None)."""
+SPECTROSCOPIC = ("SB1", "SB2", "RVS", "AstroSpectroSB1", "AstroSpectroSB2", "SB1ScanAngleK1", "SB2ScanAngleK1",
+                 "EclipsingSpectroSB1", "EclipsingSpectroSB2")
+AST_MAX_P2_D = 700.0      # above ~1/3 of the DR4 baseline every long trial period fits the astrometry alike
+RESID_MAX_P2_D = 27.0     # a second pair's eclipses can be folded on P2 only within a sector or so
+
+
+def verdict(gaia_type, etv=None, rv=None, ast=None, resid=None, p_thresh=0.01, dyn_exclude=0.1, P2=np.nan):
+    """(verdict, reasons) from the test dictionaries (any may be None).
+
+    Which tests can speak against an orbit (fixed Dec 11 after the first full run):
+    - the epoch RVs (outer orbit not needed, the alias test) only for solutions Gaia made from RVs
+      (SPECTROSCOPIC): an astrometric orbit's K is usually below the RV noise, so RVs that do not
+      need it say nothing;
+    - an alias verdict only if neither the epoch astrometry nor the eclipse times support P2;
+    - the epoch astrometry only for P2 < AST_MAX_P2_D (longer trial periods are all alike);
+    - the residual light curve (a second pair's eclipses) only for P2 < RESID_MAX_P2_D, and only
+      eclipse-like dips, not slow variability (spots and sector-to-sector systematics).
+    """
     why = []
     st = str(gaia_type)
+    spec = st in SPECTROSCOPIC
     gaia_ok = gaia_bad = False
     if ast is not None and np.isfinite(ast.get("vim_dchi2", np.nan)) and ast.get("vim_p", 1) < 1e-4 \
             and ast["vim_dchi2"] > ast.get("dchi2_p2", 0):
         return "blend", ["epoch astrometry follows the eclipses (variability-induced mover)"]
-    if rv is not None and np.isfinite(rv.get("alias_ratio", np.nan)):
-        if rv["alias_ratio"] > 0.5 and not rv.get("dbic_outer", -1) > 10:
-            return "alias", [f"the inner orbit sampled at Gaia's times gives {rv['alias_ratio']:.0%} of the P2 power, "
-                             f"and the outer orbit adds nothing (ΔBIC {rv['dbic_outer']:.0f})"]
-        if rv.get("dbic_outer", -1) > 10 and rv.get("p_p2", 1) < p_thresh:
-            gaia_ok = True; why.append(f"epoch RVs need the outer orbit (ΔBIC {rv['dbic_outer']:.0f}, p {rv['p_p2']:.3f})")
-        elif rv.get("dbic_outer", 99) < 0:
-            gaia_bad = True; why.append(f"epoch RVs do not need the outer orbit (ΔBIC {rv['dbic_outer']:.0f})")
-    if ast is not None and np.isfinite(ast.get("p_p2", np.nan)):
-        if ast["p_p2"] < p_thresh:
-            gaia_ok = True; why.append(f"epoch astrometry shows P2 (p {ast['p_p2']:.3f})")
-        elif ast["p_p2"] > 0.1:
-            gaia_bad = True; why.append(f"epoch astrometry does not single out P2 (p {ast['p_p2']:.2f})")
+    ast_usable = ast is not None and np.isfinite(ast.get("p_p2", np.nan)) and \
+        not (np.isfinite(P2) and P2 > AST_MAX_P2_D)
+    ast_ok = ast_usable and ast["p_p2"] < p_thresh
     timing = None
     if etv is not None and etv.get("n_eclipses", 0) >= 12:
         if etv.get("p_p2", 1) < p_thresh:
-            timing = "detected"; why.append(f"eclipse times vary at P2 (p {etv['p_p2']:.3f}, {etv['amp_p2_s']:.0f} s)")
+            timing = "detected"
         elif np.isfinite(etv.get("dyn_ratio", np.nan)) and etv["dyn_ratio"] < dyn_exclude:
-            timing = "excluded"; why.append(f"eclipse times flat to {etv['amp_limit_s']:.0f} s, "
-                                            f"{1 / etv['dyn_ratio']:.0f}× below the predicted pull")
-        else:
-            why.append(f"eclipse times: no signal at P2, limit {etv.get('amp_limit_s', np.nan):.0f} s")
+            timing = "excluded"
+    alias = False
+    if rv is not None and np.isfinite(rv.get("dbic_outer", np.nan)):
+        if rv.get("dbic_outer", -1) > 10 and rv.get("p_p2", 1) < p_thresh:
+            gaia_ok = True; why.append(f"epoch RVs need the outer orbit (ΔBIC {rv['dbic_outer']:.0f}, p {rv['p_p2']:.3f})")
+        elif spec and rv.get("dbic_outer", 99) < 0:
+            gaia_bad = True; why.append(f"epoch RVs do not need the outer orbit (ΔBIC {rv['dbic_outer']:.0f})")
+            alias = rv.get("alias_ratio", 0) > 0.5
+    if ast_usable:
+        if ast_ok:
+            gaia_ok = True; why.append(f"epoch astrometry shows P2 (p {ast['p_p2']:.3f})")
+        elif ast["p_p2"] > 0.1:
+            gaia_bad = True; why.append(f"epoch astrometry does not single out P2 (p {ast['p_p2']:.2f})")
+    elif ast is not None and np.isfinite(P2) and P2 > AST_MAX_P2_D:
+        why.append("epoch astrometry not used (P2 too long to single out)")
+    if timing == "detected":
+        why.append(f"eclipse times vary at P2 (p {etv['p_p2']:.3f}, {etv['amp_p2_s']:.0f} s)")
+    elif timing == "excluded":
+        why.append(f"eclipse times flat to {etv['amp_limit_s']:.0f} s, {1 / etv['dyn_ratio']:.0f}× below the predicted pull")
+    elif etv is not None and etv.get("n_eclipses", 0) >= 12:
+        why.append(f"eclipse times: no signal at P2, limit {etv.get('amp_limit_s', np.nan):.0f} s")
+    if alias and not ast_ok and timing != "detected":
+        return "alias", why + [f"the inner orbit sampled at Gaia's times gives {rv['alias_ratio']:.0%} of the P2 power"]
     second = (st.startswith("SB2") or st == "EclipsingSpectroSB2") or \
-        (resid is not None and (resid.get("dip_snr", 0) > 7 or resid.get("sine_dchi2", 0) > 50))
+        (resid is not None and np.isfinite(P2) and P2 < RESID_MAX_P2_D and resid.get("dip_snr", 0) > 7)
     if timing == "excluded":
         if second:
             return "second_pair", why + ["two stars move at P2 but the EB does not respond"]
         return "excluded_by_timing", why
-    if timing == "detected" and (gaia_ok or not gaia_bad):
-        return "supported", why
+    if timing == "detected":
+        # the eclipse times vary at Gaia's own period: independent of Gaia's data, so it stands even
+        # when one of Gaia's epoch-data tests disagrees (said in the reasons)
+        return "supported", why + (["(a Gaia epoch-data test disagrees)"] if gaia_bad and not gaia_ok else [])
     if gaia_bad and not gaia_ok:
         return ("second_pair" if second else "not_in_epoch_data"), why
     if gaia_ok:

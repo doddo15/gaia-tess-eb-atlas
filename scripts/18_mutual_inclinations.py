@@ -17,8 +17,9 @@ epoch_fit    from the epoch astrometry (data/<name>/mirror/epoch_astrometry.parq
              detected at >= --min-snr sigma and a free-phase fit agrees with TESS's phase (the cosine
              terms below half the sine ones). Where Gaia also published the inner orbit, the fitted
              Omega1 is compared with Gaia's (a check of the method).
-multiple     Gaia's two-orbit table (data/<name>/mirror/nss_multiple_orbits.parquet), when its layout
-             can be read: rows of one source with one period near P1 and one far beyond.
+multiple     Gaia's two-orbit table (data/<name>/mirror/nss_multiple_orbits.parquet): one row per
+             source with the second orbit in columns ending in 2 (period2, inclination2,
+             pos_ascending_node2); used when one period is near P1 and the other far beyond.
 
 cos i_m = cos i1 cos i2 + sin i1 sin i2 cos(Omega2 - Omega1), folded to [0, 90] deg: astrometry
 leaves each node uncertain by 180 deg, so a prograde and a retrograde configuration are not told
@@ -96,13 +97,19 @@ def read_multiple_orbits(path):
         return None, None
     from ebatlas.gaia_mirror import read_parquet
     t = read_parquet(path)
-    cols = [c.lower() for c in t.colnames]
+    name = {c.lower(): c for c in t.colnames}
     need = ("source_id", "period", "inclination", "pos_ascending_node")
-    if all(c in cols for c in need):
-        name = {c.lower(): c for c in t.colnames}
-        return [(int(r[name["source_id"]]), _f(r[name["period"]]), _f(r[name["inclination"]]),
-                 _f(r[name["pos_ascending_node"]])) for r in t], t.colnames
-    return None, t.colnames
+    if not all(c in name for c in need):
+        return None, t.colnames
+    out = []
+    # DR4 layout (Dec 11): one row per source and solution, the second orbit in columns ending in 2
+    # (period2, inclination2, pos_ascending_node2, ...); older layouts may have one row per orbit
+    for r in t:
+        sid = int(r[name["source_id"]])
+        out.append((sid, _f(r[name["period"]]), _f(r[name["inclination"]]), _f(r[name["pos_ascending_node"]])))
+        if all(c + "2" in name for c in ("period", "inclination", "pos_ascending_node")):
+            out.append((sid, _f(r[name["period2"]]), _f(r[name["inclination2"]]), _f(r[name["pos_ascending_node2"]])))
+    return out, t.colnames
 
 
 def figures(m, out):
@@ -148,7 +155,7 @@ def figures(m, out):
     return written
 
 
-def report(m, n_outer, have_ast, mo_cols, min_snr):
+def report(m, n_outer, have_ast, mo_cols, min_snr, max_bb=0.6):
     L = [f"# Mutual inclinations of TESS EB triples ({len(set(np.asarray(m['eb_id']).astype(str))) if len(m) else 0} EBs)", "",
          f"- Outer astrometric orbits (confirmed + candidates, one per EB, inner pair not ellipsoidal): {n_outer}",
          f"- Epoch astrometry: {'yes' if have_ast else 'not found: only Gaia-published orbit pairs are used'}",
@@ -166,6 +173,11 @@ def report(m, n_outer, have_ast, mo_cols, min_snr):
         d = np.abs((np.asarray(m["omega1_fit_deg"], float) - np.asarray(m["omega1_gaia_deg"], float) + 90) % 180 - 90)[chk]
         L.append(f"- Check: where Gaia published the inner orbit, the edge-on fit's Ω1 differs from Gaia's by a median "
                  f"{np.median(d):.0f}° ({chk.sum()} EBs; within 20°: {np.mean(d < 20):.0%})")
+    if "physical" in m.colnames:
+        nphys = np.sum(np.asarray(m["physical"]).astype(str) != "True")
+        L.append(f"- Left out of the statistics: {nphys} fits with no i_m or an implied |B−β| above {max_bb:g} "
+                 "(a wobble larger than two stars can make: the fit took up something else, e.g. a mis-modelled outer "
+                 "orbit, or the parallax is wrong). Listed below, not counted.")
     best = m[np.asarray(m["best"]).astype(str) == "True"]
     im = np.asarray(best["i_m_deg"], float); im = im[np.isfinite(im)]
     if len(im) >= 3:
@@ -183,7 +195,7 @@ def report(m, n_outer, have_ast, mo_cols, min_snr):
                  f"{r['omega1_deg']:.0f} ± {r['omega1_err_deg']:.0f} | {r['i2_deg']:.0f} | {r['omega2_deg']:.0f} | "
                  f"{r['i_m_deg']:.0f} ({r['i_m_lo']:.0f}–{r['i_m_hi']:.0f}) | {_f(r['alpha1_mas']):.3f} | "
                  f"{_f(r['alpha1_snr']):.0f} | {_f(r['implied_B_minus_beta']):.2f} |")
-    L += ["", f"Epoch fits kept: α1/σ ≥ {min_snr:g} and the free-phase cosine terms below half the sine ones. "
+    L += ["", f"Epoch fits kept: α1/σ ≥ {min_snr:g}, implied |B−β| ≤ {max_bb:g} and the free-phase cosine terms below half the sine ones. "
           "implied |B−β| = α1 / (a1 · parallax): the secondary's mass share minus its light share; values above ~0.5 "
           "are unphysical for two stars and flag a bad fit or a wrong parallax.", ""]
     return "\n".join(L) + "\n"
@@ -196,6 +208,9 @@ def main():
     ap.add_argument("--astrometry", help="default data/<name>/mirror/epoch_astrometry.parquet")
     ap.add_argument("--multiple-orbits", help="default data/<name>/mirror/nss_multiple_orbits.parquet")
     ap.add_argument("--min-snr", type=float, default=4.0)
+    ap.add_argument("--max-b-minus-beta", type=float, default=0.6,
+                    help="epoch fits whose implied |B - beta| (the wobble over a1 x parallax) exceeds this are "
+                         "unphysical for two stars and left out of the statistics")
     add_name_argument(ap)
     a = ap.parse_args()
     paths = fill_defaults(a, atlas="atlas_dir", catalog="catalog", refit="refit_graded")
@@ -295,10 +310,14 @@ def main():
 
     m = Table(rows=rows) if rows else Table()
     if len(m):
+        bb = np.asarray(m["implied_B_minus_beta"], float)
+        m["physical"] = ~(np.isfinite(bb) & (bb > a.max_b_minus_beta)) & np.isfinite(np.asarray(m["i_m_deg"], float))
         # one value per EB: Gaia pair > two-orbit table > epoch fit (Gaia's own two orbits are the cleanest)
         order = {"gaia_pair": 0, "multiple": 1, "epoch_fit": 2}
         best = {}
         for k, r in enumerate(m):
+            if not bool(r["physical"]):
+                continue
             key = order[str(r["method"])]
             if str(r["eb_id"]) not in best or key < best[str(r["eb_id"])][0]:
                 best[str(r["eb_id"])] = (key, k)
@@ -307,7 +326,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     m.write(out / "mutual.csv", format="ascii.csv", overwrite=True)
     figures(m, out / "figures")
-    rep = report(m, len(outer_idx), ast.tab is not None, mo_cols, a.min_snr)
+    rep = report(m, len(outer_idx), ast.tab is not None, mo_cols, a.min_snr, a.max_b_minus_beta)
     (out / "mutual_report.md").write_text(rep)
     print(rep); print(f"-> {out}/")
 

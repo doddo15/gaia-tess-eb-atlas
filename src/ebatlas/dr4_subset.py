@@ -132,3 +132,32 @@ def prefetch_order(xm3, xm4, graded=None, diagnostics=None):
 def shard(order, i, n):
     """Shard i of n, interleaved so every shard starts with the best tier."""
     return order[i::n]
+
+def _valid_id(v):
+    try:
+        return None if np.ma.is_masked(v) or int(v) <= 0 else int(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def dr4_ids_by_eb(cat, xm4, xm3=None):
+    """{eb_id: DR4 source ID} through the DR3 ID: the catalog's own dr3_source_id column (the M&Ms
+    publish one) first, else the stage-1 file xm3 (eb_id, dr3_source_id). No triage needed: this is
+    the route for steps that only need to know which DR4 source an EB is (11 --no-triage, 17)."""
+    d3 = {}
+    if "dr3_source_id" in cat.colnames:
+        for r in cat:
+            i = _valid_id(r["dr3_source_id"])
+            if i:
+                d3[str(r["eb_id"])] = i
+    if xm3 is not None and len(xm3):
+        for r in xm3:
+            i = _valid_id(r["dr3_source_id"])
+            if i:
+                d3.setdefault(str(r["eb_id"]), i)
+    by4 = {}
+    for r in xm4:
+        a, b = _valid_id(r["dr3_source_id"]), _valid_id(r["dr4_source_id"])
+        if a and b:
+            by4.setdefault(a, b)
+    return {eb: by4[i] for eb, i in d3.items() if i in by4}
