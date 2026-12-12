@@ -64,8 +64,9 @@ def ref_epoch_btjd(args, paths):
     return btjd_of_julian_year(2016.0), "J2016.0 assumed (DR3 convention; check)"
 
 
-def eb_masses(orb, rv_fits, teff_by_eb):
-    """{eb_id: (M_eb, source)}: our RV fit, else Gaia's inner SB2 (M sin^3 i), else Teff guess, else 2."""
+def eb_masses(orb, rv_fits, teff_by_eb, catalog_masses=None):
+    """{eb_id: (M_eb, source)}: our RV fit, else Gaia's inner SB2 (M sin^3 i), else the catalog's own
+    m1 + m2 (the M&M SED masses), else Teff guess, else 2."""
     out = {}
     for r in orb:
         if str(r["period_relation"]) == "match" and np.isfinite(_f(r["m1_sin3i"])) and np.isfinite(_f(r["m2_sin3i"])):
@@ -76,6 +77,9 @@ def eb_masses(orb, rv_fits, teff_by_eb):
             if str(r.get("good", "True")) in ("True", "1") and np.isfinite(_f(r["m1_sin3i"])):
                 m = _f(r["m1"]) + _f(r["m2"]) if np.isfinite(_f(r["m1"])) else _f(r["m1_sin3i"]) + _f(r["m2_sin3i"])
                 out[str(r["eb_id"])] = (m, "our RV fit")
+    for eb, m in (catalog_masses or {}).items():
+        if eb not in out and np.isfinite(m) and m > 0:
+            out[eb] = (m, "catalog")
     for eb, teff in teff_by_eb.items():
         if eb not in out and np.isfinite(eb_mass_from_teff(teff)):
             out[eb] = (eb_mass_from_teff(teff), "Teff guess")
@@ -331,8 +335,20 @@ def main():
         tt = Table.read(tri, format="ascii.csv")
         if "teff" in tt.colnames:
             teff = {str(r["eb_id"]): _f(r["teff"]) for r in tt}
+    cat_m = {}
+    try:                                   # the catalog's own masses (M&Ms: SED, Table 3) and Teff without a triage
+        from ebatlas.catalogs import load_catalog
+        cat = load_catalog(a.catalog, a.name)
+        if "m1" in cat.colnames and "m2" in cat.colnames:
+            cat_m = {str(r["eb_id"]): _f(r["m1"]) + _f(r["m2"]) for r in cat}
+        if "teff" in cat.colnames:
+            for r in cat:
+                if not np.isfinite(teff.get(str(r["eb_id"]), np.nan)):
+                    teff[str(r["eb_id"])] = _f(r["teff"])
+    except Exception:
+        pass
     rvf = Path(a.atlas) / "rv" / "rv_fits.csv"
-    masses = eb_masses(orb, Table.read(rvf, format="ascii.csv") if rvf.exists() else None, teff)
+    masses = eb_masses(orb, Table.read(rvf, format="ascii.csv") if rvf.exists() else None, teff, cat_m)
     control = read_any(a.control) if a.control else None
 
     rows, n_pages = [], 0

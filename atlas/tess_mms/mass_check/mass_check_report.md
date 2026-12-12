@@ -26,6 +26,7 @@ Inclinations: Gaia's eclipsing solution, else the eclipse prior (cos i uniform b
 - nss_two_body_orbit: cache data/tess_mms/dr4_nss_two_body_orbit.ecsv
 - rvs_two_body_orbit: cache data/tess_mms/dr4_rvs_two_body_orbit.ecsv
 - nss_masses: mirror data/tess_mms/mirror/nss_masses.parquet
+- step-12 fits: atlas/tess_mms/rv/rv_fits.csv (0 double-lined, unflagged, on catalog EBs)
 
 ## Solutions with a semi-amplitude on catalog EBs
 

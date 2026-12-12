@@ -174,3 +174,25 @@ def test_targets_file(tmp_path, monkeypatch):
     Table({"dr3_source_id": [11], "dr4_source_id": [99]}).write("data/tebc/dr4_xmatch.ecsv")
     t = make_targets(catalog_paths("tebc"))
     assert list(t["dr3_source_id"]) == [11, 12] and list(t["dr4_source_id"]) == [99, -1]
+
+
+def test_sample_mirror_table_keeps_whole_sources(tmp_path):
+    """sample_mirror_table.py: a few sources out of a big table, every row even across row groups."""
+    import subprocess
+    import sys
+    d = tmp_path / "data" / "tess_mms" / "mirror"
+    d.mkdir(parents=True)
+    rows = [dict(source_id=sid, transit_id=k, flux=[float(x) for x in np.arange(8) + k])
+            for sid in (11, 22, 33) for k in range(5)]
+    pq.write_table(pa.Table.from_pylist(rows), d / "rvs_epoch_spectrum.parquet", row_group_size=4)
+    run = [sys.executable, str(ROOT / "scripts" / "sample_mirror_table.py"), "--name", "tess_mms", "rvs_epoch_spectrum"]
+    r = subprocess.run(run + ["--n", "2"], cwd=tmp_path, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    s = pq.read_table(d / "rvs_epoch_spectrum_sample.parquet")
+    assert sorted(set(s["source_id"].to_pylist())) == [11, 22] and s.num_rows == 10
+    txt = (d / "rvs_epoch_spectrum_sample.txt").read_text()
+    assert "list[8]" in txt and "schema:" in txt
+    r = subprocess.run(run + ["--ids", "33"], cwd=tmp_path, capture_output=True, text=True)
+    assert set(pq.read_table(d / "rvs_epoch_spectrum_sample.parquet")["source_id"].to_pylist()) == {33}
+    r = subprocess.run(run[:-1] + ["epoch_astrometry"], cwd=tmp_path, capture_output=True, text=True)
+    assert r.returncode != 0 and "--heavy" in r.stderr

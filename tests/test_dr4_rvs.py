@@ -245,3 +245,43 @@ def test_phase_shift_diagnostic():
     assert f["phase_shift"] == pytest.approx(0.06, abs=0.004) and f["phase_shift_dchi2"] > 100
     g = _fit(raw_rvs(rng, 7, n=50, double=True, k1=100.0, k2=110.0))
     assert abs(g["phase_shift"]) < 0.01
+
+def test_script_12_all_epoch_rv(tmp_path):
+    """--all-epoch-rv: EBs with epoch RVs but no Gaia orbit are fitted too (the M&Ms: RVs for almost all, orbits for few)."""
+    import shutil
+    from ebatlas.catalogs import load_catalog
+    rng = np.random.default_rng(21)
+    d = tmp_path / "data" / "tess_mms"
+    shutil.copytree(ROOT / "tests" / "data" / "tess_mms", d / "catalog")
+    cat = load_catalog(d / "catalog", "tess_mms")
+    by = {int(r["tic_id"]): r for r in cat}
+    pick = [316050212, 270275404, 101845148, 75089780]          # Gaia SB1 / epoch RVs double / single / flag off
+    d3 = np.asarray(cat["dr3_source_id"], np.int64)
+    Table({"dr3_source_id": d3, "dr4_source_id": d3 + 1,
+           "flag_has_epoch_rv": [int(t) in pick[:3] for t in cat["tic_id"]]}).write(d / "dr4_xmatch.ecsv")
+    cache = tmp_path / "cache"; cache.mkdir()
+    for tic, kind in zip(pick, ("single", "double", "single", "single")):
+        r = by[tic]
+        sid = int(r["dr3_source_id"]) + 1
+        raw = raw_rvs(rng, sid, n=30, double=kind == "double", k1=80.0, k2=90.0, period=float(r["period"]),
+                      t0=float(r["t0_btjd"]))
+        standardize(raw, kind).write(cache / f"{sid}_{kind}.ecsv")
+    r = by[316050212]
+    (tmp_path / "atlas" / "tess_mms" / "orbits").mkdir(parents=True)
+    Table(rows=[dict(eb_id=str(r["eb_id"]), dr4_source_id=int(r["dr3_source_id"]) + 1, table="nss_two_body_orbit",
+                     solution_type="SB1", gaia_period=float(r["period"]), tess_period=float(r["period"]), period_ratio=1.0,
+                     period_alias=1.0, period_match=True, period_relation="match", eccentricity=0.0, omega_deg=0.0,
+                     ecosw_gaia=0.0, ecosw_tess=0.0, gamma=-5.0, k1=80.0, k2=np.nan, significance=50.0,
+                     mass_ratio=np.nan, inclination=np.nan, k2_from_q=False, m1=np.nan, m2=np.nan,
+                     triage_class="not_triaged", host="unknown", trusted=False, m1_sin3i=np.nan, m2_sin3i=np.nan,
+                     mass_function=np.nan)]).write(tmp_path / "atlas" / "tess_mms" / "orbits" / "orbits.csv",
+                                                    format="ascii.csv")
+    res = subprocess.run([sys.executable, str(ROOT / "scripts" / "12_rv_fit.py"), "--name", "tess_mms", "--cached-only",
+                          "--cache", str(cache), "--refit", "none", "--all-epoch-rv"],
+                         capture_output=True, text=True, cwd=tmp_path)
+    assert res.returncode == 0, res.stderr[-2000:]
+    t = Table.read(tmp_path / "atlas" / "tess_mms" / "rv" / "rv_fits.csv", format="ascii.csv")
+    got = {str(e): str(g) for e, g in zip(t["eb_id"], t["gaia_type"])}
+    assert got == {"TIC316050212.01": "SB1", "TIC270275404.01": "none", "TIC101845148.01": "none"}
+    dbl = t[np.asarray(t["eb_id"]).astype(str) == "TIC270275404.01"][0]
+    assert str(dbl["double"]) == "True" and abs(dbl["k2"]) == pytest.approx(90, abs=6)

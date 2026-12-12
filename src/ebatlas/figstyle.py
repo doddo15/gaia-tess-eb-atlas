@@ -6,18 +6,19 @@
     save(fig, "atlas/tebc/triples/figures/p1_p2")      # writes .png and .pdf
 
 Single-column size (3.4 x 3.0 in), STIX fonts to match the text of an AAS/A&A paper, ticks inside
-on all four sides with minor ticks, no frame on legends. Colours: black for the main sample, one
-accent colour for the subset that matters, grey for context.
+on all four sides with minor ticks, no frame on legends. Colours: indigo for the main sample, one
+accent colour for the subset that matters, violet/darkviolet for context.
 """
 from __future__ import annotations
 
 from pathlib import Path
 
-INK = "black"
-ACCENT = "#1f4e9c"      # deep blue
-ACCENT2 = "#b2182b"     # deep red
-MUTED = "0.6"
-LIGHT = "0.82"
+# testing new plot colours
+INK = "indigo"
+ACCENT = "dodgerblue"      
+ACCENT2 = "firebrick"
+MUTED = "violet"
+LIGHT = "darkviolet"
 
 RC = {
     "font.family": "STIXGeneral",

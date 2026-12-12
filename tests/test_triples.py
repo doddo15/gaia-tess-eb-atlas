@@ -253,3 +253,17 @@ def test_script_15_masses(tmp_path):
     assert "Primary: σM/M median 2.0%" in rep and "Secondary: σM/M median 3.0%" in rep
     for f in ("m1_m2", "mass_precision", "mass_precision_cdf", "mass_vs_teff", "ours_vs_gaia"):
         assert (tmp_path / "atl" / "masses" / "figures" / f"{f}.png").exists()
+
+
+def test_eb_masses_use_catalog_masses_before_teff():
+    """Step 13 without a triage (the M&Ms): the catalog's own masses come before a Teff guess, after RV fits."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("s13", ROOT / "scripts" / "13_triples.py")
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    orb = Table({"eb_id": ["A", "B", "C"], "period_relation": ["outer"] * 3, "m1_sin3i": [np.nan] * 3,
+                 "m2_sin3i": [np.nan] * 3, "m1": [np.nan] * 3, "m2": [np.nan] * 3})
+    rv = Table({"eb_id": ["B"], "good": ["True"], "m1_sin3i": [0.5], "m2_sin3i": [0.4], "m1": [np.nan], "m2": [np.nan]})
+    got = m.eb_masses(orb, rv, {"A": 3500.0, "C": 3500.0}, {"A": 0.9, "B": 1.1, "C": np.nan})
+    assert got["A"] == (0.9, "catalog")
+    assert got["B"] == (pytest.approx(0.9), "our RV fit")
+    assert got["C"][1] == "Teff guess"

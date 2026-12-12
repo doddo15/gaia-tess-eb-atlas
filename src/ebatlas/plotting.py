@@ -7,9 +7,9 @@ import matplotlib.pyplot as plt
 from .ephemeris import _wrap
 from astropy.time import Time
 
-BAND_STYLE = {"G": dict(color="#1f5fbf", ms=6, zorder=5),
-              "BP": dict(color="#2a9d8f", ms=4, zorder=4),
-              "RP": dict(color="#d1495b", ms=4, zorder=4)}
+BAND_STYLE = {"G": dict(color="dodgerblue", ms=6, zorder=5),
+              "BP": dict(color="forestgreen", ms=4, zorder=4),
+              "RP": dict(color="firebrick", ms=4, zorder=4)}
 
 
 def _oot_mask(ephem, t):

@@ -1,4 +1,5 @@
 """Step 16: per-eclipse timings, ETV tests, Gaia epoch RV and astrometry tests, verdicts, the script."""
+import importlib.util
 import subprocess
 import sys
 from pathlib import Path
@@ -294,3 +295,60 @@ def test_script_18_reads_gaias_two_orbit_rows(tmp_path):
                                  period2=[410.0], inclination2=[80.0], pos_ascending_node2=[55.0])), p)
     rows, cols = s18.read_multiple_orbits(p)
     assert rows == [(7, 3.2, 88.0, 40.0), (7, 410.0, 80.0, 55.0)]
+
+
+def test_showcase_triple(tmp_path):
+    """scripts/showcase_triple.py on a synthetic triple: TESS eclipses delayed by a 150 s light-time
+    curve at P2 = 9 d, Gaia RVs of the third star (K = 12 km/s) on the same orbit, Gaia G epochs,
+    epoch astrometry: every panel written and both amplitudes recovered in the card."""
+    pytest.importorskip("pyarrow")
+    from ebatlas.tess import TessLC, save_compact
+    eb = "TIC441794509.01"
+    P2 = 9.0
+    eph, t, f, sec = _lc(150.0, P2=P2)                     # tau = 150 s sin(2 pi t / P2): tp = 0, e = 0, w = 0
+    save_compact(TessLC(t, f, np.full(t.size, 1e-3), sec, np.full(t.size, 120.0),
+                        np.full(t.size, "SPOC", dtype=object)), tmp_path / "cache" / "tess" / "TIC441794509.npz")
+    Table({"eb_id": [eb], "status": ["ok"], "refit_grade": ["A"], "refit_period": [P1], "refit_t0": [T0],
+           "refit_period_err": [1e-6], "refit_t0_err": [1e-4]}).write(tmp_path / "refit_graded.csv", format="ascii.csv")
+    rng = np.random.default_rng(3)
+    tg, _ = gaia_like_times(40, seed=2)
+    tb = gaia_time_to_btjd(tg)
+    sh, _ = V.kepler_shape(tb, P2, 0.0, 0.0, 0.0)
+    n = tb.size
+    rvc = tmp_path / "cache" / "dr4_epoch_rvs"; rvc.mkdir(parents=True)
+    Table(dict(source_id=np.full(n, SID), transit_id=np.arange(n), kind=["single"] * n, time_gaia=tg,
+               bary_corr_s=np.zeros(n), rv1=-8 + 12 * sh + rng.normal(0, 1.0, n), rv1_err=np.full(n, 1.0),
+               ok1=[True] * n, rv2=np.full(n, np.nan), rv2_err=np.full(n, np.nan), ok2=[False] * n)).write(
+        rvc / f"{SID}_single.ecsv")
+    ph = tmp_path / "cache" / "dr4_epoch_photometry"; ph.mkdir(parents=True)
+    Table(dict(band=["G"] * n, btjd=tb, flux=1e5 * eb_model(eph, tb, 0.3, 0.15), rejected=[False] * n)).write(
+        ph / f"{SID}.ecsv")
+    _astrometry_parquet(tmp_path / "data" / "tebc" / "mirror" / "epoch_astrometry.parquet")
+    (tmp_path / "atl" / "triples").mkdir(parents=True)
+    Table(rows=[dict(eb_id=eb, dr4_source_id=SID, solution_type="AstroSpectroSB1", triple_class="outer_candidate",
+                     period_relation="outer", tess_period=P1, gaia_period=P2, eccentricity=0.0, omega_deg=0.0,
+                     t_periastron_btjd=0.0, k1=12.0, inclination=80.0, node_deg=30.0, a0=0.6, parallax=5.0,
+                     significance=40.0, m_eb=2.0, m12_dyn=2.0, m3_dyn=1.0, q_out=0.5, beta_g=0.4, rv_star="tertiary",
+                     ltte_amp_s=140.0, ltte_amp_err_s=20.0, ltte_pred_rv_s=300.0, dyn_etv_s=20.0,
+                     stability_margin=3.0)]).write(tmp_path / "atl" / "triples" / "triples.csv", format="ascii.csv")
+    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "showcase_triple.py"), eb, "--atlas", str(tmp_path / "atl"),
+                        "--catalog", str(ROOT / "tests" / "data" / "tebc_sample.csv"),
+                        "--refit", str(tmp_path / "refit_graded.csv"), "--tess-cache", str(tmp_path / "cache" / "tess"),
+                        "--rv-cache", str(rvc), "--phot-cache", str(ph), "--out", str(tmp_path / "show")],
+                       capture_output=True, text=True, cwd=tmp_path)
+    assert r.returncode == 0, r.stderr[-3000:]
+    out = tmp_path / "show"
+    for p in ("lc_tess_gaia", "etv_fold", "etv_time", "rv_two_orbits", "astrometry_signal", "sky_orbit",
+              "depth_by_sector"):
+        assert (out / f"{p}.png").exists() and (out / f"{p}.pdf").exists(), p
+    import re
+    txt = (out / "card.md").read_text()
+    amp = float(re.search(r"light-time amplitude ([+-]\d+)", txt).group(1))
+    k = float(re.search(r"K = ([\d.]+) ±", txt).group(1))
+    assert amp == pytest.approx(150, abs=25) and k == pytest.approx(12, abs=1.0)
+    assert "M12 = 2.00 M☉" in txt and "Not shown" not in txt
+    # masses from the third star's K and the pair's light time (antiphase): K12 = 34.3 km/s here
+    spec = importlib.util.spec_from_file_location("show", ROOT / "scripts" / "showcase_triple.py")
+    show = importlib.util.module_from_spec(spec); spec.loader.exec_module(show)
+    mm = show.masses_from_timing(-104.0, 0.0, 50.0, np.nan, 66.8, 0.15, 84.0)
+    assert mm["m12"][0] == pytest.approx(2.418, rel=2e-3) and mm["m3"][0] == pytest.approx(1.660, rel=2e-3)

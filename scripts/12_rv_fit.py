@@ -5,10 +5,19 @@
     python scripts/12_rv_fit.py --limit 20                   # a first look
     python scripts/12_rv_fit.py --cached-only                # no archive calls
     python scripts/12_rv_fit.py --name tess_mms           # M&M catalog: atlas/tess_mms/rv/
+    python scripts/12_rv_fit.py --name tess_mms --all-epoch-rv --cached-only --refit none
+                                                             # every M&M with epoch RVs, Gaia orbit or not
 
 Targets come from step 11 (<atlas>/orbits/orbits.csv): sources with a spectroscopic Gaia solution
 (SB1, SB2, combined eclipsing+spectroscopic, astro+spectro, or rvs_two_body_orbit) whose period
 matches TESS, on EBs the triage does not call off target. Double-lined ones go first.
+
+--all-epoch-rv adds every other catalog EB that has a DR4 source with epoch RVs (data/<name>/
+dr4_xmatch.ecsv: flag_has_epoch_rv where the file has it), whether or not Gaia found an orbit
+(gaia_type 'none'): Gaia publishes epoch RVs for almost every M&M but orbits for very few, and the
+TESS ephemeris is what Gaia's own period search lacks. Their DOUBLE files are tried first, then
+SINGLE. --only applies to the step-11 targets only. Fetching ~1,300 sources by DataLink is slow:
+after the mirror import every epoch-RV file is already cached, so use --cached-only.
 
 Epoch RVs are fetched through DataLink (EPOCH_PARAMETERS_RVS_DOUBLE for double-lined sources,
 EPOCH_PARAMETERS_RVS_SINGLE for the rest and for any double-lined source without DOUBLE data),
@@ -74,6 +83,26 @@ def pick_targets(orb):
                         inclination=inc.get(sid, np.nan), triage_class=str(r["triage_class"]), host=str(r["host"])))
     out.sort(key=lambda d: (not d["sb2"], SPEC_ORDER.index(d["gaia_type"]), d["eb_id"]))
     return out
+
+
+def all_epoch_rv_targets(cat, dr4_xmatch, have, dr3_xmatch=None):
+    """Targets for --all-epoch-rv: every catalog EB with a DR4 source that has epoch RVs, not in `have`."""
+    from ebatlas.dr4_subset import dr4_ids_by_eb
+    if not Path(dr4_xmatch).exists():
+        raise SystemExit(f"{dr4_xmatch} not found: --all-epoch-rv needs the DR3->DR4 cross-match")
+    xm4 = Table.read(dr4_xmatch)
+    xm3 = Table.read(dr3_xmatch) if dr3_xmatch and Path(dr3_xmatch).exists() else None
+    ids = dr4_ids_by_eb(cat, xm4, xm3)
+    flag = next((c for c in ("flag_has_epoch_rv", "flag_has_epoch_rvs") if c in xm4.colnames), None)
+    if flag:
+        v = np.char.lower(np.asarray(np.ma.filled(xm4[flag], False)).astype(str))
+        yes = {int(s) for s, k in zip(np.ma.filled(xm4["dr4_source_id"], -1), np.isin(v, ("true", "1"))) if k}
+        ids = {e: s for e, s in ids.items() if s in yes}
+    nan = np.nan
+    return [dict(dr4_source_id=int(s), eb_id=e, gaia_type="none", sb2=False, try_double=True, gaia_period=nan,
+                 gaia_alias=nan, gaia_k1=nan, gaia_k2=nan, gaia_e=nan, gaia_m1_sin3i=nan, gaia_m2_sin3i=nan,
+                 inclination=nan, triage_class="not_triaged", host="unknown")
+            for e, s in sorted(ids.items()) if (int(s), e) not in have]
 
 
 NO_GEOM = dict(primary_width=np.nan, secondary_phase=np.nan, secondary_width=np.nan)
@@ -164,10 +193,15 @@ def main():
     ap.add_argument("--pages-all", action="store_true", help="pages for single-lined fits too")
     ap.add_argument("--min-sep", type=float, default=50.0,
                     help="double-lined: leave out transits where the model velocities differ by less (km/s)")
+    ap.add_argument("--all-epoch-rv", action="store_true",
+                    help="also every catalog EB with DR4 epoch RVs, with or without a Gaia orbit")
+    ap.add_argument("--dr4-xmatch", default=None, help="for --all-epoch-rv (default data/<name>/dr4_xmatch.ecsv)")
+    ap.add_argument("--dr3-xmatch", default=None, help="for --all-epoch-rv when the catalog has no DR3 IDs")
     ap.add_argument("--keep-eclipse-points", action="store_true", help="do not leave out transits inside the TESS eclipses")
     add_name_argument(ap)
     a = ap.parse_args()
-    fill_defaults(a, catalog="catalog", refit="refit_graded", atlas="atlas_dir")
+    fill_defaults(a, catalog="catalog", refit="refit_graded", atlas="atlas_dir", dr4_xmatch="dr4_xmatch",
+                  dr3_xmatch="dr3_xmatch")
 
     atlas = Path(a.atlas)
     out = Path(a.out) if a.out else atlas / "rv"; (out / "pages").mkdir(parents=True, exist_ok=True)
@@ -188,11 +222,18 @@ def main():
     fit_kw = dict(mask_eclipses=not a.keep_eclipse_points, min_sep=a.min_sep)
 
     targets = [d for d in pick_targets(orb) if d["eb_id"] in eph and (a.only == "all" or d["sb2"])]
+    if a.all_epoch_rv:
+        extra = all_epoch_rv_targets(cat, a.dr4_xmatch, {(d["dr4_source_id"], d["eb_id"]) for d in targets},
+                                     a.dr3_xmatch)
+        print(f"  --all-epoch-rv: {len(extra)} more EBs with epoch RVs and no Gaia orbit on the TESS period")
+        targets += extra
+    for d in targets:
+        d.setdefault("try_double", False)
     if a.limit:
         targets = targets[:a.limit]
     print(f"rv fit: {len(targets)} (source, EB) targets, {sum(d['sb2'] for d in targets)} double-lined in Gaia")
 
-    sids_sb2 = sorted({d["dr4_source_id"] for d in targets if d["sb2"]})
+    sids_sb2 = sorted({d["dr4_source_id"] for d in targets if d["sb2"] or d.get("try_double")})
     if a.cached_only:
         dbl = {s: Table.read(Path(a.cache) / f"{s}_double.ecsv") for s in sids_sb2 if (Path(a.cache) / f"{s}_double.ecsv").exists()}
     else:
