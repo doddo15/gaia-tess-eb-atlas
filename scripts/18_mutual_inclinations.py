@@ -17,6 +17,9 @@ epoch_fit    from the epoch astrometry (data/<name>/mirror/epoch_astrometry.parq
              detected at >= --min-snr sigma and a free-phase fit agrees with TESS's phase (the cosine
              terms below half the sine ones). Where Gaia also published the inner orbit, the fitted
              Omega1 is compared with Gaia's (a check of the method).
+             The along-scan data are one position per transit with the DR4 orbit catalog's cuts
+             (ebatlas.dr4_astrometry.transit_observations; --astrometry-level ccd for every AF CCD,
+             as before Dec 12, 2026, which understates the errors of Omega1).
 multiple     Gaia's two-orbit table (data/<name>/mirror/nss_multiple_orbits.parquet): one row per
              source with the second orbit in columns ending in 2 (period2, inclination2,
              pos_ascending_node2); used when one period is near P1 and the other far beyond.
@@ -155,12 +158,14 @@ def figures(m, out):
     return written
 
 
-def report(m, n_outer, have_ast, mo_cols, min_snr, max_bb=0.6):
+def report(m, n_outer, have_ast, mo_cols, min_snr, max_bb=0.6, ast_lines=()):
     L = [f"# Mutual inclinations of TESS EB triples ({len(set(np.asarray(m['eb_id']).astype(str))) if len(m) else 0} EBs)", "",
          f"- Outer astrometric orbits (confirmed + candidates, one per EB, inner pair not ellipsoidal): {n_outer}",
          f"- Epoch astrometry: {'yes' if have_ast else 'not found: only Gaia-published orbit pairs are used'}",
          "- i_m is folded to [0°, 90°]: astrometry leaves each node uncertain by 180°, so prograde and retrograde "
          "configurations are not told apart.", ""]
+    if ast_lines:
+        L += list(ast_lines) + [""]
     if mo_cols is not None:
         L.append(f"- nss_multiple_orbits columns: {', '.join(mo_cols)}")
     if not len(m):
@@ -211,6 +216,9 @@ def main():
     ap.add_argument("--max-b-minus-beta", type=float, default=0.6,
                     help="epoch fits whose implied |B - beta| (the wobble over a1 x parallax) exceeds this are "
                          "unphysical for two stars and left out of the statistics")
+    ap.add_argument("--astrometry-level", choices=("transit", "ccd"), default="transit",
+                    help="one position per transit with the DR4 catalog's cuts (default) or every AF CCD")
+    ap.add_argument("--no-k", action="store_true", help="do not scale the per-transit errors by k(G, BP-RP)")
     add_name_argument(ap)
     a = ap.parse_args()
     paths = fill_defaults(a, atlas="atlas_dir", catalog="catalog", refit="refit_graded")
@@ -240,9 +248,9 @@ def main():
     from importlib import util
     spec = util.spec_from_file_location("s16", Path(__file__).with_name("16_vet_tertiaries.py"))
     s16 = util.module_from_spec(spec); spec.loader.exec_module(s16)
-    ast = s16.Astrometry(a.astrometry)
+    ast = s16.Astrometry(a.astrometry, level=a.astrometry_level, use_k=not a.no_k)
     print(f"{len(outer_idx)} outer astrometric orbits; {len(inner_by)} Gaia inner photocentre orbits; "
-          f"epoch astrometry: {'yes' if ast.tab is not None else 'no'}")
+          f"epoch astrometry: {'yes, level ' + a.astrometry_level if ast.tab is not None else 'no'}")
     rows = []
 
     def add(method, eb, r_out, om1, om1_err, i1=None, i1_err=None, fit=None, om1_gaia=np.nan):
@@ -326,7 +334,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     m.write(out / "mutual.csv", format="ascii.csv", overwrite=True)
     figures(m, out / "figures")
-    rep = report(m, len(outer_idx), ast.tab is not None, mo_cols, a.min_snr, a.max_b_minus_beta)
+    rep = report(m, len(outer_idx), ast.tab is not None, mo_cols, a.min_snr, a.max_b_minus_beta, ast.summary())
     (out / "mutual_report.md").write_text(rep)
     print(rep); print(f"-> {out}/")
 

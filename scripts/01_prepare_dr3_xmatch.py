@@ -1,4 +1,4 @@
-"""Stage 1 (run now, needs network): catalog -> Gaia DR3 IDs + DR3 context.
+"""Stage 1: catalog -> Gaia DR3 IDs + DR3 context.
 
     python scripts/01_prepare_dr3_xmatch.py                       # TEBC: data/tebc/catalog.csv -> data/tebc/dr3_xmatch.ecsv
     python scripts/01_prepare_dr3_xmatch.py --name tess_mms       # M&Ms: data/tess_mms/catalog/ -> data/tess_mms/dr3_xmatch.ecsv

@@ -117,3 +117,47 @@ Short, dated entries: what you did, what's broken, what the next person should d
   G bin; 2P adoption compares chi2 under formal errors.
 - **Next:** `04_refit_tebc.py --sample 100`, check timing/disk, then the full catalog; then DR3 verification
   of all 1966 with the noise curve.
+
+## 2026-11-06 to 2026-12-11 (catch-up: this log was not kept up in this period)
+Summarised from the Repo Guide's change notes; see docs/Repo_Guide.md for each step's details.
+- Refit and grading finished (steps 04–08); DR4 day one (06), the full atlas (02) and its cached-only mode;
+  prefetch_dr4 for the slow archive. Dec 7: `errors.jitter_ml` takes the global maximum (it could return 0
+  with mixed timing errors). Dec 8: atlas pages removed from git (they remain in its history).
+- Triage (09) and the vetting scheme (10), with rule changes from the first vetting round (deeper/shallower
+  judged in RP, half-orbit shifts with matching depths are not offsets).
+- Dec 9: one layout for every catalog (`paths.py`, `--name`; `scripts/migrate_layout.py`), the TESS M&M
+  catalog (Oddo et al. 2026) as a second catalog, the local DR4 copy (mirror_extract.py on the Flatiron
+  mirror, gaia_mirror.py import here), steps 11–12 (Gaia orbit solutions, epoch-RV fits).
+- Dec 10: steps 13–15 (third bodies and the alignment test, inner orbits, masses), one-panel figures in one
+  style (figstyle.py), whose RVs Gaia measured (rv_star), one orbit per EB for the alignment test.
+- Dec 11: step 16 (Gaia outer orbits checked against TESS eclipse times and Gaia epoch data; verdict rules
+  fixed after the first full TEBC run), step 17 (Gaia SB2 masses against catalog masses; step 11
+  `--no-triage`), step 18 (mutual inclinations from the inner pair's wobble; Gaia's two-orbit rows; unphysical
+  wobble fits set aside), morphology classes in steps 13–16, step 19 (velocities from the RVS epoch spectra),
+  step 12 `--all-epoch-rv`, step 13 using catalog masses, scripts/showcase_triple.py and
+  scripts/sample_mirror_table.py.
+
+## 2026-12-12: joint outer-orbit fits (step 20), per-transit epoch astrometry, runbook
+- **Step 20** (`scripts/20_joint_search.py`, `src/ebatlas/joint_fit.py`, `src/ebatlas/joint_tasks.py`): TESS
+  eclipse times, Gaia epoch astrometry and Gaia epoch RVs fitted with one outer orbit instead of tested one at
+  a time at Gaia's elements. First a joint periodogram for every EB with at least two of the three (no Gaia
+  orbit needed; analytic and empirical false-alarm probabilities; scanning-law, TESS-systematics and P1
+  harmonics flagged), then a physical fit (P, e, ω, T_peri, i, Ω, M3, the third body's light share β, the EB
+  mass with a prior) for the candidates and, with `--with-gaia-orbits`, for every Gaia outer orbit of step 13.
+  The line of sight (eclipse times, RVs) fixes the outer node over 360°; whether the light centre follows the
+  EB or the third star is not decided by these data and is reported as such (branch_B_frac). On synthetic
+  data a brown-dwarf companion of a nearby M-dwarf pair that TESS and Gaia each find at FAP ~0.1 is found
+  jointly below 1e-3. Not yet run on real data.
+- **Epoch astrometry per transit** (`dr4_astrometry.transit_observations`, `EpochAstrometry`): the DR4
+  orbit catalog's cuts (gaiamock.dr4.epochs recipe: blended/multipeak transits, used_by_agis_al AF CCDs,
+  ccd_proc_flags & 0x50, gate-4 rule below G = 6, 5σ CCD clip) and inverse-variance means; errors times
+  k(G, BP−RP) when gaiamock is installed (`pip install -e ".[gaiamock]"`; not installed in the session that
+  wrote this, so that path is untested). Now the default in steps 16, 18, 20 and showcase_triple.py
+  (`--astrometry-level ccd` for the old per-CCD fits, which overstate Δχ² because a transit's CCDs share the
+  attitude errors). The committed step 16 and 18 reports are from per-CCD fits.
+- docs/RUNBOOK.md written as a full run-through (it had never been committed); the paper drafts, which are not
+  in the repo, removed from the Repo Guide.
+- **Next:** check that the mirror's epoch_astrometry.parquet has the blended, multipeak, ccd_proc_flags and
+  gates columns (the step 16/18/20 reports list any cut skipped for a missing column); rerun 16 and 18 and
+  compare with the committed reports; run step 20 on TEBC with `--with-gaia-orbits` and look at how many
+  Gaia outer orbits it recovers by step 16 verdict; then the M&Ms once their light curves are sorted out.

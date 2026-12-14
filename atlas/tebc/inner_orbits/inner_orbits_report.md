@@ -34,5 +34,5 @@ Gaia SB1 eccentricities are left out of the circularization below: on EBs that T
 
 - 335 EBs; median q 0.91; twins (q > 0.95): 37%. Not the population's q distribution: Gaia sees two sets of lines mostly when the stars are similar in brightness, which favours q ≈ 1.
 - M1 sin³i median 1.28 M☉; true masses (Gaia eclipsing solution inclination) for 77 EBs
-- Our step-12 fits (not flagged): 760; K1 ours/Gaia median 0.999
+- Our step-12 fits (not flagged): 85; K1 ours/Gaia median 1.001
 

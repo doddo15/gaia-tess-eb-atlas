@@ -15,6 +15,7 @@ dependencies = ["numpy", "astropy>=6", "matplotlib"]
 online = ["astroquery>=0.4.11", "lightkurve>=2.4", "pygaia", "polars>=1.0", "tess-point"]
 dev = ["pytest"]
 mirror = ["pyarrow>=12"]
+gaiamock = ["gaiamock"]        # optional: the DR4 epoch-error scale k(G, BP-RP) for per-transit astrometry (steps 16, 18, 20)
 
 [project.scripts]
 ebatlas-build = "ebatlas.atlas:main"

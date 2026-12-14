@@ -39,6 +39,7 @@ import numpy as np
 
 DAY_S = 86400.0
 TIMING_FLOOR_S = 2.0
+MIN_AL = 20               # fewest along-scan points for an astrometric test (per transit since Dec 12, 2026; was 30 per CCD)
 
 VERDICTS = {
     "supported": "the outer period survives in Gaia's epoch data and the TESS eclipse times respond at P2",
@@ -445,8 +446,13 @@ J2016_BTJD = 2457389.0 - 2457000.0
 
 
 def btjd_of_obs(obs):
-    """BTJD of each along-scan observation (t_years is TCB at Gaia since J2016.0; the light-travel
-    difference to the barycentre, < 500 s, is ignored: it matters only for P1 below ~1 d)."""
+    """BTJD of each along-scan observation: the 'btjd' column of per-transit data (barycentric, TDB;
+    dr4_astrometry.transit_observations), else from t_years (per-CCD data: TCB at Gaia since J2016.0;
+    the light-travel difference to the barycentre, < 500 s, is then ignored: it matters only for P1
+    below ~1 d)."""
+    names = obs.colnames if hasattr(obs, "colnames") else (list(obs) if isinstance(obs, dict) else [])
+    if "btjd" in names:
+        return np.asarray(obs["btjd"], float)
     return np.asarray(obs["t_years"], float) * 365.25 + J2016_BTJD
 
 
@@ -519,7 +525,7 @@ def joint_astrometric_fit(obs, P1, t0_btjd, P2=np.nan, tp_years=np.nan, e2=0.0):
     out = dict(n_al=int(len(y)), alpha1_mas=np.nan, alpha1_err_mas=np.nan, omega1_deg=np.nan, omega1_err_deg=np.nan,
                dchi2_inner=np.nan, inner_cos_ratio=np.nan, a2_fit_mas=np.nan, i2_fit_deg=np.nan, omega2_fit_deg=np.nan,
                Omega2_fit_deg=np.nan, dchi2_outer=np.nan, uwe=np.nan)
-    if len(y) < 30 or not (np.isfinite(P1) and np.isfinite(t0_btjd)):
+    if len(y) < MIN_AL or not (np.isfinite(P1) and np.isfinite(t0_btjd)):
         return out
     base = _design(obs)
     inner = inner_columns(obs, P1, t0_btjd)
@@ -561,7 +567,8 @@ def joint_astrometric_fit(obs, P1, t0_btjd, P2=np.nan, tp_years=np.nan, e2=0.0):
 
 def astrometry_tests(obs, P2, tp_years=np.nan, e2=0.0, flux_by_transit=None, n_random=200, seed=0,
                      P1=np.nan, t0_btjd=np.nan):
-    """Along-scan epoch astrometry (ebatlas.dr4_astrometry.al_observations) of one source.
+    """Along-scan epoch astrometry of one source (ebatlas.dr4_astrometry.observations: per transit
+    with the DR4 orbit catalog's cuts by default, or per CCD).
 
     dchi2_p2: Gaia's Keplerian shape at P2 (e, periastron in years since J2016 as in t_years)
     with free Thiele-Innes constants, against the 5-parameter fit; p_p2 the share of random
@@ -575,7 +582,7 @@ def astrometry_tests(obs, P2, tp_years=np.nan, e2=0.0, flux_by_transit=None, n_r
     y = np.asarray(obs["w"], float); err = np.asarray(obs["w_err"], float)
     out = dict(n_al=int(len(y)), uwe=np.nan, dchi2_p2=np.nan, p_p2=np.nan, dchi2_p1=np.nan,
                vim_dchi2=np.nan, vim_p=np.nan)
-    if len(y) < 30:
+    if len(y) < MIN_AL:
         return out
     base = _design(obs)
     if np.isfinite(P1) and np.isfinite(t0_btjd):

@@ -20,6 +20,11 @@ Gaia   epoch RVs: inner orbit (P1, TESS phase), Gaia's outer orbit, both (Delta-
        periodogram at P2 and the alias test (the inner orbit alone, sampled at Gaia's times, giving
        the P2 power); epoch astrometry (when data/<name>/mirror/epoch_astrometry.parquet exists):
        an orbit at P2 against random periods, and residuals that follow the eclipses (a blend).
+       Since Dec 12, 2026 the astrometry is one position per transit with the DR4 orbit catalog's
+       cuts (blended and multipeak transits, flagged CCDs and 5-sigma CCD outliers dropped; errors
+       times k(G, BP-RP) when gaiamock is installed): ebatlas.dr4_astrometry.transit_observations.
+       --astrometry-level ccd gives the old per-CCD fits (which overstate every Delta chi^2, because
+       the CCDs of one transit share the attitude errors).
 
 One verdict per solution (ebatlas.tertiary_vetting.VERDICTS): supported, gaia_only,
 excluded_by_timing, alias, not_in_epoch_data, second_pair, blend, undecided.
@@ -96,28 +101,13 @@ def g_flux_by_transit(cache, sid):
     return {int(k): v for k, v in zip(np.asarray(tab["transit_id"])[g], fl / np.median(fl))}
 
 
-class Astrometry:
-    """Epoch astrometry from the mirror extract, read once, split per source on demand."""
-
-    def __init__(self, path):
-        self.tab = None
-        if path and Path(path).exists():
-            from ebatlas.gaia_mirror import read_parquet
-            self.tab = read_parquet(path)
-            self.sid = np.asarray(self.tab["source_id"]).astype(np.int64)
-
-    def obs(self, sid):
-        if self.tab is None:
-            return None
-        rows = self.tab[self.sid == int(sid)]
-        if not len(rows):
-            return None
-        from ebatlas.dr4_astrometry import al_observations
-        try:
-            return al_observations(rows, include_excess_noise=False)
-        except Exception as ex:                                  # layout surprises: report, don't stop
-            print(f"    astrometry for {sid} unreadable: {ex}")
-            return None
+def Astrometry(path, level="transit", use_k=True):
+    """Epoch astrometry from the mirror extract, read once, reduced per source on demand
+    (ebatlas.dr4_astrometry.EpochAstrometry: one along-scan position per transit with the DR4 orbit
+    catalog's cuts and error scale, or level 'ccd' for every AF CCD as before Dec 12, 2026).
+    Steps 18, 20 and showcase_triple.py use this too."""
+    from ebatlas.dr4_astrometry import EpochAstrometry
+    return EpochAstrometry(path, level=level, use_k=use_k)
 
 
 def page(eb, P1, eph, tim, etv, rv, rvres, depth, sol, out):
@@ -284,6 +274,9 @@ def main():
     ap.add_argument("--bary", choices=("add", "none"), default="add",
                     help="add obs_time_bary_corr to the RV times (as step 12 decided)")
     ap.add_argument("--n-random", type=int, default=200)
+    ap.add_argument("--astrometry-level", choices=("transit", "ccd"), default="transit",
+                    help="one position per transit with the DR4 catalog's cuts (default) or every AF CCD")
+    ap.add_argument("--no-k", action="store_true", help="do not scale the per-transit errors by k(G, BP-RP)")
     ap.add_argument("--no-pages", action="store_true")
     add_name_argument(ap)
     a = ap.parse_args()
@@ -298,8 +291,8 @@ def main():
     sel = t[select(t, a.max_p2, a.max_ratio, a.all_confirmed, a.eb)]
     print(f"{len(sel)} outer solutions on {len(set(sel['eb_id']))} EBs to check")
     eph_by, morph = load_ephemerides(a.catalog, a.name, a.refit)
-    ast = Astrometry(a.astrometry)
-    print(f"  epoch astrometry: {'yes' if ast.tab is not None else 'not found (' + a.astrometry + ')'}")
+    ast = Astrometry(a.astrometry, level=a.astrometry_level, use_k=not a.no_k)
+    print(f"  epoch astrometry: {'yes, level ' + a.astrometry_level if ast.tab is not None else 'not found (' + a.astrometry + ')'}")
     out = atlas / "tertiary_vetting"
     (out / "timings").mkdir(parents=True, exist_ok=True)
     rows = []
@@ -328,12 +321,12 @@ def main():
     v.write(out / "vetting.csv", format="ascii.csv", overwrite=True)
     if len(v):
         limits_figure(v, out / "figures" / "etv_limits")
-    rep = report(v, ast.tab is not None, a.n_random)
+    rep = report(v, ast.tab is not None, a.n_random, ast.summary())
     (out / "vetting_report.md").write_text(rep)
     print(rep); print(f"-> {out}/")
 
 
-def report(v, have_ast, n_random=200):
+def report(v, have_ast, n_random=200, ast_lines=()):
     L = [f"# Gaia outer orbits checked against TESS eclipse times and Gaia epoch data: {len(v)} solution(s), "
          f"{len(set(np.asarray(v['eb_id']).astype(str))) if len(v) else 0} EB(s)", "",
          "Verdicts:", ""]
@@ -346,6 +339,8 @@ def report(v, have_ast, n_random=200):
             L.append(f"| {k} | {n.sum()} | {len(set(eb[n]))} | {m} |")
     if not have_ast:
         L.append("\nNo epoch astrometry file: the astrometric tests were skipped (verdicts rest on RVs and TESS).")
+    elif ast_lines:
+        L += [""] + list(ast_lines)
     if len(v):
         L += ["", "| eb_id | Gaia solution | P1 (d) | P2 (d) | P2/P1 | eclipses | ETV at P2 (s) | p | limit / predicted pull |"
               " RV ΔBIC outer | RV alias | astrometry p | verdict | reasons |",

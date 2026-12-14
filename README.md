@@ -22,7 +22,7 @@ pip install -e ".[dev,online]"
 pytest -q                                          # offline tests
 ```
 
-The step by step DR4 run is in [docs/Repo_Guide.md](docs/Repo_Guide.md). In short though, the first major stage was to refit and grade the TESS ephemerides (since TEBC is from the TESS PM, which is only the first 2 years of data). Then, since DR4 queries are taking longer than I though, the next step is to fill the cache (happening now), then build the atlas entirely.
+A full run, step by step for both catalogs, is in [docs/RUNBOOK.md](docs/RUNBOOK.md); what every file does is in [docs/Repo_Guide.md](docs/Repo_Guide.md). In short though, the first major stage was to refit and grade the TESS ephemerides (since TEBC is from the TESS PM, which is only the first 2 years of data). Then, since DR4 queries are taking longer than I though, the next step is to fill the cache (happening now), then build the atlas entirely.
 
 ## What's next (ideas, open to suggestions)
 

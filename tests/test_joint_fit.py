@@ -1,0 +1,331 @@
+"""Step 20: the joint model (signs and conventions), the joint periodogram, the full fit, the per-transit
+astrometry reduction, and scripts/20_joint_search.py end to end on synthetic data in the pipeline's layouts."""
+import math
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+from astropy.table import Table
+
+from ebatlas import joint_fit as J
+
+ROOT = Path(__file__).resolve().parents[1]
+
+EB, EB_NULL = "TIC441794509.01", "TIC233866651.01"
+SID, SID_NULL = 4417945090001, 2338666510001
+P1, T0 = 1.2, 1500.0
+TRUE = dict(P=310.0, e=0.25, w=1.1, tp=1200.0, i=math.radians(60), Omega=math.radians(200), M12=1.6, M3=0.5, beta=0.03)
+PLX = 12.0
+
+
+def make_env(root, signal=True, seed=0):
+    import pyarrow as pa, pyarrow.parquet as pq
+    from ebatlas import joint_fit as J
+    from ebatlas.ephemeris import Ephemeris, GAIA_TIME_OFFSET, gaia_time_to_btjd
+    from ebatlas.synthetic import eb_model
+    from ebatlas.tess import TessLC, save_compact
+    root = Path(root)
+    rng = np.random.default_rng(seed)
+    p = dict(TRUE)
+    if not signal:
+        p["M3"] = 1e-6
+    M = p["M12"] + p["M3"]
+    a12 = float(J.a_out_au(p["P"], M)) * p["M3"] / M
+    s = 1 - p["beta"] * M / p["M3"]
+    A, B, F, G, C, H = J.thiele_innes_unit(p["w"], p["Omega"], p["i"])
+    # TESS: 8 sectors, 10-min cadence, eclipses delayed by the light time
+    for tic, P_, ltte in ((441794509, P1, True), (233866651, 2.7, False)):
+        eph = Ephemeris(P_, T0, primary_width=0.06, secondary_phase=0.5, secondary_width=0.06)
+        starts = 1420 + 260 * np.arange(8)
+        t = np.concatenate([np.arange(st, st + 25, 10 / 1440) for st in starts])
+        sec = np.concatenate([np.full(len(np.arange(st, st + 25, 10 / 1440)), k + 1) for k, st in enumerate(starts)])
+        tau = 0.0
+        if ltte:
+            X, Y = J.orbit_shapes(t, p["P"], p["tp"], p["e"])
+            tau = a12 * (C * X + H * Y) * J.C_AU_S / J.DAY_S
+        f = eb_model(eph, t - tau, 0.3, 0.15) + rng.normal(0, 1e-3, t.size)
+        save_compact(TessLC(t, f, np.full(t.size, 1e-3), sec, np.full(t.size, 600.0), np.full(t.size, "SPOC", dtype=object)),
+                     root / "cache" / "tess" / f"TIC{tic}.npz")
+    # catalog ephemerides through a graded refit
+    Table({"eb_id": [EB, EB_NULL], "status": ["ok", "ok"], "refit_grade": ["A", "A"], "refit_period": [P1, 2.7],
+           "refit_t0": [T0, T0], "refit_period_err": [1e-6, 1e-6], "refit_t0_err": [1e-4, 1e-4]}).write(
+        root / "refit_graded.csv", format="ascii.csv", overwrite=True)
+    # EB -> DR3 -> DR4
+    Table({"eb_id": [EB, EB_NULL], "dr3_source_id": [11, 22]}).write(root / "dr3_xmatch.ecsv", overwrite=True)
+    Table({"dr3_source_id": [11, 22], "dr4_source_id": [SID, SID_NULL]}).write(root / "dr4_xmatch.ecsv", overwrite=True)
+    # Gaia epoch astrometry, CCD level, DR4 list layout; three transits flagged blended (and off by 20 mas)
+    rows = {k: [] for k in ("source_id", "transit_id", "obs_time_tcb", "centroid_pos_al", "centroid_pos_error_al",
+                            "scan_pos_angle", "used_by_agis_al", "ccd_proc_flags", "blended", "multipeak",
+                            "parallax_factor_al", "obs_time_bary_corr", "ra0", "dec0", "agis_source_excess_noise")}
+    for sid, orbit in ((SID, signal), (SID_NULL, False)):
+        nt = 60
+        tg = np.sort(rng.uniform(2456941.6 - GAIA_TIME_OFFSET + 5, 2458869.4 - GAIA_TIME_OFFSET - 5, nt))
+        btjd = gaia_time_to_btjd(tg)
+        psi = rng.uniform(0, 2 * np.pi, nt); fal = rng.uniform(-1, 1, nt)
+        ty = (tg - (2457389.0 - GAIA_TIME_OFFSET)) / 365.25
+        sp, cp = np.sin(psi), np.cos(psi)
+        w = 0.3 * sp - 0.2 * cp + PLX * fal + 2.0 * sp * ty - 1.0 * cp * ty
+        if orbit:
+            X, Y = J.orbit_shapes(btjd, p["P"], p["tp"], p["e"])
+            w = w + PLX * s * a12 * (sp * (B * X + G * Y) + cp * (A * X + F * Y))
+        blended = np.zeros(nt, bool); blended[[5, 20, 40]] = True
+        w = w + 20.0 * blended
+        flags = np.zeros((nt, 10), int); flags[7, :] = 0x10              # one transit with every CCD vetoed
+        for j in range(nt):
+            rows["source_id"].append(sid); rows["transit_id"].append(1000 + j)
+            rows["obs_time_tcb"].append([int(round(tg[j] * 86400e9)) + k * 4_400_000_000 for k in range(10)])
+            rows["centroid_pos_al"].append(list(w[j] + rng.normal(0, 0.3, 10)))
+            rows["centroid_pos_error_al"].append([0.3] * 10)
+            rows["scan_pos_angle"].append([float(np.degrees(psi[j]))] * 10)
+            rows["used_by_agis_al"].append([False] + [True] * 9)
+            rows["ccd_proc_flags"].append([int(x) for x in flags[j]])
+            rows["blended"].append(bool(blended[j])); rows["multipeak"].append(False)
+            rows["parallax_factor_al"].append(float(fal[j])); rows["obs_time_bary_corr"].append(0.0)
+            rows["ra0"].append(10.0); rows["dec0"].append(20.0); rows["agis_source_excess_noise"].append(0.0)
+    mirror = root / "data" / "tebc" / "mirror"
+    mirror.mkdir(parents=True, exist_ok=True)
+    pq.write_table(pa.table(rows), mirror / "epoch_astrometry.parquet")
+    pq.write_table(pa.table(dict(source_id=[SID, SID_NULL], phot_g_mean_mag=[11.5, 12.0], bp_rp=[0.9, 1.0])),
+                   mirror / "gaia_source.parquet")
+    # Gaia epoch RVs of the EB (its own lines: inner orbit + its motion about the triple's centre of mass)
+    rvc = root / "cache" / "dr4_epoch_rvs"; rvc.mkdir(parents=True, exist_ok=True)
+    tg = np.sort(rng.uniform(2456941.6 - GAIA_TIME_OFFSET + 5, 2458869.4 - GAIA_TIME_OFFSET - 5, 30))
+    tb = gaia_time_to_btjd(tg)
+    X, Y, Xd, Yd = J.orbit_shapes(tb, p["P"], p["tp"], p["e"], derivative=True)
+    v = -15 - 60 * np.sin(2 * np.pi * (tb - T0) / P1) + (a12 * (C * Xd + H * Yd) * J.KMS_PER_AU_D if signal else 0)
+    n = len(tb)
+    Table(dict(source_id=np.full(n, SID), transit_id=np.arange(n), kind=["single"] * n, time_gaia=tg,
+               bary_corr_s=np.zeros(n), rv1=v + rng.normal(0, 1.5, n), rv1_err=np.full(n, 1.5), ok1=[True] * n,
+               rv2=np.full(n, np.nan), rv2_err=np.full(n, np.nan), ok2=[False] * n)).write(rvc / f"{SID}_single.ecsv",
+                                                                                          overwrite=True)
+    return dict(a12=a12, s=s, ltte_s=J.ltte_semi_amplitude_s(a12, p["i"], p["e"], p["w"]), a0=PLX * abs(s) * a12)
+
+
+def run_args(root, repo, *extra):
+    root = Path(root)
+    return ["scripts/20_joint_search.py", str(root / "atl"), "--catalog", str(Path(repo) / "tests" / "data" / "tebc_sample.csv"),
+            "--refit", str(root / "refit_graded.csv"), "--dr4-xmatch", str(root / "dr4_xmatch.ecsv"),
+            "--dr3-xmatch", str(root / "dr3_xmatch.ecsv"),
+            "--astrometry", str(root / "data" / "tebc" / "mirror" / "epoch_astrometry.parquet"),
+            "--tess-cache", str(root / "cache" / "tess"), "--rv-cache", str(root / "cache" / "dr4_epoch_rvs"),
+            "--workers", "1", *extra]
+
+
+# ------------------------------------------------------------------ conventions
+
+def test_signs_and_conventions():
+    """The line of sight agrees with step 13's light-time shape, the RV is its time derivative, and the
+    Thiele-Innes constants go back to the same elements through tertiary_vetting.campbell."""
+    from ebatlas.tertiary_vetting import campbell
+    from ebatlas.triples import ltte_shape
+    P, tp, e, w, i, O = 400.0, 120.0, 0.4, 1.3, 1.0, 2.2
+    t = np.linspace(0, 1200, 500)
+    A, B, F, G, C, H = J.thiele_innes_unit(w, O, i)
+    X, Y, Xd, Yd = J.orbit_shapes(t, P, tp, e, derivative=True)
+    z = C * X + H * Y
+    ref = math.sin(i) * ltte_shape(t, P, tp, e, w)                  # differs by a constant (e sin w sin i)
+    assert np.std(z - ref) < 1e-9
+    dz = np.gradient(z, t)
+    assert np.max(np.abs(dz[2:-2] - (C * Xd + H * Yd)[2:-2])) < 1e-4
+    a, ii, ww, OO = campbell(3 * A, 3 * B, 3 * F, 3 * G)
+    assert a == pytest.approx(3) and ii == pytest.approx(math.degrees(i))
+    assert (ww - math.degrees(w)) % 180 == pytest.approx(0, abs=1e-6) or (ww - math.degrees(w)) % 180 == pytest.approx(180, abs=1e-6)
+    assert (OO - math.degrees(O)) % 180 == pytest.approx(0, abs=1e-6)
+    # Kepler: 1 Msun, 365.25 d -> 1 au
+    assert float(J.a_out_au(365.25, 1.0)) == pytest.approx(1.0, rel=1e-3)
+
+
+def test_chi2_tail_and_fap():
+    assert 10 ** J.chi2_sf_even(6.0, 2) == pytest.approx(math.exp(-3.0))
+    assert 10 ** J.chi2_sf_even(6.0, 4) == pytest.approx(math.exp(-3.0) * 4.0)
+    assert J.chi2_sf_even(2000.0, 8) < -400                         # no underflow
+    assert J.log10_fap(60.0, 8, 1000) == pytest.approx(J.chi2_sf_even(60.0, 8) + 3, abs=1e-6)   # N p << 1
+    p = 10 ** J.chi2_sf_even(30.0, 8)
+    assert 10 ** J.log10_fap(30.0, 8, 1000) == pytest.approx(1 - (1 - p) ** 1000, rel=1e-6)
+    assert J.log10_fap(0.0, 8, 1000) == 0.0
+
+
+def _sim(seed, M3, sig_t, sig_a, rv=False):
+    rng = np.random.default_rng(seed)
+    P1, t0 = 1.7, 1500.0
+    starts = np.sort(rng.choice(np.arange(1325, 3600, 27.4), 10, replace=False))
+    tt = np.concatenate([np.arange(s, s + 25, P1) for s in starts])
+    sector = np.concatenate([np.full(len(np.arange(s, s + 25, P1)), k) for k, s in enumerate(starts)])
+    ta = np.sort(rng.uniform(-160, 1865, 45)); psi = rng.uniform(0, 2 * np.pi, 45); fal = rng.uniform(-1, 1, 45)
+    tr = np.sort(rng.uniform(-160, 1865, 30)) if rv else None
+    p = dict(P=320.0, e=0.15, w=1.0, tp=900.0, i=math.radians(70), Omega=2.0, M12=0.55, M3=M3, beta=0.0)
+    timing, obs, rvd = J.simulate(tt, ta, psi, fal, tr, P1, t0, p, parallax=35.0, sig_t_s=sig_t, sig_ast=sig_a, seed=seed)
+    timing["sector"] = sector
+    return J.make_blocks(timing, obs, rvd, P1, t0), P1
+
+
+def test_joint_periodogram_finds_what_neither_data_set_finds_alone():
+    """A brown-dwarf-mass companion of a nearby M-dwarf pair: TESS eclipse times and Gaia astrometry
+    each give a false-alarm probability near 0.1 at the true period, together below 1e-3."""
+    blocks, P1 = _sim(2, 0.04, 50.0, 1.6)
+    r = J.search(blocks, 5 * P1, 3000.0)
+    pk = r["peaks"][0]
+    assert abs(pk["refined"]["P"] / 320 - 1) < 0.03
+    assert pk["log10_fap"] < -3
+    assert pk["log10_fap_alone"]["timing"] > -2 and pk["log10_fap_alone"]["astrometry"] > -2
+    # pure noise: nothing
+    blocks, P1 = _sim(2, 1e-6, 50.0, 1.6)
+    assert J.search(blocks, 5 * P1, 3000.0)["peaks"][0]["log10_fap"] > -2
+    fap, n = J.null_fap(blocks, 5 * P1, 3000.0, J.base_scales(blocks), n=10)
+    assert fap > 0.05
+
+
+def test_full_fit_recovers_the_triple_and_its_node():
+    """Eclipse times, astrometry and the EB's own RVs: P, e, i, M3 recovered, the node over the full
+    circle (the line of sight decides it), and rv_kappa ~ +1 (the RVs are the EB's)."""
+    rng = np.random.default_rng(1)
+    P1, t0 = 2.3, 1500.0
+    starts = np.sort(rng.choice(np.arange(1325, 3600, 27.4), 14, replace=False))
+    tt = np.concatenate([np.arange(s, s + 25, P1) for s in starts])
+    ta = np.sort(rng.uniform(-160, 1865, 60)); psi = rng.uniform(0, 2 * np.pi, 60); fal = rng.uniform(-1, 1, 60)
+    tr = np.sort(rng.uniform(-160, 1865, 30))
+    p = dict(P=430.0, e=0.3, w=math.radians(70), tp=1100.0, i=math.radians(55), Omega=math.radians(220), M12=1.0, M3=0.35,
+             beta=0.02)
+    timing, obs, rv = J.simulate(tt, ta, psi, fal, tr, P1, t0, p, parallax=25.0, sig_t_s=25.0, sig_ast=0.25, sig_rv=2.0)
+    blocks = J.make_blocks(timing, obs, rv, P1, t0)
+    pk = J.search(blocks, 5 * P1, 3000.0)["peaks"][0]["refined"]
+    model = J.JointModel(blocks, 1.0, 0.1, P_range=(pk["P"] / 1.3, pk["P"] * 1.3), P1=P1)
+    starts = J.starts_from_peak(model, pk, parallax=J.five_parameter_parallax(blocks))
+    row, der, post, best = J.fit(model, starts, n_walkers=24, n_steps=500)
+    assert row["P"] == pytest.approx(430, abs=2)
+    assert row["e"] == pytest.approx(0.3, abs=0.06)
+    assert row["i_deg"] == pytest.approx(55, abs=3)
+    assert row["M3"] == pytest.approx(0.35, rel=0.15)
+    assert abs((row["Omega_deg"] - 220 + 180) % 360 - 180) < 6 and row["node_resolved_frac"] > 0.95
+    assert row["rv_kappa"] == pytest.approx(1.0, abs=0.15)
+    assert row["dBIC"] > 100 and row["timing_dchi2"] > 100 and row["astrometry_dchi2"] > 100
+
+
+def test_symmetries_and_light_branches():
+    blocks, P1 = _sim(0, 0.3, 20.0, 0.3)
+    ast_only = {"astrometry": blocks["astrometry"]}
+    th = np.array([math.log10(320), 0.3, 0.2, 0.4, 0.3, 2.0, math.log10(0.2), 0.8, math.log(0.55)])
+    m = J.JointModel(ast_only, 0.55, P_range=(200, 500), P1=P1)
+    assert m.log_like(th) == pytest.approx(m.log_like(J._flip(th)))       # astrometry cannot tell the line of sight
+    m2 = J.JointModel(blocks, 0.55, P_range=(200, 500), P1=P1)
+    assert abs(m2.log_like(th) - m2.log_like(J._flip(th))) > 1            # eclipse times can
+    p = m.unpack(th)
+    M = p["M12"] + p["M3"]
+    assert p["beta_A"] == pytest.approx(0.2 * 0.2 / M) and p["beta_B"] == pytest.approx(1.8 * 0.2 / M)
+    assert m.branches(p) == (True, True)
+    ms = J.JointModel(ast_only, 0.55, P_range=(200, 500), light="ms", P1=P1)
+    assert not ms.branches(ms.unpack(th))[1]                               # a faint MS star cannot outshine the pair
+    dark = J.JointModel(ast_only, 0.55, P_range=(200, 500), light="dark", P1=P1)
+    assert dark.free.sum() == 8 and dark.full(dark.reduce(th))[7] == 1.0
+    # an unstable configuration has no prior support
+    th_bad = th.copy(); th_bad[0] = math.log10(5 * P1)
+    m3 = J.JointModel(ast_only, 0.55, P_range=(1, 500), P1=P1)
+    assert not np.isfinite(m3.log_prior(th_bad))
+
+
+# ------------------------------------------------------------------ per-transit astrometry
+
+def _ccd_table(rows):
+    """CCD-level epoch astrometry rows (dicts) in the DR4 list layout, as read from the mirror parquet."""
+    import pyarrow as pa
+    from ebatlas.gaia_mirror import read_parquet
+    import tempfile, os
+    keys = rows[0].keys()
+    tab = pa.table({k: [r[k] for r in rows] for k in keys})
+    with tempfile.TemporaryDirectory() as d:
+        import pyarrow.parquet as pq
+        f = os.path.join(d, "x.parquet")
+        pq.write_table(tab, f)
+        return read_parquet(f)
+
+
+def _transit(tid, w, err=0.2, flags=0, blended=False, multipeak=False, gates=None, used=None, psi=30.0, t_days=2500.0):
+    return dict(source_id=7, transit_id=tid, obs_time_tcb=[int(t_days * 86400e9) + k * 4_400_000_000 for k in range(10)],
+                centroid_pos_al=list(w), centroid_pos_error_al=[err] * 10, scan_pos_angle=[psi] * 10,
+                used_by_agis_al=used if used is not None else [False] + [True] * 9,
+                ccd_proc_flags=[flags] * 10 if np.isscalar(flags) else list(flags),
+                gates=gates if gates is not None else [0] * 10, blended=blended, multipeak=multipeak,
+                parallax_factor_al=0.5, obs_time_bary_corr=120e9, ra0=10.0, dec0=20.0)
+
+
+def test_transit_reduction_cuts_like_the_orbit_catalog():
+    from ebatlas.dr4_astrometry import transit_observations
+    from ebatlas.ephemeris import gaia_time_to_btjd
+    w = np.full(10, 1.0)
+    w_out = w.copy(); w_out[4] = 9.0                                   # one CCD 40 sigma off
+    rows = [_transit(1, w), _transit(2, w, blended=True), _transit(3, w, multipeak=True),
+            _transit(4, w, flags=0x40), _transit(5, w_out), _transit(6, w, used=[False, True, True] + [False] * 7),
+            _transit(7, w, blended=None),
+            _transit(8, w, flags=[0, 832, 832, 832, 832, 832, 832, 832, 832, 832], gates=[0] + [4] * 9),
+            _transit(1, w)]                                                 # a duplicate row of transit 1
+    tab = _ccd_table(rows)
+    o = transit_observations(tab, k=1.5)
+    r = o.meta["reasons"]
+    assert r["accepted"] == 2 and r["blended"] == 1 and r["multipeak"] == 1 and r["fewer_than_3_after_flags"] == 2
+    assert r["fewer_than_3_agis_af"] == 1 and r["unknown_epoch_flag"] == 1 and sum(r.values()) == 8
+    assert o.meta["n_clipped_ccds"] == 1
+    assert list(o["transit_id"]) == [1, 5]
+    assert np.allclose(o["w"], 1.0)                                         # the outlier CCD was clipped
+    assert o["w_err_formal"][0] == pytest.approx(0.2 / 3) and o["w_err"][0] == pytest.approx(1.5 * 0.2 / 3)
+    assert o["n_ccd"][1] == 8
+    t_mid = 2500.0 + 5 * 4.4 / 86400 + 120 / 86400                          # mean over AF1-AF9 + bary correction
+    assert o["btjd"][0] == pytest.approx(gaia_time_to_btjd(t_mid)[0], abs=1e-6)
+    # the gate-4 rule (G < 6) accepts the gate-4 flag values
+    o4 = transit_observations(tab, gate4=True)
+    assert 8 in list(o4["transit_id"])
+    # a table without the flag columns: those cuts are skipped and listed
+    tab2 = tab.copy(); tab2.remove_columns(["blended", "multipeak", "ccd_proc_flags"])
+    o2 = transit_observations(tab2)
+    assert set(o2.meta["cuts_skipped"]) >= {"blended", "multipeak", "ccd_proc_flags"}
+
+
+def test_epoch_astrometry_reader_levels(tmp_path):
+    pytest.importorskip("pyarrow")
+    from ebatlas.dr4_astrometry import EpochAstrometry, epoch_error_scale
+    info = make_env(tmp_path)
+    ast = EpochAstrometry(tmp_path / "data" / "tebc" / "mirror" / "epoch_astrometry.parquet")
+    o = ast.obs(SID)
+    assert 50 <= len(o) <= 57 and "btjd" in o.colnames
+    assert ast.reasons["blended"] == 3 and ast.reasons["fewer_than_3_after_flags"] == 1
+    assert ast.gmag(SID) == pytest.approx(11.5)
+    assert any("one along-scan position per transit" in x for x in ast.summary())
+    ccd = EpochAstrometry(tmp_path / "data" / "tebc" / "mirror" / "epoch_astrometry.parquet", level="ccd").obs(SID)
+    assert len(ccd) == 60 * 9
+    k, note = epoch_error_scale(11.5, 0.9)
+    assert k >= 1.0 and ("gaiamock" in note or "k = 1" in note)
+
+
+# ------------------------------------------------------------------ the script
+
+def test_script_20_end_to_end(tmp_path):
+    """Search and fit on two EBs in the pipeline's layouts: one with a third body seen in all three data
+    sets (found, fitted, the orbit recovered), one without (not a candidate); a rerun does nothing new."""
+    pytest.importorskip("pyarrow")
+    info = make_env(tmp_path)
+    run = lambda *extra: subprocess.run([sys.executable, *run_args(tmp_path, ROOT, *extra)], capture_output=True,
+                                        text=True, cwd=ROOT)
+    r = run("--steps", "300", "--walkers", "20", "--n-null", "20")
+    assert r.returncode == 0, r.stderr[-3000:]
+    out = tmp_path / "atl" / "joint"
+    pg = Table.read(out / "periodogram.csv", format="ascii.csv")
+    by = {str(x["eb_id"]): x for x in pg}
+    assert by[EB]["log10_fap"] < -10 and abs(by[EB]["P"] / 310 - 1) < 0.01
+    assert by[EB_NULL]["log10_fap"] > -3
+    assert by[EB]["datasets"] == "timing+astrometry+rv" and by[EB_NULL]["datasets"] == "timing+astrometry"
+    fits = Table.read(out / "fits.csv", format="ascii.csv")
+    assert list(fits["key"]) == [f"{EB}_pg"]
+    f = fits[0]
+    assert f["P"] == pytest.approx(310, abs=2) and f["i_deg"] == pytest.approx(60, abs=4)
+    assert f["M3"] == pytest.approx(0.5, rel=0.25) and f["ltte_s"] == pytest.approx(info["ltte_s"], rel=0.05)
+    assert f["a0_mas"] == pytest.approx(info["a0"], rel=0.1)
+    assert abs((f["Omega_deg"] - 200 + 180) % 360 - 180) < 8
+    for p in (f"pages/{EB}_pg.png", f"pages/{EB}_pg_posterior.png", f"chains/{EB}_pg.npz", f"periodograms/{EB}.npz",
+              f"timings/{EB}_eclipse_timings.csv", "figures/fap_vs_gmag.png", "figures/m3_vs_p2.pdf", "joint_report.md"):
+        assert (out / p).exists(), p
+    rep = (out / "joint_report.md").read_text()
+    assert "Candidates: 1 EBs" in rep and "flagged blended: 6" in rep
+    r = run("--steps", "300", "--walkers", "20", "--n-null", "20")
+    assert r.returncode == 0, r.stderr[-3000:]
+    assert "search: 0 EBs to do" in r.stdout and "fits: 0 to do" in r.stdout

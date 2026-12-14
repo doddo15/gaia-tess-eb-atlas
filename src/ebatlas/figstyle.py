@@ -14,11 +14,18 @@ from __future__ import annotations
 from pathlib import Path
 
 # testing new plot colours
-INK = "indigo"
+INK = "black"
 ACCENT = "dodgerblue"      
 ACCENT2 = "firebrick"
-MUTED = "violet"
-LIGHT = "darkviolet"
+MUTED = "grey"
+LIGHT = "silver"
+
+# alternative color scheme
+# INK = "saddlebrown"
+# ACCENT = "firebrick"
+# ACCENT2 = "maroon"
+# MUTED = "sienna"
+# LIGHT = "peru"
 
 RC = {
     "font.family": "STIXGeneral",

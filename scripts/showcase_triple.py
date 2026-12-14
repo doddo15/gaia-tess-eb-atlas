@@ -482,6 +482,8 @@ def main():
     ap.add_argument("--out", help="default runs/<name>/showcase/<eb_id>")
     ap.add_argument("--min-snr", type=float, default=4.0)
     ap.add_argument("--max-b-minus-beta", type=float, default=0.6)
+    ap.add_argument("--astrometry-level", choices=("transit", "ccd"), default="transit",
+                    help="one position per transit with the DR4 catalog's cuts (default) or every AF CCD")
     add_name_argument(ap)
     a = ap.parse_args()
     paths = fill_defaults(a, atlas="atlas_dir", catalog="catalog", refit="refit_graded")
@@ -547,7 +549,7 @@ def main():
         notes.append(f"rv_two_orbits: no epoch RVs for {sid} in {a.rv_cache}")
 
     inner = None
-    obs = s16.Astrometry(a.astrometry).obs(sid)
+    obs = s16.Astrometry(a.astrometry, level=a.astrometry_level).obs(sid)
     if obs is not None and np.isfinite(tp):
         astrometry_figure(obs, P1, eph.t0, P2, tp, e, out)
         tp_years = (tp - 389.0) / 365.25
