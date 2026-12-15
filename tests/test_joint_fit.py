@@ -325,7 +325,41 @@ def test_script_20_end_to_end(tmp_path):
               f"timings/{EB}_eclipse_timings.csv", "figures/fap_vs_gmag.png", "figures/m3_vs_p2.pdf", "joint_report.md"):
         assert (out / p).exists(), p
     rep = (out / "joint_report.md").read_text()
-    assert "Candidates: 1 EBs" in rep and "flagged blended: 6" in rep
+    assert "Candidates (fitted tiers): 1 EBs" in rep and "flagged blended: 6" in rep
+    assert fits[0]["tier"] == "A" and "| A | two or more data sets" in rep
     r = run("--steps", "300", "--walkers", "20", "--n-null", "20")
     assert r.returncode == 0, r.stderr[-3000:]
     assert "search: 0 EBs to do" in r.stdout and "fits: 0 to do" in r.stdout
+
+
+def test_peak_flags_and_tiers():
+    """Low harmonics of P1 only (the rule before Dec 14 flagged most compact orbits); tiers from each data
+    set's own false-alarm probability."""
+    from ebatlas.joint_tasks import peak_flags, tier
+    P1 = 1.1
+    assert "p1_harmonic" in peak_flags(6 * P1 * 1.002, P1, "timing", 4000)
+    assert "p1_harmonic" not in peak_flags(6 * P1 * 1.01, P1, "timing", 4000)
+    k = np.linspace(10.2, 50, 4001)
+    frac = np.mean(["p1_harmonic" in peak_flags(x * P1, P1, "timing", 4000) for x in k])
+    assert frac == 0                                          # n > 10: never
+    assert "e_grid_edge" in peak_flags(300, P1, "timing", 4000, e=0.8)
+    assert "longer_than_data" in peak_flags(5000, P1, "timing", 4000)
+    assert "gaia_scan_alias" in peak_flags(365.25, P1, "astrometry", 4000)
+    assert "gaia_scan_alias" not in peak_flags(365.25, P1, "timing", 4000)
+    assert tier(dict(log10_fap_timing=-40, log10_fap_astrometry=-2.0, log10_fap_rv=np.nan)) == "A"
+    assert tier(dict(log10_fap_timing=-40, log10_fap_astrometry=-0.5, log10_fap_rv=0.0)) == "T"
+    assert tier(dict(log10_fap_timing=-0.2, log10_fap_astrometry=-8, log10_fap_rv="nan")) == "B"
+    assert tier(dict(log10_fap_timing=-1.0, log10_fap_astrometry=-1.0, log10_fap_rv=-1.0, dominant="rv")) == "B"
+
+
+def test_mean_longitude_keeps_the_orbit():
+    """The sampled mean longitude gives the same periastron time as before for any e and w, and the flip move
+    keeps the periastron time."""
+    blocks, P1 = _sim(0, 0.3, 20.0, 0.3)
+    m = J.JointModel(blocks, 0.55, P_range=(200, 500), P1=P1)
+    for a, b in ((0.3, 0.2), (-0.4, 0.1), (1e-3, -2e-3)):
+        w = math.atan2(b, a)
+        th = np.array([math.log10(320), a, b, 0.4 + w / (2 * np.pi), 0.3, 2.0, math.log10(0.2), 0.8, math.log(0.55)])
+        p, q = m.unpack(th), m.unpack(J._flip(th))
+        assert p["tp"] == pytest.approx(m.t_ref - 0.4 * 320)
+        assert (q["tp"] - p["tp"]) / 320 == pytest.approx(round((q["tp"] - p["tp"]) / 320), abs=1e-9)

@@ -16,8 +16,16 @@ m12, m12_sig, m12_source; fit tasks also start (dict P, e, tp, kind 'periodogram
 Eclipse times: step 16's per-eclipse file if there is one (atlas/<name>/tertiary_vetting/timings/), else
 step 20's own (atlas/<name>/joint/timings/), else measured here from cache/tess with step 16's code
 (ebatlas.tertiary_vetting.eclipse_timings) and saved for the next run. Overcontact pairs are timed on the
-mean of each primary and secondary, semi-detached ones get a quadratic term (as in step 16); ellipsoidal
-pairs get a free-phase inner wobble. Astrometric transits and RVs inside the TESS eclipses are left out
+mean of each primary and secondary; semi-detached, overcontact and ellipsoidal pairs get a quadratic term
+in their eclipse times (mass transfer and slow period changes; overcontact and ellipsoidal since Dec 14,
+2026, after the first TEBC run found hundreds of timing-only 'orbits' among short-period pairs); ellipsoidal
+pairs get a free-phase inner wobble.
+
+Candidate tiers (`tier`), from each data set's own false-alarm probability at the joint period:
+  A  at least two data sets each reach log10 FAP <= -1.3 (p < 0.05) on their own: independent agreement;
+  B  one data set, Gaia astrometry or Gaia RVs (white-noise-like data: what Gaia's own orbit search uses);
+  T  one data set, TESS eclipse times alone: spot noise, period changes and apsidal motion also make
+     long-period eclipse-time variations, so these are not fitted unless asked (--tiers A B T). Astrometric transits and RVs inside the TESS eclipses are left out
 (the light centre jumps there if a neighbour adds light; line profiles are distorted).
 """
 from __future__ import annotations
@@ -133,29 +141,64 @@ def assemble(task):
             m = in_eclipse(rv["t"], eph.period, eph.t0, pw(widths[0]), widths[1], pw(widths[2]))
             info["n_rv_in_eclipse"] = int(m.sum())
             rv = {k: v[~m] for k, v in rv.items()}
-    blocks = J.make_blocks(timing, obs, rv, eph.period, eph.t0, quadratic=morph == "semidetached",
+    blocks = J.make_blocks(timing, obs, rv, eph.period, eph.t0,
+                           quadratic=morph in ("semidetached", "overcontact", "ellipsoidal"),
                            free_phase=morph == "ellipsoidal", use=use)
     return blocks, eph, info
 
 
-def peak_flags(P, P1, dominant, span_d):
+E_GRID_MAX = 0.8                      # the largest eccentricity of refine_peak's grid
+P1_HARMONIC_MAX_N = 10                # P2 within P1_HARMONIC_TOL of n P1 for n <= this
+P1_HARMONIC_TOL = 0.005
+
+
+def peak_flags(P, P1, dominant, span_d, e=np.nan):
     """Reasons to distrust a peak: Gaia scanning-law aliases (when astrometry dominates), TESS orbit /
-    sector periods (when eclipse times dominate), harmonics of P1, longer than the data."""
+    sector periods (when eclipse times dominate), a low harmonic of P1 (P2 within 0.5% of n P1, n <= 10),
+    longer than the data, e at the edge of the search grid (often a sign that no Keplerian orbit fits).
+    Before Dec 14, 2026 the harmonic test's tolerance grew with n (1% of n), so it flagged 35% of all trial
+    periods at P2/P1 = 10-25 and 75% at 25-50, blocking compact triples."""
     from .triples import near_alias
     f = []
     if dominant == "astrometry" and near_alias(P):
         f.append("gaia_scan_alias")
     if dominant == "timing" and any(abs(P / x - 1) < 0.03 or abs(P / (2 * x) - 1) < 0.03 for x in J.TESS_SYSTEMATICS_D):
         f.append("tess_systematics")
-    k = P / P1
-    if k < 50 and abs(k - round(k)) < 0.01 * k:
+    n = round(P / P1)
+    if 1 <= n <= P1_HARMONIC_MAX_N and abs(P / (n * P1) - 1) < P1_HARMONIC_TOL:
         f.append("p1_harmonic")
     if P > span_d:
         f.append("longer_than_data")
+    if np.isfinite(e) and e >= E_GRID_MAX - 1e-9:
+        f.append("e_grid_edge")
     return f
 
 
 BLOCKING = ("gaia_scan_alias", "tess_systematics", "p1_harmonic")
+TIERS = {"A": "two or more data sets each significant alone (p < 0.05)",
+         "B": "one data set: Gaia astrometry or Gaia RVs",
+         "T": "one data set: TESS eclipse times"}
+ALONE_P = -1.3                        # log10 FAP a data set must reach on its own to count for tier A
+
+
+def tier(row):
+    """Candidate tier of a periodogram row (dict with log10_fap_timing / _astrometry / _rv)."""
+    sig = [k for k in J.KINDS if _finite(_num(row.get(f"log10_fap_{k}"))) and _num(row.get(f"log10_fap_{k}")) <= ALONE_P]
+    if len(sig) >= 2:
+        return "A"
+    if sig == ["timing"]:
+        return "T"
+    if sig:
+        return "B"
+    dom = str(row.get("dominant", ""))                      # none alone at p < 0.05: go by the dominant set
+    return "T" if dom == "timing" else "B"
+
+
+def _num(x):
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return np.nan
 
 
 def search_task(task):
@@ -183,7 +226,7 @@ def search_task(task):
         for r, pk in enumerate(res["peaks"]):
             ref = pk["refined"]
             dom = max(pk["dchi2_circ"], key=pk["dchi2_circ"].get)
-            fl = peak_flags(ref["P"], P1, dom, res["span"])
+            fl = peak_flags(ref["P"], P1, dom, res["span"], ref["e"])
             d = dict(eb_id=eb, rank=r + 1, P_circ=pk["P_circ"], J_circ=pk["J_circ"], log10_fap=pk["log10_fap"],
                      P=ref["P"], e=ref["e"], tp=ref["tp"], J=ref["J"], dominant=dom, flags=";".join(fl))
             for k in J.KINDS:
@@ -231,7 +274,7 @@ def fit_task(task):
     row = dict(key=key, eb_id=eb, start=st["kind"], dr4_source_id=task.get("dr4_source_id", 0), gmag=task.get("gmag", np.nan),
                morph_class=task.get("morph_class", ""), P1=task["eph"]["period"], m12_prior=task["m12"],
                m12_source=task.get("m12_source", ""), rv_star=task.get("rv_star", "free"), light=s["light"],
-               status="failed", note="")
+               tier=task.get("tier", ""), status="failed", note="")
     try:
         blocks, eph, info = assemble(task)
         row["datasets"] = "+".join(k for k in J.KINDS if k in blocks)
@@ -260,8 +303,11 @@ def fit_task(task):
                             params=np.array(J.PARAMS), **{f"der_{k}": v for k, v in der.items()})
         if not s.get("no_pages", False):
             pg = out / "periodograms" / f"{eb}.npz"
-            fit_page(model, best, post, der, pg if pg.exists() else None, gaia, eb, out / "pages" / f"{key}.png")
-            posterior_page(der, out / "pages" / f"{key}_posterior.png")
+            try:                                            # a page that cannot be drawn does not fail the fit
+                fit_page(model, best, post, der, pg if pg.exists() else None, gaia, eb, out / "pages" / f"{key}.png")
+                posterior_page(der, out / "pages" / f"{key}_posterior.png")
+            except Exception as ex:
+                row["note"] = f"page not drawn: {type(ex).__name__}: {ex}"
         return dict(row=row)
     except Exception as ex:
         row.update(status="failed", note=f"{type(ex).__name__}: {ex}")

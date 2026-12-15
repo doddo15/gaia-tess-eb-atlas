@@ -5,6 +5,8 @@
     python scripts/20_joint_search.py --stage search --workers 4
     python scripts/20_joint_search.py --stage fit --with-gaia-orbits      # also fit every Gaia outer orbit (step 13)
     python scripts/20_joint_search.py --eb TIC231922417.01 --redo
+    python scripts/20_joint_search.py --stage search --redo-morph overcontact ellipsoidal   # redo only these pairs
+    python scripts/20_joint_search.py --stage fit --redo                   # refit after a model change
 
 Steps 13 and 16 test a Gaia outer orbit one data set at a time, at Gaia's elements. Here the three data
 sets share one outer orbit, and no Gaia orbit is needed (src/ebatlas/joint_fit.py has the model):
@@ -16,13 +18,21 @@ sets share one outer orbit, and no Gaia orbit is needed (src/ebatlas/joint_fit.p
    false-alarm probability (FAP) of the joint peak and of each data set alone at that period; for
    peaks passing --fap, an empirical FAP from --n-null data sets of permuted residuals (eclipse-time
    residuals kept within their TESS sector). Peaks at Gaia scanning-law aliases (astrometry dominant),
-   TESS's 13.7 / 27.4 d (eclipse times dominant) or harmonics of P1 are flagged and not fitted.
-2. Fit (candidates: log10 FAP <= --fap, empirical FAP <= --null-max, no blocking flag; with
-   --with-gaia-orbits also every Gaia outer orbit from step 13, started at Gaia's elements): the
+   TESS's 13.7 / 27.4 d (eclipse times dominant) or low harmonics of P1 (within 0.5% of n P1, n <= 10)
+   are flagged and not fitted; e at the grid edge (0.8) and periods longer than the data are flagged only.
+   Flags and tiers are worked out again from periodogram.csv every run, so a rule change needs no new search.
+   Tiers (ebatlas.joint_tasks.tier): A, two or more data sets each reach p < 0.05 alone at the joint
+   period; B, one data set, Gaia astrometry or RVs; T, TESS eclipse times alone (spots, period changes and
+   apsidal motion also move eclipses: fitted only with --tiers A B T).
+2. Fit (candidates: log10 FAP <= --fap, empirical FAP <= --null-max, no blocking flag, a tier in --tiers
+   (default A B); with --with-gaia-orbits also every Gaia outer orbit from step 13, started at Gaia's
+   elements, tier G): the
    physical model (P, e, w, periastron, i, Omega, M3, the third body's light share beta, the EB mass
    M12 with a prior), optimised and sampled; posterior medians and 16-84% ranges; Delta BIC against no
    outer orbit; each data set's Delta chi^2; the mutual inclination where the EB's own wobble gives
-   its node (as step 18).
+   its node (as step 18). Converged: >= 20 autocorrelation times of production and >= 400 effective
+   samples. The light prior defaults to 'ms' since Dec 14, 2026 (a free beta let the light centre stand
+   still, so the astrometry could not rule out heavy companions: 91 of 860 fits had M3 > 5 Msun).
 
 EB masses (the M12 prior): step 13's m_eb where it has one, else our step-12 RV fit, else the catalog's
 m1 + m2 (M&Ms: SED masses), else a Teff guess, else 2 Msun; log-normal widths 5% (RV fit), 10% (Gaia
@@ -35,6 +45,9 @@ gaia_source.parquet (G, BP-RP for the error scale), cache/dr4_epoch_rvs/, cache/
 are measured and cached when step 16 has not), and optionally atlas/<name>/triples/triples.csv
 (Gaia outer orbits, EB masses, rv_star), tertiary_vetting/vetting.csv (step 16 verdicts), triage.csv
 (off-target hosts left out, Teff), rv/rv_fits.csv.
+
+Eclipse times: overcontact pairs on primary-secondary means; semi-detached, overcontact and ellipsoidal
+pairs with a quadratic term (overcontact and ellipsoidal since Dec 14, 2026: --redo-morph them once).
 
 Writes atlas/<name>/joint/: periodogram.csv (one row per EB), peaks.csv, fits.csv, joint_report.md,
 figures/ (png + pdf: fap_vs_gmag, contributions, gaia_period_recovery, m3_vs_p2, mutual_inclination_cdf),
@@ -272,6 +285,8 @@ def run_search(a, tasks, out):
     peaks = [] if a.redo else read_rows(out / "peaks.csv")
     forced = set(a.eb or [])
     done = {str(r["eb_id"]) for r in rows if str(r.get("status")) in ("ok", "too_few_datasets") and str(r["eb_id"]) not in forced}
+    if a.redo_morph:
+        done -= {t["eb_id"] for t in tasks if t.get("morph_class") in a.redo_morph}
     rows = [r for r in rows if str(r["eb_id"]) in done]
     peaks = [p for p in peaks if str(p["eb_id"]) in done]
     todo = [t for t in tasks if t["eb_id"] not in done]
@@ -309,7 +324,20 @@ def run_search(a, tasks, out):
     return rows
 
 
-def candidates(rows, a):
+def classify_rows(rows):
+    """Work out each searched row's flags and tier again with the current rules (in place)."""
+    from ebatlas.joint_tasks import peak_flags, tier
+    for r in rows:
+        if str(r.get("status")) != "ok" or not np.isfinite(_f(r.get("P"))):
+            continue
+        r["flags"] = ";".join(peak_flags(_f(r["P"]), _f(r["P1"]), str(r.get("dominant", "")), _f(r.get("span_d")),
+                                         _f(r.get("e"))))
+        r["tier"] = tier(r)
+    return rows
+
+
+def significant(rows, a):
+    """Rows whose joint peak passes the analytic and the empirical false-alarm tests (any tier, any flag)."""
     c = []
     for r in rows:
         if str(r.get("status")) != "ok" or not _f(r.get("log10_fap")) <= a.fap:
@@ -318,11 +346,19 @@ def candidates(rows, a):
         # the empirical FAP cannot go below 1 / (n + 1): no null data set as high passes whatever n is
         if np.isfinite(nn) and nn > 0 and not _f(r.get("null_fap")) <= max(a.null_max, 1.0 / (nn + 1) + 1e-12):
             continue
-        flags = str(r.get("flags", "") or "")
-        if any(f in flags for f in ("gaia_scan_alias", "tess_systematics", "p1_harmonic")):
-            continue
         c.append(r)
     return c
+
+
+def blocked(r):
+    from ebatlas.joint_tasks import BLOCKING
+    return any(f in str(r.get("flags", "") or "").split(";") for f in BLOCKING)
+
+
+def candidates(rows, a, tiers=None):
+    """Significant, not blocked, and in one of the tiers (default --tiers)."""
+    tiers = set(tiers if tiers is not None else a.tiers)
+    return [r for r in significant(rows, a) if not blocked(r) and r.get("tier") in tiers]
 
 
 def run_fits(a, tasks, rows, out):
@@ -339,7 +375,8 @@ def run_fits(a, tasks, rows, out):
     for r in cand:
         eb = str(r["eb_id"])
         if eb in by:
-            todo.append(dict(by[eb], key=f"{eb}_pg", start=dict(kind="periodogram", P=_f(r["P"]), e=_f(r["e"]), tp=_f(r["tp"]))))
+            todo.append(dict(by[eb], key=f"{eb}_pg", tier=r.get("tier", ""),
+                             start=dict(kind="periodogram", P=_f(r["P"]), e=_f(r["e"]), tp=_f(r["tp"]))))
     if a.with_gaia_orbits:
         for eb, t in by.items():
             g = t.get("gaia")
@@ -347,7 +384,7 @@ def run_fits(a, tasks, rows, out):
                 continue
             if eb in cand_ebs and abs(_f(cand_ebs[eb]["P"]) / g["P"] - 1) < 0.05:
                 continue                                         # the periodogram fit starts there already
-            todo.append(dict(t, key=f"{eb}_gaia", start=dict(kind="gaia", P=g["P"], e=g["e"], tp=g["tp"],
+            todo.append(dict(t, key=f"{eb}_gaia", tier="G", start=dict(kind="gaia", P=g["P"], e=g["e"], tp=g["tp"],
                                                              inc_deg=g["inc_deg"], node_deg=g["node_deg"],
                                                              omega_deg=g["omega_deg"])))
     todo = [t for t in todo if t["key"] not in done]
@@ -388,13 +425,18 @@ def figures(rows, fits, a, out):
     figs = []
     ok = [r for r in rows if str(r.get("status")) == "ok"]
     cand = {str(r["eb_id"]) for r in candidates(rows, a)}
+    sig = {str(r["eb_id"]) for r in significant(rows, a)}
     if ok:
         g = np.array([_f(r.get("gmag")) for r in ok]); f = np.array([_f(r.get("log10_fap")) for r in ok])
         c = np.array([str(r["eb_id"]) in cand for r in ok])
+        s_ = np.array([str(r["eb_id"]) in sig for r in ok]) & ~c
         m = np.isfinite(g) & np.isfinite(f)
         if m.sum() >= 2:
             fig, ax = new_figure()
-            ax.scatter(g[m & ~c], np.clip(f[m & ~c], -30, 0), s=5, color=MUTED, lw=0, label="No outer orbit")
+            n_ = m & ~c & ~s_
+            ax.scatter(g[n_], np.clip(f[n_], -30, 0), s=5, color=LIGHT, lw=0, label="Not significant")
+            ax.scatter(g[m & s_], np.clip(f[m & s_], -30, 0), s=6, color=MUTED, lw=0,
+                       label="Significant, not fitted (flag or tier)")
             ax.scatter(g[m & c], np.clip(f[m & c], -30, 0), s=10, color=ACCENT, lw=0, label="Candidate")
             ax.axhline(a.fap, color=LIGHT, lw=0.8, ls="--")
             ax.set_xlabel(r"$G$ (mag)"); ax.set_ylabel(r"log$_{10}$ FAP of the best joint peak")
@@ -406,8 +448,11 @@ def figures(rows, fits, a, out):
         if m.sum() >= 2:
             fig, ax = new_figure()
             ax.scatter(np.clip(da[m & ~c], 0.1, None), np.clip(dt[m & ~c], 0.1, None), s=5, color=MUTED, lw=0)
-            ax.scatter(np.clip(da[m & c], 0.1, None), np.clip(dt[m & c], 0.1, None), s=10, color=ACCENT, lw=0,
-                       label="Joint candidate")
+            tA = np.array([r.get("tier") == "A" for r in ok])
+            ax.scatter(np.clip(da[m & c & ~tA], 0.1, None), np.clip(dt[m & c & ~tA], 0.1, None), s=10, color=ACCENT2,
+                       lw=0, label="Candidate, one data set")
+            ax.scatter(np.clip(da[m & c & tA], 0.1, None), np.clip(dt[m & c & tA], 0.1, None), s=10, color=ACCENT, lw=0,
+                       label="Candidate, tier A")
             ax.set_xscale("log"); ax.set_yscale("log")
             ax.set_xlabel(r"$\Delta\chi^2$ from Gaia astrometry"); ax.set_ylabel(r"$\Delta\chi^2$ from TESS eclipse times")
             ax.legend(loc="upper left")
@@ -458,6 +503,7 @@ def report(rows, fits, counts, ast_lines, gaia, a):
     few = [r for r in rows if str(r.get("status")) == "too_few_datasets"]
     failed = [r for r in rows if str(r.get("status")) == "failed"]
     cand = candidates(rows, a)
+    sig = significant(rows, a)
     L = [f"# Joint search for outer orbits: TESS eclipse times + Gaia epoch astrometry + Gaia epoch RVs ({a.name})", "",
          "Step 20 (scripts/20_joint_search.py; model in src/ebatlas/joint_fit.py). The three data sets share one outer "
          "orbit; no Gaia orbit is needed to find one.", "",
@@ -469,7 +515,7 @@ def report(rows, fits, counts, ast_lines, gaia, a):
          f"- Searched (at least {a.min_datasets} usable data sets): {len(ok)}; too few data sets: {len(few)}; failed: {len(failed)}",
          f"- Settings: P2 from max({a.p_min_ratio:g} P1, {a.p_min_days:g} d) to {a.p_max:g} d, oversampling {a.oversample:g}; "
          f"candidates at log10 FAP <= {a.fap:g} and empirical FAP <= {a.null_max:g} ({a.n_null} null data sets); "
-         f"light prior '{a.light}'; sampler {a.walkers} walkers x {a.steps} steps", ""]
+         f"light prior '{a.light}'; sampler {a.walkers} walkers x {a.steps} steps; tiers fitted: {' '.join(a.tiers)}", ""]
     L += list(ast_lines) + [""]
     if ok:
         dsets = {}
@@ -482,21 +528,32 @@ def report(rows, fits, counts, ast_lines, gaia, a):
             src[s_] = src.get(s_, 0) + 1
         L.append("Eclipse times from: " + "; ".join(f"{k} {v}" for k, v in src.items()))
         L.append("")
+    from ebatlas.joint_tasks import TIERS
+    unblocked = [r for r in sig if not blocked(r)]
     L += ["## Search", "",
-          f"Candidates: {len(cand)} EBs. 'Alone' is each data set's own false-alarm probability at the joint period "
-          "(same number of trials); a candidate that no data set finds alone is one only the joint search could make.", ""]
-    if cand:
-        L += ["| eb_id | P1 (d) | P2 (d) | e | data sets | log10 FAP | alone: timing / astrometry / RV | empirical FAP | flags | Gaia P2 (d) |",
-              "|---|---|---|---|---|---|---|---|---|---|"]
-        for r in sorted(cand, key=lambda r: _f(r["log10_fap"])):
+          f"Significant joint peaks: {len(sig)} EBs; {len(sig) - len(unblocked)} blocked by a flag; by tier (all "
+          f"unblocked, fitted: {' '.join(a.tiers)}):", "",
+          "| tier | meaning | EBs | with a Gaia outer orbit | P1 < 0.5 d | e at the grid edge |", "|---|---|---|---|---|---|"]
+    for t_, meaning in TIERS.items():
+        rr = [r for r in unblocked if r.get("tier") == t_]
+        L.append(f"| {t_} | {meaning} | {len(rr)} | {sum(np.isfinite(_f(r.get('gaia_P2'))) for r in rr)} | "
+                 f"{sum(_f(r.get('P1')) < 0.5 for r in rr)} | {sum('e_grid_edge' in str(r.get('flags', '')) for r in rr)} |")
+    L += ["", f"Candidates (fitted tiers): {len(cand)} EBs. 'Alone' is each data set's own false-alarm probability at the "
+          "joint period (same number of trials); a candidate that no data set finds alone is one only the joint search "
+          "could make. Tier-T rows are listed too, marked, though not fitted unless asked.", ""]
+    listed = [r for r in unblocked if r.get("tier") in TIERS]
+    if listed:
+        L += ["| eb_id | tier | P1 (d) | P2 (d) | e | data sets | log10 FAP | alone: timing / astrometry / RV | empirical FAP | flags | Gaia P2 (d) |",
+              "|---|---|---|---|---|---|---|---|---|---|---|"]
+        for r in sorted(listed, key=lambda r: (r.get("tier"), _f(r["log10_fap"]))):
             al = " / ".join(f"{_f(r.get(f'log10_fap_{k}')):.1f}" if np.isfinite(_f(r.get(f'log10_fap_{k}'))) else "–" for k in J.KINDS)
-            L.append(f"| {r['eb_id']} | {_f(r['P1']):.4f} | {_f(r['P']):.1f} | {_f(r['e']):.1f} | {r.get('datasets', '')} | "
-                     f"{_f(r['log10_fap']):.1f} | {al} | {_f(r.get('null_fap')):.3f} | {r.get('flags', '') or ''} | "
-                     f"{_f(r.get('gaia_P2')):.1f} |")
+            L.append(f"| {r['eb_id']} | {r.get('tier')} | {_f(r['P1']):.4f} | {_f(r['P']):.1f} | {_f(r['e']):.1f} | "
+                     f"{r.get('datasets', '')} | {_f(r['log10_fap']):.1f} | {al} | {_f(r.get('null_fap')):.3f} | "
+                     f"{r.get('flags', '') or ''} | {_f(r.get('gaia_P2')):.1f} |")
         joint_only = [r for r in cand if all(not _f(r.get(f"log10_fap_{k}")) <= a.fap for k in J.KINDS)]
         L += ["", f"Found only jointly (no data set alone reaches log10 FAP {a.fap:g}): {len(joint_only)}"
               + (": " + ", ".join(str(r["eb_id"]) for r in joint_only) if joint_only else ""), ""]
-    flagged = [r for r in ok if _f(r.get("log10_fap")) <= a.fap and str(r.get("flags", "") or "")]
+    flagged = [r for r in sig if str(r.get("flags", "") or "")]
     if flagged:
         fl = {}
         for r in flagged:
@@ -521,24 +578,43 @@ def report(rows, fits, counts, ast_lines, gaia, a):
             L.append(f"| {k} | {n} | {m} |")
         L.append("")
     fo = [r for r in fits if str(r.get("status")) == "ok"]
+    ff = [r for r in fits if str(r.get("status")) == "failed"]
     L += ["## Full fits", "",
-          f"{len(fo)} fitted ({sum(1 for r in fits if str(r.get('status')) == 'failed')} failed). Medians with 16-84% ranges. "
+          f"By tier: " + "; ".join(f"{t_} {sum(1 for r in fo if r.get('tier') == t_)}" for t_ in ("A", "B", "T", "G")) +
+          f". Converged (>= 20 autocorrelation times, >= {J.MIN_ESS} effective samples): "
+          f"{sum(1 for r in fo if str(r.get('converged')) == 'True')} of {len(fo)}; M3 > 5 Msun: "
+          f"{sum(1 for r in fo if _f(r.get('M3')) > 5)}; Delta BIC < 10 (the physical model does not beat no orbit): "
+          f"{sum(1 for r in fo if _f(r.get('dBIC')) < 10)}.", ""]
+    if ff:
+        why = {}
+        for r in ff:
+            k_ = str(r.get("note", "") or "no note")[:120]
+            why.setdefault(k_, []).append(str(r.get("key", r.get("eb_id"))))
+        L += ["Failed fits, by reason:", "", "| reason | fits | examples |", "|---|---|---|"]
+        for k_, v in sorted(why.items(), key=lambda x: -len(x[1])):
+            L.append(f"| {k_.replace('|', '/')} | {len(v)} | {', '.join(v[:4])} |")
+        L.append("")
+    pn = [r for r in fo if str(r.get("note", "") or "").startswith("page not drawn")]
+    if pn:
+        L += [f"Fits without a page (drawing failed): {len(pn)}, e.g. {pn[0]['key']}: {pn[0]['note'][:100]}", ""]
+    L += ["## Fit table", "",
+          f"{len(fo)} fitted ({len(ff)} failed). Medians with 16-84% ranges. "
           "Omega is the light centre's ascending node (0-360 deg when eclipse times or RVs fix the line of sight; "
           "'node resolved' is the share of samples on the preferred side). 'follows third' is the share of samples in "
           "which the light centre follows the third star (beta > M3/M): no data here decide it, the prior does. "
           "Delta chi^2 per data set is the improvement over no outer orbit, in units of its fitted error scale.", ""]
     if fo:
-        L += ["| fit | P2 (d) | e | i (°) | Omega (°) | node resolved | M3 (Msun) | beta | follows third | light time (s) | a0 (mas) | "
-              "K12 (km/s) | ΔBIC | Δχ² timing / astrometry / RV | i_m (°) | converged |",
-              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+        L += ["| fit | tier | P2 (d) | e | i (°) | Omega (°) | node resolved | M3 (Msun) | beta | follows third | light time (s) | "
+              "a0 (mas) | K12 (km/s) | ΔBIC | Δχ² timing / astrometry / RV | i_m (°) | ESS | converged |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
         rng = lambda r, k, f="{:.2f}": (f"{f.format(_f(r[k]))} [{f.format(_f(r[k + '_lo']))}, {f.format(_f(r[k + '_hi']))}]"
                                         if np.isfinite(_f(r.get(k))) else "–")
         for r in sorted(fo, key=lambda r: -_f(r.get("dBIC"))):
             dd = " / ".join(f"{_f(r.get(f'{k}_dchi2')):.0f}" if np.isfinite(_f(r.get(f'{k}_dchi2'))) else "–" for k in J.KINDS)
-            L.append(f"| {r['key']} | {rng(r, 'P', '{:.1f}')} | {rng(r, 'e')} | {rng(r, 'i_deg', '{:.0f}')} | "
+            L.append(f"| {r['key']} | {r.get('tier', '')} | {rng(r, 'P', '{:.1f}')} | {rng(r, 'e')} | {rng(r, 'i_deg', '{:.0f}')} | "
                      f"{rng(r, 'Omega_deg', '{:.0f}')} | {_f(r.get('node_resolved_frac')):.2f} | {rng(r, 'M3')} | {rng(r, 'beta')} | "
                      f"{_f(r.get('branch_B_frac')):.2f} | {rng(r, 'ltte_s', '{:.0f}')} | {rng(r, 'a0_mas')} | {rng(r, 'K12', '{:.1f}')} | "
-                     f"{_f(r['dBIC']):.0f} | {dd} | {rng(r, 'i_m_deg', '{:.0f}')} | {r.get('converged')} |")
+                     f"{_f(r['dBIC']):.0f} | {dd} | {rng(r, 'i_m_deg', '{:.0f}')} | {_f(r.get('ess')):.0f} | {r.get('converged')} |")
         gg = [r for r in fo if np.isfinite(_f(r.get("gaia_P2")))]
         if gg:
             L += ["", "Against Gaia's own outer orbit (where step 13 has one):", "",
@@ -584,9 +660,13 @@ def main():
     ap.add_argument("--n-null", type=int, default=50, help="null data sets for the empirical FAP of passing peaks (0: off)")
     ap.add_argument("--null-max", type=float, default=0.05, help="largest empirical FAP for a candidate")
     ap.add_argument("--with-gaia-orbits", action="store_true", help="also fit every Gaia outer orbit (step 13)")
-    ap.add_argument("--light", choices=("free", "ms", "dark"), default="free",
-                    help="third body's share of the G light: uniform 0-1, at most a main-sequence star's, or 0")
-    ap.add_argument("--steps", type=int, default=3000)
+    ap.add_argument("--light", choices=("free", "ms", "dark"), default="ms",
+                    help="third body's share of the G light: at most a main-sequence star's (default), uniform 0-1, or 0")
+    ap.add_argument("--tiers", nargs="+", choices=("A", "B", "T"), default=["A", "B"],
+                    help="candidate tiers to fit (T: eclipse times alone)")
+    ap.add_argument("--redo-morph", nargs="+", help="redo the search for EBs of these morphology classes "
+                    "(e.g. overcontact ellipsoidal after the Dec 14 timing-model change)")
+    ap.add_argument("--steps", type=int, default=5000)
     ap.add_argument("--walkers", type=int, default=32)
     ap.add_argument("--p-window", type=float, default=1.3, help="the fit's period prior: start P / w to start P x w")
     ap.add_argument("--keep-eclipse-points", action="store_true")
@@ -609,6 +689,7 @@ def main():
     rows = read_rows(out / "periodogram.csv")
     if a.stage in ("all", "search"):
         rows = run_search(a, tasks, out)
+    classify_rows(rows)
     fits = read_rows(out / "fits.csv")
     if a.stage in ("all", "fit"):
         fits = run_fits(a, tasks, rows, out)

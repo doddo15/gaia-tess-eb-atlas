@@ -1,6 +1,6 @@
 # Stellar masses from Gaia epoch RVs: 85 double-lined EBs with trusted fits
 
-- Step 12: 237 fits, 237 double-lined; 85 double-lined and not flagged.
+- Step 12: 1240 fits, 237 double-lined; 85 double-lined and not flagged.
 - FGK (3900 ≤ Teff < 7300 K, RVS template not cooler than 4000 K, not overcontact or ellipsoidal): 68 EBs, 136 stars.
 - Morphology of the trusted double-lined fits: detached 46, semidetached 31, overcontact 2, ellipsoidal 6, unknown 0. Overcontact K values are biased by blended, rotationally broadened lines; ellipsoidal systems need not eclipse, so M sin³i need not be close to M.
 - RVs from Gaia only; TESS fixes P and the primary-eclipse time. Eclipses make sin³i ≥ 0.955 for i > 80°, so M sin³i is within a few per cent of the mass.

@@ -46,7 +46,7 @@ Stage 2, the full fit (`JointModel`, `fit`): the physical model above, a multi-s
 optimisation from the periodogram (or Gaia's) solution, then an affine-invariant ensemble sampler
 (Goodman & Weare 2010, as emcee) with the flip moves. Priors: log P uniform in a window around the
 start, e uniform below 0.95 (sqrt e cos w, sqrt e sin w uniform in the unit disk), isotropic i,
-uniform Omega and phase, log M3 uniform (0.003-20 Msun), beta uniform in [0, beta_max] (beta_max 1, or 0:
+uniform Omega and mean longitude, log M3 uniform (0.003-20 Msun), beta uniform in [0, beta_max] (beta_max 1, or 0:
 `light='dark'`, or a main-sequence third star's share + 0.05: `light='ms'`), M12 log-normal around the
 EB mass, and dynamical stability (Mardling & Aarseth 2001; ebatlas.triples.stability_margin).
 
@@ -502,8 +502,12 @@ def null_fap(blocks, p_min, p_max, scales, n=100, oversample=2.0, seed=0):
 
 # ------------------------------------------------------------------ the physical model
 
-PARAMS = ("log10_P", "sqrte_cosw", "sqrte_sinw", "phase", "cos_i", "Omega", "log10_M3", "u", "ln_M12")
-PERIODIC = {"phase": 1.0, "Omega": 2 * np.pi}
+# mlong: the mean longitude (mean anomaly + w) / 2 pi at t_ref. Sampled instead of the mean anomaly since
+# Dec 14, 2026: for near-circular orbits w and the mean anomaly are degenerate but their sum is not, and the
+# sampler mixed slowly (autocorrelation ~150 steps) with the mean anomaly.
+PARAMS = ("log10_P", "sqrte_cosw", "sqrte_sinw", "mlong", "cos_i", "Omega", "log10_M3", "u", "ln_M12")
+PERIODIC = {"mlong": 1.0, "Omega": 2 * np.pi}
+MIN_ESS = 400                 # effective posterior samples a fit needs to count as converged
 
 
 class JointModel:
@@ -514,7 +518,7 @@ class JointModel:
     signed multiple of v12; the fit then says which); light: 'free' (beta uniform in [0, 1)), 'dark'
     (beta = 0) or 'ms' (beta at most a main-sequence third star's share, ms_light_fraction, + 0.05);
     P1: the inner period for the stability prior (NaN: no prior).
-    Parameters (PARAMS): log10 P, sqrt(e) cos w, sqrt(e) sin w, phase (mean anomaly / 2 pi at t_ref), cos i,
+    Parameters (PARAMS): log10 P, sqrt(e) cos w, sqrt(e) sin w, mean longitude (M + w) / 2 pi at t_ref, cos i,
     Omega (the light centre's node), log10 M3, u (light centre's orbit / EB's orbit), ln M12."""
 
     def __init__(self, blocks, m12, m12_sig=0.2, P_range=(1.0, 3000.0), rv_star="free", light="free", P1=np.nan,
@@ -543,10 +547,11 @@ class JointModel:
         return np.asarray(th, float)[self.free]
 
     def unpack(self, th):
-        lp, a, b, ph, ci, O, lm3, u, lm12 = th
+        lp, a, b, lam, ci, O, lm3, u, lm12 = th
         P = 10 ** lp
         e = a * a + b * b
         w = math.atan2(b, a) if e > 0 else 0.0
+        ph = lam - w / (2 * np.pi)                      # mean anomaly / 2 pi at t_ref
         M12, M3 = math.exp(lm12), 10 ** lm3
         M = M12 + M3
         a_out = float(a_out_au(P, M))
@@ -746,7 +751,8 @@ def starts_from_peak(model, ref, parallax=np.nan):
             if model.light == "dark":
                 us = [1.0]
             for u in us[:2]:
-                th = np.array([math.log10(P), sq * math.cos(w), sq * math.sin(w), ph0, math.cos(i), O % (2 * np.pi),
+                th = np.array([math.log10(P), sq * math.cos(w), sq * math.sin(w), (ph0 + w / (2 * np.pi)) % 1.0,
+                               math.cos(i), O % (2 * np.pi),
                                math.log10(m3), u, math.log(M12)])
                 if np.isfinite(model.log_prior(th)):
                     out.append(th)
@@ -813,6 +819,7 @@ def _flip(th):
     unit Jacobian, so a Metropolis step with it keeps detailed balance."""
     th = np.array(th, float)
     th[1], th[2] = -th[1], -th[2]
+    th[3] = th[3] + 0.5                 # w + pi with the periastron time kept: the mean longitude moves by half
     th[5] = th[5] + np.pi
     return th
 
@@ -990,20 +997,41 @@ def summarize(model, res, best, burn=0.5):
         row[f"{kind}_n"] = b.n
         row[f"{kind}_scale"] = parts[kind]["scale"]
         row[f"{kind}_dchi2"] = float((b.chi2_base - parts[kind]["chi2"]) / max(parts[kind]["scale"] ** 2, 1e-12))
-    # convergence from parameters the flip move leaves alone (w and Omega jump between its two modes)
-    taus = [autocorr_time(chain[nb:, :, PARAMS.index(k)]) for k in ("log10_P", "phase", "cos_i", "log10_M3")]
+    # convergence from parameters the flip move leaves alone (w, Omega and the mean longitude jump between its
+    # two modes): at least 20 autocorrelation times of production and MIN_ESS effective samples
+    taus = [autocorr_time(chain[nb:, :, PARAMS.index(k)]) for k in ("log10_P", "cos_i", "log10_M3", "ln_M12")
+            if model.free[PARAMS.index(k)]]
+    n_prod = len(chain) - nb
     row["acceptance"] = res["acc"]
     row["tau_max"] = float(np.nanmax(taus)) if taus else np.nan
-    row["converged"] = bool(np.isfinite(row["tau_max"]) and (len(chain) - nb) > 30 * row["tau_max"])
+    row["ess"] = float(n_prod * chain.shape[1] / row["tau_max"]) if np.isfinite(row["tau_max"]) and row["tau_max"] > 0 else np.nan
+    row["converged"] = bool(np.isfinite(row["tau_max"]) and n_prod >= 20 * row["tau_max"] and row["ess"] >= MIN_ESS)
     row["best_lnp"] = float(res["lnp"].max())
     return row, der, post
 
 
-def fit(model, starts, n_walkers=32, n_steps=3000, seed=0, progress=None):
+def fallback_starts(model, n_p=9):
+    """Starts that satisfy the prior when the periodogram's do not (e.g. a compact orbit the stability prior
+    rules out at the start period, or a light branch the light prior forbids): periods across the window, a
+    dark, light companion and a few orientations."""
+    out = []
+    for lp in np.linspace(model.lp_lo, model.lp_hi, n_p):
+        for m3 in (0.01, 0.05, 0.2):
+            for ci, O in ((0.5, 1.0), (-0.5, 4.0), (0.0, 2.5)):
+                th = np.array([lp, 0.2, 0.1, 0.3, ci, O, math.log10(m3), 1.0, math.log(model.m12)])
+                if np.isfinite(model.log_prior(th)):
+                    out.append(th)
+    return out
+
+
+def fit(model, starts, n_walkers=32, n_steps=4000, seed=0, progress=None):
     """Optimise, sample, summarise. Returns (row, derived samples, posterior chain, best vector)."""
     best, lp = optimise(model, starts)
     if best is None:
-        raise ValueError("no starting point with a finite posterior")
+        best, lp = optimise(model, fallback_starts(model))
+    if best is None:
+        raise ValueError("no starting point with a finite posterior anywhere in the period window "
+                         "(stability or light prior rules every start out)")
     res = sample(model, best, n_walkers=n_walkers, n_steps=n_steps, seed=seed, progress=progress)
     i, j = np.unravel_index(np.argmax(res["lnp"]), res["lnp"].shape)
     if res["lnp"][i, j] > lp:

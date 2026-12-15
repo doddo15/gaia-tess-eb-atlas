@@ -16,7 +16,7 @@ Two catalogs share one layout (`--name`, default `tebc`):
 Contents: Part 0 setup · Part 1 inputs · Part 2 TESS ephemerides · Part 3 Gaia DR4 data (two routes) ·
 Part 4 atlas, triage and vetting · Part 5 orbits, RVs and masses · Part 6 third bodies · Part 7 the M&M
 catalog, step by step · Part 8 what to check · Part 9 moving to another computer · Part 10 re-running after
-a code change · the whole run at a glance.
+a code change · Part 11 after the Dec 14 step-20 fixes, in order · the whole run at a glance.
 
 ---
 
@@ -155,21 +155,25 @@ Step 20 in more detail (scripts/20_joint_search.py has every option):
    `--min-datasets 1` searches single data sets too; `--use timing astrometry` drops the RVs.
 2. Eclipse times: step 16's per-eclipse files where step 16 ran, else measured from `cache/tess/` and saved in
    `atlas/tebc/joint/timings/`. The first full run measures most EBs; reruns read the files.
-3. The search (`--stage search`): one row per EB in `periodogram.csv`. Candidates: log10 FAP <= `--fap`
-   (default -3), an empirical FAP from `--n-null` (50) permuted data sets <= `--null-max` (0.05), and no
-   blocking flag (Gaia scanning-law alias, TESS 13.7/27.4 d, harmonic of P1).
-4. The fits (`--stage fit`): candidates, plus every Gaia outer orbit from step 13 with `--with-gaia-orbits`.
-   About a minute each at the defaults (32 walkers x 3000 steps; timed on synthetic EBs with up to 5,000
-   eclipses). `converged` in `fits.csv` needs the run to last > 30 autocorrelation times: raise `--steps` if
-   it is False.
-5. `--light ms` caps the third body's light share at a main-sequence star's; `--light dark` sets it to 0.
+3. The search (`--stage search`): one row per EB in `periodogram.csv`. Significant: log10 FAP <= `--fap`
+   (default -3) and an empirical FAP from `--n-null` (50) permuted data sets <= `--null-max` (0.05).
+   Blocking flags: Gaia scanning-law alias, TESS 13.7/27.4 d, a low harmonic of P1 (n <= 10). Tiers: A, two
+   or more data sets each p < 0.05 alone; B, Gaia astrometry or RVs alone; T, TESS eclipse times alone.
+   Flags and tiers are recomputed from `periodogram.csv` on every run, so a rule change needs no new search.
+4. The fits (`--stage fit`): tiers in `--tiers` (default A B; add T on purpose: spots, period changes and
+   apsidal motion also move eclipses), plus every Gaia outer orbit from step 13 with `--with-gaia-orbits`.
+   About a minute each at the defaults (32 walkers x 5000 steps; timed on synthetic EBs with up to 5,000
+   eclipses). `converged` needs >= 20 autocorrelation times and >= 400 effective samples (`ess` in
+   `fits.csv`); raise `--steps` if many are False. The report lists failed fits by reason.
+5. `--light ms` (the default) caps the third body's light share at a main-sequence star's + 0.05; `--light free`
+   lets it run 0-1 (then the astrometry cannot rule out heavy companions); `--light dark` sets it to 0.
 6. Resumable: EBs already in `periodogram.csv` / keys in `fits.csv` are skipped; `--redo` or `--eb ...` redoes them.
    `--stage report` only redraws the figures and the report.
 
 Check: `triples_report.md` (classes, light-time tests), `vetting_report.md` (verdicts; the astrometry lines say
-how many transits the catalog cuts dropped), `mutual_report.md`, and `joint_report.md`: the candidate table, the
-'found only jointly' line, how many Gaia outer orbits the search recovers by step 13 class and step 16 verdict,
-and the fit table against Gaia's elements. Look at `atlas/tebc/joint/pages/<eb>_<start>.png` for every candidate.
+how many transits the catalog cuts dropped), `mutual_report.md`, and `joint_report.md`: the tier table, the
+candidate table, the 'found only jointly' line, how many Gaia outer orbits the search recovers by step 13 class
+and step 16 verdict, failed fits by reason, how many fits converged, and the fit table against Gaia's elements. Look at `atlas/tebc/joint/pages/<eb>_<start>.png` for every candidate.
 
 ## Part 7. The M&M catalog, step by step
 
@@ -236,6 +240,37 @@ python scripts/check_data.py --compare data_manifest.txt
 | Gaia orbit columns | 11 (reads its cache), 13 onward |
 | Epoch astrometry reduction (Dec 12, 2026: per transit with the DR4 catalog's cuts) | 16, 18, 20, showcase_triple.py. The committed step 16 and 18 reports were made with per-CCD fits; `--astrometry-level ccd` reproduces them |
 | TESS light curves | 04 (refit), then delete the per-eclipse timings (16, 20) and rerun 16 and 20 with `--redo` |
+| Step 20 flag or tier rules | 20 `--stage fit` only (flags and tiers are recomputed from periodogram.csv) |
+| Step 20 eclipse-time model for some morphology classes | 20 `--stage search --redo-morph <classes>`, then `--stage fit --redo` |
+| Step 20 fit model or priors | 20 `--stage fit --redo` |
+| gaiamock installed (or removed) | 16, 18, 20 `--stage search --redo`, 20 `--stage fit --redo` |
+
+## Part 11. After the Dec 14 step-20 fixes, in order
+
+The first TEBC run of step 20 (Dec 13) gave 1,040 candidates from 3,836 EBs. The fixes and what each needs:
+the P1-harmonic flag, the tiers and the e-grid flag need only the fit stage; the quadratic eclipse-time term
+for overcontact and ellipsoidal pairs needs their search redone; `--light ms`, the mean longitude and the
+convergence rule need every fit redone. In order:
+
+```bash
+# 0. optional: the DR4 epoch-error scale (if you do this, use `--stage search --redo` in step 2 and also rerun 16 and 18)
+pip install -e ".[gaiamock]"
+# 1. the single-lined RV fits: rv_fits.csv now holds only the 237 double-lined EBs (a `--only sb2` run replaced it)
+python scripts/12_rv_fit.py --cached-only
+python scripts/14_inner_orbits.py
+python scripts/15_masses.py
+# 2. step 20's search again for the pairs whose eclipse-time model changed (eclipse times are cached: fast)
+python scripts/20_joint_search.py --stage search --redo-morph overcontact ellipsoidal --workers 4
+# 3. every fit again, plus Gaia's outer orbits the search did not rank first (~850 fits; ~1-1.5 min each)
+python scripts/20_joint_search.py --stage fit --redo --with-gaia-orbits --workers 4
+# 4. optional, afterwards: the eclipse-time-only tier, added to the fits already made
+python scripts/20_joint_search.py --stage fit --tiers A B T --workers 4
+```
+
+Then read `atlas/tebc/joint/joint_report.md`: the tier table (how many candidates are A, B, T; how many T are
+short-period pairs or at the e-grid edge), the failed-fit reasons, the converged count (if many are False,
+rerun step 3 with `--steps 8000`), M3 > 5 Msun (should be rare with `--light ms`), and the pages of the tier-A
+candidates without a Gaia orbit and of the 'found only jointly' EBs.
 
 ---
 

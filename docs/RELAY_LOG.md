@@ -161,3 +161,34 @@ Summarised from the Repo Guide's change notes; see docs/Repo_Guide.md for each s
   gates columns (the step 16/18/20 reports list any cut skipped for a missing column); rerun 16 and 18 and
   compare with the committed reports; run step 20 on TEBC with `--with-gaia-orbits` and look at how many
   Gaia outer orbits it recovers by step 16 verdict; then the M&Ms once their light curves are sorted out.
+
+## 2026-12-14: step 20 after its first TEBC run
+- **The first run (pushed Dec 13).** 3,836 EBs searched, 1,040 candidates, 860 fits (180 failed). What held up:
+  the search recovers Gaia's outer orbits as it should (24/25 confirmed+supported, 17/17 confirmed+gaia_only,
+  163/194 candidates, but only 35/144 suspect ones), and where a fit lands on Gaia's period its elements match
+  Gaia's (e.g. TIC437230910: P 294.1 vs 294.2 d, i 100 vs 100°, node 100 vs 100°). 400 candidates are seen by two
+  or more data sets independently (257 with a Gaia orbit, 143 without). Step 16's verdicts barely moved with
+  the per-transit astrometry; step 18's sample halved (50 → 24 EBs; statistics 17 → 9), as expected once the
+  per-CCD overstatement of the wobble's S/N was gone, and the alignment signal stayed (median 15°, KS p 0.0007).
+- **What was wrong, and the fixes** (`joint_fit.py`, `joint_tasks.py`, `scripts/20_joint_search.py`):
+  - the P1-harmonic flag's tolerance grew with n (1% of n): it covered 35% of trial periods at P2/P1 = 10-25 and
+    75% at 25-50 and blocked 300 significant peaks, mostly compact triples. Now n <= 10, within 0.5%.
+  - 385 candidates came from the TESS eclipse times alone, 55% with P1 < 0.5 d and 41% at e = 0.8 (the edge of
+    the search grid): spot noise and period changes, not light time. Now tiers A/B/T; T (eclipse times alone)
+    is not fitted unless asked; e at the grid edge is flagged; overcontact and ellipsoidal pairs get the
+    quadratic eclipse-time term semi-detached ones had.
+  - with beta free the light centre could stand still, so astrometry never ruled out heavy companions: 91 fits
+    had M3 > 5 Msun, 26 at the 20 Msun prior edge, 38% had the light centre on the third star. `--light ms` is
+    now the default.
+  - all 860 fits said `converged = False`: even a clean synthetic triple needs ~65-75 steps per independent
+    sample (~150 near-circular) and the rule wanted 30 τ in 1,500 steps. The sampler now uses the mean
+    longitude (near-circular τ ~150 → ~90, acceptance 0.15 → 0.43), runs 5,000 steps, and calls a fit
+    converged at >= 20 τ and >= 400 effective samples (`ess`).
+  - fits with no start inside the prior now try starts across the period window; a page that fails to draw no
+    longer fails its fit; the report lists failed fits by reason; the FAP figure tells 'significant but
+    blocked or not in a fitted tier' from 'not significant'.
+- Also noticed: rv_report.md / rv_fits.csv now hold only the 237 double-lined EBs (a `12_rv_fit.py --only sb2`
+  run replaced the full one; the inner-orbit report now counts 85 step-12 fits instead of 760); gaiamock is not
+  installed on the run machine (k = 1); the largest astrometry cut is 'fewer than 3 AGIS CCDs' (56k of 408k
+  transits), worth comparing with gaiamock's own numbers.
+- **Next:** the run order in RUNBOOK Part 11.
