@@ -35,28 +35,6 @@ atlas/*/**
 atlas/*/*/pages/
 atlas/*/*/TIC*.png
 
-# keeping a few joint fit pages 
-!atlas/tebc/joint/pages/TIC13135572.01_pg_posterior.png 
-!atlas/tebc/joint/pages/TIC13135572.01_pg.png 
-!atlas/tebc/joint/pages/TIC13345143.01_pg_posterior.png 
-!atlas/tebc/joint/pages/TIC13345143.01_pg.png 
-!atlas/tebc/joint/pages/TIC23139612.01_pg_posterior.png 
-!atlas/tebc/joint/pages/TIC23139612.01_pg.png 
-!atlas/tebc/joint/pages/TIC25195864.01_pg_posterior.png 
-!atlas/tebc/joint/pages/TIC25195864.01_pg.png 
-!atlas/tebc/joint/pages/TIC30028394.01_pg_posterior.png 
-!atlas/tebc/joint/pages/TIC30028394.01_pg.png 
-!atlas/tebc/joint/pages/TIC38423705.01_pg_posterior.png 
-!atlas/tebc/joint/pages/TIC38423705.01_pg.png 
-!atlas/tebc/joint/pages/TIC38589392.01_pg_posterior.png 
-!atlas/tebc/joint/pages/TIC38589392.01_pg.png 
-!atlas/tebc/joint/pages/TIC40102236.01_pg_posterior.png 
-!atlas/tebc/joint/pages/TIC40102236.01_pg.png 
-!atlas/tebc/joint/pages/TIC47309500.01_pg_posterior.png 
-!atlas/tebc/joint/pages/TIC47309500.01_pg.png 
-!atlas/tebc/joint/pages/TIC47352608.01_pg_posterior.png 
-!atlas/tebc/joint/pages/TIC47352608.01_pg.png
-
 # keep tess_mms atlas
 !atlas/tess_mms/*
 

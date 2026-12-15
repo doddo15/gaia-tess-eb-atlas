@@ -314,9 +314,11 @@ def test_script_20_end_to_end(tmp_path):
     assert by[EB]["log10_fap"] < -10 and abs(by[EB]["P"] / 310 - 1) < 0.01
     assert by[EB_NULL]["log10_fap"] > -3
     assert by[EB]["datasets"] == "timing+astrometry+rv" and by[EB_NULL]["datasets"] == "timing+astrometry"
+    assert "alias_ratio" in pg.colnames and "gaia_acceleration" in pg.colnames
     fits = Table.read(out / "fits.csv", format="ascii.csv")
     assert list(fits["key"]) == [f"{EB}_pg"]
     f = fits[0]
+    assert f["model"] == "physical" and str(f["converged"]) in ("True", "False")
     assert f["P"] == pytest.approx(310, abs=2) and f["i_deg"] == pytest.approx(60, abs=4)
     assert f["M3"] == pytest.approx(0.5, rel=0.25) and f["ltte_s"] == pytest.approx(info["ltte_s"], rel=0.05)
     assert f["a0_mas"] == pytest.approx(info["a0"], rel=0.1)
@@ -363,3 +365,88 @@ def test_mean_longitude_keeps_the_orbit():
         p, q = m.unpack(th), m.unpack(J._flip(th))
         assert p["tp"] == pytest.approx(m.t_ref - 0.4 * 320)
         assert (q["tp"] - p["tp"]) / 320 == pytest.approx(round((q["tp"] - p["tp"]) / 320), abs=1e-9)
+
+
+def _sim_one(label):
+    """The 430-d triple of the full-fit test seen by one data set only (the other made uninformative)."""
+    rng = np.random.default_rng(1)
+    P1, t0 = 2.3, 1500.0
+    starts = np.sort(rng.choice(np.arange(1325, 3600, 27.4), 14, replace=False))
+    tt = np.concatenate([np.arange(s, s + 25, P1) for s in starts])
+    ta = np.sort(rng.uniform(-160, 1865, 60)); psi = rng.uniform(0, 2 * np.pi, 60); fal = rng.uniform(-1, 1, 60)
+    p = dict(P=430.0, e=0.3, w=math.radians(70), tp=1100.0, i=math.radians(55), Omega=math.radians(220), M12=1.0, M3=0.35,
+             beta=0.02)
+    plx, sig_t = (0.5, 25.0) if label == "timing" else (25.0, 2000.0)
+    timing, obs, _ = J.simulate(tt, ta, psi, fal, None, P1, t0, p, parallax=plx, sig_t_s=sig_t, sig_ast=0.25)
+    blocks = J.make_blocks(timing, obs, None, P1, t0)
+    M = p["M12"] + p["M3"]
+    a12 = float(J.a_out_au(430, M)) * p["M3"] / M
+    true = dict(ltte_s=J.ltte_semi_amplitude_s(a12, p["i"], p["e"], p["w"]), a0_mas=plx * (1 - 0.02 * M / 0.35) * a12)
+    return blocks, true
+
+
+@pytest.mark.parametrize("label", ["timing", "astrometry"])
+def test_kepler_model_fits_what_one_data_set_measures(label):
+    """One data set sees the orbit: the Keplerian model with free amplitudes recovers P, e and what that
+    data set measures (light-time amplitude; or a0, i and the node mod 180), converges, and blanks the
+    quantities of the data set without the signal."""
+    from ebatlas.joint_tasks import window_factor
+    blocks, true = _sim_one(label)
+    pk = J.search(blocks, 5 * 2.3, 3000.0)["peaks"][0]["refined"]
+    t_lo, t_hi = J.time_span(blocks)
+    fac = window_factor(pk["P"], t_hi - t_lo)
+    assert 1.01 <= fac < 1.3
+    m = J.KeplerModel(blocks, 1.0, P_range=(pk["P"] / fac, pk["P"] * fac))
+    row, der, post, best = J.fit_kepler(m, J.kepler_starts(m, pk), n_walkers=32, n_steps=2500)
+    assert row["model"] == "kepler" and row["converged"] and row["dBIC"] > 30
+    assert row["P"] == pytest.approx(430, rel=0.01)
+    assert row["e"] == pytest.approx(0.3, abs=0.07)
+    if label == "timing":
+        assert row["ltte_s"] == pytest.approx(true["ltte_s"], rel=0.1)
+        assert np.isnan(row["a0_mas"]) and np.isnan(row["M3_dark"])
+    else:
+        assert row["a0_mas"] == pytest.approx(true["a0_mas"], rel=0.1)
+        assert row["i_deg"] == pytest.approx(55, abs=6)
+        assert abs((row["node_mod180_deg"] - 40 + 90) % 180 - 90) < 6
+        assert np.isnan(row["ltte_s"])
+
+
+def test_luminous_companion_prior_and_prior_dominated():
+    """'ms': a companion above 1.4 Msun shines (beta has a floor); 'ms-upper' keeps the old upper bound only.
+    A posterior as wide as the prior is reported as prior-dominated."""
+    blocks, P1 = _sim(0, 0.3, 20.0, 0.3)
+    ms = J.JointModel(blocks, 1.0, P_range=(200, 500), P1=P1, light="ms")
+    up = J.JointModel(blocks, 1.0, P_range=(200, 500), P1=P1, light="ms-upper")
+    assert ms.beta_bounds(1.0, 0.5)[0] == 0.0
+    lo, hi = ms.beta_bounds(1.0, 3.0)
+    assert 0.5 < lo < hi and lo == pytest.approx(J.ms_light_fraction(1.0, 3.0, lum_scale=1 / J.LUM_FACTOR))
+    assert up.beta_bounds(1.0, 3.0) == (0.0, pytest.approx(hi))
+    # a heavy dark companion is outside the 'ms' prior, inside 'ms-upper'
+    th = np.array([math.log10(320), 0.3, 0.2, 0.4, 0.3, 2.0, math.log10(3.0), 1.0, math.log(1.0)])  # u = 1: beta = 0
+    assert not np.isfinite(ms.log_prior(th)) and np.isfinite(up.log_prior(th))
+    rng = np.random.default_rng(0)
+    post = np.zeros((4000, len(J.PARAMS)))
+    post[:, J.PARAMS.index("cos_i")] = rng.uniform(-1, 1, 4000)
+    post[:, J.PARAMS.index("log10_M3")] = rng.normal(-0.5, 0.05, 4000)
+    assert J.prior_dominated(post) == ["i"]
+
+
+def test_new_flags_window_and_csv_booleans(tmp_path):
+    """Non-blocking flags beyond the Gaia baseline, acceleration solutions and ambiguous aliases; the
+    period window; booleans that survive a CSV round trip (they came back as 1.0/0.0 before Dec 15)."""
+    import importlib.util
+    from ebatlas.joint_tasks import BLOCKING, peak_flags, window_factor
+    f = peak_flags(2500, 1.1, "astrometry", 4000, gaia_acceleration=True, alias_ratio=0.9)
+    assert {"beyond_gaia_baseline", "gaia_acceleration", "alias_ambiguous"} <= set(f)
+    assert not set(f) & set(BLOCKING)
+    assert peak_flags(800, 1.1, "astrometry", 4000, alias_ratio=0.5) == []
+    assert window_factor(300, 3000) == pytest.approx(1.15)
+    assert window_factor(1000, 3000) == pytest.approx(1.3)
+    assert window_factor(30, 3000) == pytest.approx(1.015)
+    assert window_factor(1, 3000) == pytest.approx(1.01)
+    spec = importlib.util.spec_from_file_location("s20", ROOT / "scripts" / "20_joint_search.py")
+    s20 = importlib.util.module_from_spec(spec); spec.loader.exec_module(s20)
+    s20.write_rows([dict(a=True, x=1.0), dict(a=np.bool_(False), x=2.0)], tmp_path / "r.csv")
+    back = s20.read_rows(tmp_path / "r.csv")
+    assert [s20._true(r["a"]) for r in back] == [True, False]
+    assert s20._true(1.0) and s20._true("1.0") and not s20._true(0.0) and not s20._true("nan")

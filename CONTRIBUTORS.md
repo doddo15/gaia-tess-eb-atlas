@@ -1,3 +1,3 @@
 # Contributors
 
-- YOUR NAME (project lead), affiliation
+- Dominic Oddo (project lead), University of New Mexico

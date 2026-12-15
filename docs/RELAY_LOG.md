@@ -192,3 +192,40 @@ Summarised from the Repo Guide's change notes; see docs/Repo_Guide.md for each s
   installed on the run machine (k = 1); the largest astrometry cut is 'fewer than 3 AGIS CCDs' (56k of 408k
   transits), worth comparing with gaiamock's own numbers.
 - **Next:** the run order in RUNBOOK Part 11.
+
+## 2026-12-15: step 20 after its second TEBC run
+- **The second run (pushed Dec 15, commit "joint run").** 3,836 EBs searched; 1,296 significant (236 blocked);
+  tiers A 401 (263 with a Gaia orbit), B 320, T 339; 1,291 fits (tiers A, B, T and 231 Gaia orbits). Gaia's
+  outer orbits recovered by the search: 279 of 472 (24/25 confirmed+supported, 17/17 confirmed+gaia_only,
+  162/194 candidates, 34/144 suspect).
+- **Convergence.** The report said 10 fits converged; 182 had (A 134/401, B 4/320, T 10/339, G 34/231): booleans
+  written to fits.csv came back as 1.0/0.0 and only the text 'True' was counted (my bug). Convergence followed
+  how much the data constrain: fits with no data set at Delta chi^2 > 25: 0/151 converged; one: 22/695; two:
+  112/376; three: 48/69; no fit with an inclination range wider than 60 degrees converged. ESS piled up at
+  278-350 (the autocorrelation estimate saturating). 382 fits spanned more than 5% in P (neighbouring aliases
+  inside the +-30% window); 106 had Delta BIC < 10; 82 still had M3 > 5 Msun with `--light ms` (the cap only
+  bounded the light share from above, so a dark heavy companion stayed allowed).
+- **The clean core.** Tier A with two or more data sets at Delta chi^2 > 25, Delta BIC > 10, M3 < 5, e < 0.85,
+  started at the periodogram: 276 EBs, 205 with a Gaia orbit and 71 new (32 with P2 < 1000 d, 18 at 1000-1900 d,
+  21 longer than Gaia's baseline). E.g. TIC178938417: astrometry Delta chi^2 ~800,000 at 2,745 d, probably what
+  Gaia fitted as an acceleration solution. For scale: Kepler found ETVs in roughly 8-10% of its EBs (Borkovits et
+  al. 2016, from memory), so a few hundred real outer orbits here is the expected order, most of them in Gaia.
+- **Changes** (`joint_fit.py`, `joint_tasks.py`, `scripts/20_joint_search.py`, `tests/test_joint_fit.py`):
+  - booleans are written as True/False text and read back in any form (`_true`); the report counts right.
+  - candidates seen by one data set (tiers B, T; Gaia orbits on non-A EBs) get `KeplerModel`: P, e, periastron
+    sampled, free amplitudes per data set marginalised, so only what that data set measures is reported (a0,
+    i, node mod 180 and the dark-companion M3 from astrometry; the light-time amplitude and the minimum M3 from
+    eclipse times; K and the minimum M3 from RVs); quantities of data sets without the signal are blanked.
+    Checked on the 430-d synthetic triple: eclipse times alone give P 431, e 0.30, light time within 3%;
+    astrometry alone P 430, a0 within 3%, i 53 (55), node 40 (40); both converge (ESS ~1,600).
+  - physical fits list i and M3 as `prior_dominated` when the posterior is at least half as wide as the prior,
+    and convergence is judged on the measured quantities only.
+  - the period window is +-1.5 widths of the periodogram peak (dP/P = 1.5 P/span, 1-30%), not a flat +-30%;
+    `alias_ratio` (second joint peak over the best, from peaks.csv) and the flag alias_ambiguous (>= 0.8).
+  - `--light ms` now also makes a companion above 1.4 Msun luminous (at least a star 3x fainter than the main
+    sequence); the old rule is `--light ms-upper`.
+  - flags beyond_gaia_baseline (P2 > 1900 d) and gaia_acceleration (in nss_acceleration_astro); not blocking.
+  - physical fits run `--steps-a` 10000 steps; Keplerian ones `--steps` (5000).
+  - periodogram.csv is rewritten after the flags are worked out again, so it holds the current flags and tiers.
+- **Next:** RUNBOOK Part 12 (fits only, no new search). Pages are not in git: pushing the pages of the 71 new
+  tier-A EBs would allow a page-level review.

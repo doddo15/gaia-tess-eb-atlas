@@ -152,10 +152,17 @@ P1_HARMONIC_MAX_N = 10                # P2 within P1_HARMONIC_TOL of n P1 for n 
 P1_HARMONIC_TOL = 0.005
 
 
-def peak_flags(P, P1, dominant, span_d, e=np.nan):
+GAIA_BASELINE_D = 1900.0               # DR4 epoch astrometry spans ~5.3 yr: longer orbits are arcs
+ALIAS_RATIO = 0.8                     # second-best joint peak at least this high: the period is ambiguous
+
+
+def peak_flags(P, P1, dominant, span_d, e=np.nan, gaia_acceleration=False, alias_ratio=np.nan):
     """Reasons to distrust a peak: Gaia scanning-law aliases (when astrometry dominates), TESS orbit /
     sector periods (when eclipse times dominate), a low harmonic of P1 (P2 within 0.5% of n P1, n <= 10),
-    longer than the data, e at the edge of the search grid (often a sign that no Keplerian orbit fits).
+    longer than the data, e at the edge of the search grid (often a sign that no Keplerian orbit fits),
+    longer than the DR4 astrometric baseline (Gaia sees an arc; slow period changes mimic such orbits), a
+    source Gaia solved with an acceleration solution (nss_acceleration_astro: a long-period companion Gaia
+    saw as curvature), a second joint peak nearly as high (alias_ambiguous). Only the first three block.
     Before Dec 14, 2026 the harmonic test's tolerance grew with n (1% of n), so it flagged 35% of all trial
     periods at P2/P1 = 10-25 and 75% at 25-50, blocking compact triples."""
     from .triples import near_alias
@@ -171,6 +178,12 @@ def peak_flags(P, P1, dominant, span_d, e=np.nan):
         f.append("longer_than_data")
     if np.isfinite(e) and e >= E_GRID_MAX - 1e-9:
         f.append("e_grid_edge")
+    if P > GAIA_BASELINE_D:
+        f.append("beyond_gaia_baseline")
+    if gaia_acceleration:
+        f.append("gaia_acceleration")
+    if np.isfinite(alias_ratio) and alias_ratio >= ALIAS_RATIO:
+        f.append("alias_ambiguous")
     return f
 
 
@@ -282,14 +295,22 @@ def fit_task(task):
             row["note"] = "no usable data"
             return dict(row=row)
         P0 = st["P"]
-        fac = s.get("p_window", 1.3)
-        model = J.JointModel(blocks, task["m12"], task.get("m12_sig", 0.2), P_range=(P0 / fac, P0 * fac),
-                             rv_star=task.get("rv_star", "free"), light=s["light"], P1=eph.period)
-        amps, _ = J.amplitudes_at(blocks, P0, st.get("e", 0.0), st["tp"])
-        ref = dict(P=P0, e=st.get("e", 0.0), tp=st["tp"], amps=amps, inc_deg=st.get("inc_deg", np.nan),
+        t_lo, t_hi = J.time_span(blocks)
+        fac = window_factor(P0, t_hi - t_lo, s.get("p_window", 1.3))
+        row["p_window"] = fac
+        steps = task.get("steps", s["steps"])
+        ref = dict(P=P0, e=st.get("e", 0.0), tp=st["tp"], inc_deg=st.get("inc_deg", np.nan),
                    node_deg=st.get("node_deg", np.nan), omega_deg=st.get("omega_deg", np.nan))
-        starts = J.starts_from_peak(model, ref, parallax=J.five_parameter_parallax(blocks))
-        r, der, post, best = J.fit(model, starts, n_walkers=s["walkers"], n_steps=s["steps"], seed=s.get("seed", 0))
+        if task.get("model", "physical") == "kepler":
+            model = J.KeplerModel(blocks, task["m12"], P_range=(P0 / fac, P0 * fac))
+            r, der, post, best = J.fit_kepler(model, J.kepler_starts(model, ref), n_walkers=s["walkers"],
+                                              n_steps=steps, seed=s.get("seed", 0))
+        else:
+            model = J.JointModel(blocks, task["m12"], task.get("m12_sig", 0.2), P_range=(P0 / fac, P0 * fac),
+                                 rv_star=task.get("rv_star", "free"), light=s["light"], P1=eph.period)
+            ref["amps"], _ = J.amplitudes_at(blocks, P0, st.get("e", 0.0), st["tp"])
+            starts = J.starts_from_peak(model, ref, parallax=J.five_parameter_parallax(blocks))
+            r, der, post, best = J.fit(model, starts, n_walkers=s["walkers"], n_steps=steps, seed=s.get("seed", 0))
         row.update(r)
         row["status"] = "ok"
         gaia = task.get("gaia")
@@ -300,8 +321,14 @@ def fit_task(task):
         (out / "chains").mkdir(parents=True, exist_ok=True)
         keep = post[np.random.default_rng(0).choice(len(post), size=min(5000, len(post)), replace=False)]
         np.savez_compressed(out / "chains" / f"{key}.npz", post=keep.astype(np.float32), best=best,
-                            params=np.array(J.PARAMS), **{f"der_{k}": v for k, v in der.items()})
-        if not s.get("no_pages", False):
+                            params=np.array(J.KPARAMS if r.get("model") == "kepler" else J.PARAMS),
+                            **{f"der_{k}": v for k, v in der.items()})
+        if r.get("model") == "kepler" and not s.get("no_pages", False):
+            try:
+                kepler_page(model, best, post, eb, out / "pages" / f"{key}.png")
+            except Exception as ex:
+                row["note"] = f"page not drawn: {type(ex).__name__}: {ex}"
+        elif not s.get("no_pages", False):
             pg = out / "periodograms" / f"{eb}.npz"
             try:                                            # a page that cannot be drawn does not fail the fit
                 fit_page(model, best, post, der, pg if pg.exists() else None, gaia, eb, out / "pages" / f"{key}.png")
@@ -313,6 +340,13 @@ def fit_task(task):
         row.update(status="failed", note=f"{type(ex).__name__}: {ex}")
         row["traceback"] = traceback.format_exc(limit=3)
         return dict(row=row)
+
+
+def window_factor(P0, span_d, cap=1.3, n_widths=1.5, floor=0.01):
+    """The fit's period window P0 / f ... P0 x f: +- n_widths full widths of the periodogram peak (1/span in
+    frequency, so dP/P = P/span), at least 1%, at most `cap`. The window was a flat +-30% before Dec 15, 2026, which let walkers sit on
+    neighbouring aliases (382 of 1,291 fits spanned more than 5% in P)."""
+    return float(min(cap, 1 + max(n_widths * P0 / max(span_d, 1.0), floor)))
 
 
 # ------------------------------------------------------------------ pages
@@ -491,6 +525,49 @@ def posterior_page(der, out, keys=("P", "e", "i_deg", "M3", "beta", "Omega_deg")
                 a.set_yticklabels([])
             a.tick_params(labelsize=6)
     fig.tight_layout(pad=0.3)
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out); plt.close(fig)
+
+
+def kepler_page(model, best, post, eb, out):
+    """Reduced-model page: for each data set, the data with the base model removed against the fitted
+    Keplerian (eclipse O-C and RVs folded on P2; along-scan offsets against time), and the period posterior."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from .figstyle import ACCENT, INK, LIGHT, MUTED, RC
+    plt.rcParams.update(RC)
+    p = model.unpack(best)
+    _, info = model.log_like(best, parts=True)
+    kinds = [k for k in J.KINDS if k in model.blocks]
+    fig, ax = plt.subplots(1, len(kinds) + 1, figsize=(3.4 * (len(kinds) + 1), 3.0))
+    ylab = dict(timing="Eclipse $O-C$ (s)", astrometry="Along-scan offset (mas)", rv="RV $-$ base (km s$^{-1}$)")
+    for a, kind in zip(ax, kinds):
+        b, d = model.blocks[kind], info[kind]
+        sig = d["A"][:, b.k:] @ d["lin"][b.k:]
+        y = b.y - b.base @ d["lin"][:b.k]
+        sc = J.DAY_S if kind == "timing" else 1.0
+        if kind == "astrometry":
+            x = b.t
+            a.errorbar(x, y, b.err * d["scale"], fmt="o", ms=2.2, color=INK, elinewidth=0.4, capsize=0)
+            a.plot(x, sig, "o", ms=3, mfc="none", color=ACCENT, mew=0.7)
+            a.set_xlabel("BTJD")
+        else:
+            ph = ((b.t - p["tp"]) / p["P"]) % 1
+            a.errorbar(ph, y * sc, b.err * d["scale"] * sc, fmt="o", ms=1.8, color=INK, elinewidth=0.3, capsize=0, alpha=0.6)
+            o = np.argsort(ph)
+            a.plot(ph[o], sig[o] * sc, color=ACCENT, lw=1.2)
+            a.set_xlabel("Outer phase")
+        a.axhline(0, color=LIGHT, lw=0.6, zorder=0)
+        a.set_ylabel(ylab[kind])
+        a.set_title(f"{J.LABELS[kind]}: $\\Delta\\chi^2$ {(b.chi2_base - d['chi2']) / d['scale'] ** 2:.0f}", fontsize=7)
+    a = ax[-1]
+    a.hist(10 ** post[:, 0], bins=40, color=INK, histtype="step", lw=0.8)
+    a.set_xlabel("$P_2$ (d)"); a.set_yticks([])
+    fig.text(0.01, 0.99, f"{eb.replace('TIC', 'TIC ')}   Keplerian fit, free amplitudes per data set   $P_2$ = {p['P']:.1f} d   e = {p['e']:.2f}",
+             fontsize=8, va="top")
+    fig.tight_layout(rect=(0, 0, 1, 0.92))
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out); plt.close(fig)

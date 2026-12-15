@@ -125,10 +125,14 @@ def ltte_semi_amplitude_s(a12_au, inc_rad, e, w):
     return a12_au * np.abs(np.sin(inc_rad)) * C_AU_S * np.sqrt(1 - (e * np.cos(w)) ** 2)
 
 
-def ms_light_fraction(m12, m3, alpha=3.5):
+M_DARK_MAX = 1.4               # Msun: a companion heavier than this cannot be dark (a white dwarf) under light='ms'
+LUM_FACTOR = 3.0               # the main-sequence luminosity is trusted to this factor either way
+
+
+def ms_light_fraction(m12, m3, alpha=3.5, lum_scale=1.0):
     """Share of the light from a main-sequence third star of mass m3 beside a twin pair of total mass
-    m12, with L ~ M^alpha: an upper bound for beta when the third star is not evolved."""
-    l3, l12 = m3 ** alpha, 2 * (0.5 * m12) ** alpha
+    m12, with L ~ M^alpha (times lum_scale)."""
+    l3, l12 = lum_scale * m3 ** alpha, 2 * (0.5 * m12) ** alpha
     return l3 / (l3 + l12)
 
 
@@ -515,8 +519,11 @@ class JointModel:
 
     m12, m12_sig: the EB mass (Msun) and the fractional width of its log-normal prior; P_range: the
     period window (d); rv_star: whose lines the RVs are, 'eb' (v12), 'tertiary' (v3) or 'free' (a free
-    signed multiple of v12; the fit then says which); light: 'free' (beta uniform in [0, 1)), 'dark'
-    (beta = 0) or 'ms' (beta at most a main-sequence third star's share, ms_light_fraction, + 0.05);
+    signed multiple of v12; the fit then says which); light: 'ms' (default: beta at most a main-sequence
+    third star's share, ms_light_fraction + 0.05, and for M3 > M_DARK_MAX at least the share of a star
+    LUM_FACTOR times fainter than the main sequence, since only a black hole could be that heavy and
+    dark), 'ms-upper' (the upper bound only: dark companions of any mass allowed, the rule before
+    Dec 15, 2026), 'free' (beta uniform in [0, 1)) or 'dark' (beta = 0);
     P1: the inner period for the stability prior (NaN: no prior).
     Parameters (PARAMS): log10 P, sqrt(e) cos w, sqrt(e) sin w, mean longitude (M + w) / 2 pi at t_ref, cos i,
     Omega (the light centre's node), log10 M3, u (light centre's orbit / EB's orbit), ln M12."""
@@ -535,6 +542,8 @@ class JointModel:
         if light == "dark":                    # beta = 0: the light centre is the EB
             self.free[PARAMS.index("u")] = False
             self.fixed[PARAMS.index("u")] = 1.0
+        self.step_full = np.array([0.002, 0.1, 0.1, 0.03, 0.1, 0.2, 0.2, 0.05, 0.05])
+        self.scatter_full = np.array([2e-4, 0.02, 0.02, 0.005, 0.02, 0.02, 0.02, 0.02, 0.02])
         self.null = self._null()
 
     # --- parameters
@@ -563,8 +572,8 @@ class JointModel:
         """Allowed light branches for a parameter dict: (A: beta = (1 - u) M3/M, B: beta = (1 + u) M3/M)."""
         if self.light == "dark":
             return (True, False)
-        bm = self.beta_max(p["M12"], p["M3"])
-        return (bool(0 <= p["beta_A"] <= bm), bool(0 <= p["beta_B"] <= bm))
+        lo, hi = self.beta_bounds(p["M12"], p["M3"])
+        return (bool(lo <= p["beta_A"] <= hi), bool(lo <= p["beta_B"] <= hi))
 
     def wrap(self, th):
         th = np.array(th, float)
@@ -573,10 +582,20 @@ class JointModel:
             th[..., j] = np.mod(th[..., j], per)
         return th
 
+    def beta_bounds(self, M12, M3):
+        """Allowed range of the third body's light share for this light prior."""
+        if self.light == "dark":
+            return 0.0, 0.0
+        if self.light == "free":
+            return 0.0, 0.999
+        hi = min(0.999, ms_light_fraction(M12, M3) + 0.05)
+        lo = 0.0
+        if self.light == "ms" and M3 > M_DARK_MAX:
+            lo = ms_light_fraction(M12, M3, lum_scale=1.0 / LUM_FACTOR)
+        return lo, hi
+
     def beta_max(self, M12, M3):
-        if self.light == "ms":
-            return min(0.999, ms_light_fraction(M12, M3) + 0.05)
-        return 0.999
+        return self.beta_bounds(M12, M3)[1]
 
     def log_prior(self, th):
         lp, a, b, ph, ci, O, lm3, u, lm12 = th
@@ -587,11 +606,12 @@ class JointModel:
         M12, M3 = math.exp(lm12), 10 ** lm3
         out = 0.0
         if self.light != "dark":
-            # beta uniform in [0, beta_max]: u = |1 - beta M / M3| has density (M3 / M) / beta_max per allowed branch
+            # beta uniform in [lo, hi]: u = |1 - beta M / M3| has density (M3 / M) / (hi - lo) per allowed branch
             nA, nB = self.branches(dict(M12=M12, M3=M3, beta_A=(1 - u) * M3 / (M12 + M3), beta_B=(1 + u) * M3 / (M12 + M3)))
             if not (nA or nB):
                 return -np.inf
-            out += math.log((int(nA) + int(nB)) * M3 / (M12 + M3) / self.beta_max(M12, M3))
+            lo, hi = self.beta_bounds(M12, M3)
+            out += math.log((int(nA) + int(nB)) * M3 / (M12 + M3) / max(hi - lo, 1e-6))
         if np.isfinite(self.P1):
             from .triples import stability_margin
             sm = stability_margin(self.P1, 10 ** lp, a * a + b * b, M12, M3)
@@ -801,8 +821,7 @@ def optimise(model, starts, n_keep=4, max_iter=2500):
     """Nelder-Mead from the best few starts. Returns (best full parameter vector, log posterior)."""
     scored = sorted(((model.log_post(model.reduce(s)), i) for i, s in enumerate(starts)), reverse=True)
     best = (None, -np.inf)
-    step_full = np.array([0.002, 0.1, 0.1, 0.03, 0.1, 0.2, 0.2, 0.05, 0.05])
-    step = model.reduce(step_full)
+    step = model.reduce(model.step_full)
     neg = lambda x: -model.log_post(x)
     for lp0, i in scored[:n_keep]:
         if not np.isfinite(lp0):
@@ -830,7 +849,7 @@ def sample(model, start, n_walkers=32, n_steps=3000, seed=0, scatter=None, a=2.0
     rng = np.random.default_rng(seed)
     nd = int(model.free.sum())
     x0 = model.reduce(start)
-    sc = model.reduce(scatter if scatter is not None else np.array([2e-4, 0.02, 0.02, 0.005, 0.02, 0.02, 0.02, 0.02, 0.02]))
+    sc = model.reduce(scatter if scatter is not None else model.scatter_full)
     W = max(n_walkers, 2 * nd + 2)
     W += W % 2
     pos, lnp = np.empty((W, nd)), np.empty(W)
@@ -843,7 +862,7 @@ def sample(model, start, n_walkers=32, n_steps=3000, seed=0, scatter=None, a=2.0
         else:
             x, v = x0.copy(), model.log_post(x0)
         pos[j], lnp[j] = x, v
-    chain = np.empty((n_steps, W, len(PARAMS)))
+    chain = np.empty((n_steps, W, len(model.fixed)))
     lnps = np.empty((n_steps, W))
     acc = 0
     half = W // 2
@@ -859,7 +878,7 @@ def sample(model, start, n_walkers=32, n_steps=3000, seed=0, scatter=None, a=2.0
                 if np.isfinite(v) and math.log(rng.uniform()) < (nd - 1) * math.log(z) + v - lnp[j]:
                     pos[j], lnp[j] = y, v
                     acc += 1
-        if p_flip > 0:
+        if p_flip > 0 and getattr(model, "flips", True):
             for j in range(W):
                 if rng.uniform() < p_flip:
                     y = model.reduce(_flip(model.full(pos[j])))
@@ -975,7 +994,7 @@ def summarize(model, res, best, burn=0.5):
     nb = int(len(chain) * burn)
     post = chain[nb:].reshape(-1, chain.shape[-1])
     der = derived(model, post)
-    row = {}
+    row = {"model": "physical"}
     for k in ("P", "e", "tp", "i_deg", "M3", "beta", "u", "M12", "a_out", "a12", "ltte_s", "K12", "K3", "parallax",
               "a0_mas", "alpha1_snr", "i_m_deg", "rv_kappa"):
         m, lo, hi = _pct(der[k])
@@ -997,17 +1016,46 @@ def summarize(model, res, best, burn=0.5):
         row[f"{kind}_n"] = b.n
         row[f"{kind}_scale"] = parts[kind]["scale"]
         row[f"{kind}_dchi2"] = float((b.chi2_base - parts[kind]["chi2"]) / max(parts[kind]["scale"] ** 2, 1e-12))
-    # convergence from parameters the flip move leaves alone (w, Omega and the mean longitude jump between its
-    # two modes): at least 20 autocorrelation times of production and MIN_ESS effective samples
-    taus = [autocorr_time(chain[nb:, :, PARAMS.index(k)]) for k in ("log10_P", "cos_i", "log10_M3", "ln_M12")
-            if model.free[PARAMS.index(k)]]
-    n_prod = len(chain) - nb
-    row["acceptance"] = res["acc"]
-    row["tau_max"] = float(np.nanmax(taus)) if taus else np.nan
-    row["ess"] = float(n_prod * chain.shape[1] / row["tau_max"]) if np.isfinite(row["tau_max"]) and row["tau_max"] > 0 else np.nan
-    row["converged"] = bool(np.isfinite(row["tau_max"]) and n_prod >= 20 * row["tau_max"] and row["ess"] >= MIN_ESS)
+    # which quantities the data measure: a posterior about as wide as its prior is the prior handed back.
+    # Convergence is judged on the measured ones only (P, e and whichever of cos i and log M3 are measured;
+    # w, Omega and the mean longitude jump between the flip move's two modes), because prior-dominated
+    # directions are crossed slowly by any ensemble sampler and say nothing about the data.
+    pd = prior_dominated(post)
+    row["prior_dominated"] = ";".join(pd)
+    ch = chain[nb:]
+    series = {"log10_P": ch[:, :, 0], "e": ch[:, :, 1] ** 2 + ch[:, :, 2] ** 2}
+    if "i" not in pd:
+        series["cos_i"] = ch[:, :, PARAMS.index("cos_i")]
+    if "M3" not in pd:
+        series["log10_M3"] = ch[:, :, PARAMS.index("log10_M3")]
+    row.update(convergence(series, res["acc"]))
     row["best_lnp"] = float(res["lnp"].max())
     return row, der, post
+
+
+PRIOR_SD = {"i": ("cos_i", 2 / math.sqrt(12)), "M3": ("log10_M3", (LOG10_M3[1] - LOG10_M3[0]) / math.sqrt(12))}
+PRIOR_DOMINATED_FRAC = 0.5      # posterior sd above this fraction of the prior sd: prior-dominated
+
+
+def prior_dominated(post):
+    """Quantities of the physical model whose posterior sd exceeds PRIOR_DOMINATED_FRAC of the prior's."""
+    out = []
+    for name, (par, sd) in PRIOR_SD.items():
+        x = post[:, PARAMS.index(par)]
+        if np.nanstd(x) > PRIOR_DOMINATED_FRAC * sd:
+            out.append(name)
+    return out
+
+
+def convergence(series, acc):
+    """Autocorrelation time over the given chains ({name: (n_steps, n_walkers)}), effective samples and the
+    verdict (>= 20 tau of production and >= MIN_ESS effective samples)."""
+    taus = [autocorr_time(v) for v in series.values()]
+    n_prod, W = next(iter(series.values())).shape
+    tau = float(np.nanmax(taus)) if taus else np.nan
+    ess = float(n_prod * W / tau) if np.isfinite(tau) and tau > 0 else np.nan
+    return dict(acceptance=acc, tau_max=tau, ess=ess,
+                converged=bool(np.isfinite(tau) and n_prod >= 20 * tau and ess >= MIN_ESS))
 
 
 def fallback_starts(model, n_p=9):
@@ -1037,6 +1085,189 @@ def fit(model, starts, n_walkers=32, n_steps=4000, seed=0, progress=None):
     if res["lnp"][i, j] > lp:
         best = res["chain"][i, j]
     row, der, post = summarize(model, res, best)
+    return row, der, post, best
+
+
+# ------------------------------------------------------------------ reduced model: one data set carries the signal
+
+KPARAMS = ("log10_P", "sqrte_cosM", "sqrte_sinM")      # M: the mean anomaly at t_ref
+SIGNAL_DCHI2 = 25.0           # a data set below this Delta chi^2 in the fit carries no signal: its quantities are blanked
+
+
+class KeplerModel:
+    """One Keplerian orbit, each data set with its own free linear amplitudes (the periodogram's model),
+    for candidates that only one data set sees (tiers B and T): only what that data set measures is
+    fitted. Nonlinear parameters P, sqrt(e) cos M0, sqrt(e) sin M0 (M0: mean anomaly at t_ref; e -> 0
+    collapses the phase smoothly); the amplitudes (sky: Thiele-Innes A, B, F, G; eclipse times and RVs:
+    the line-of-sight C, H) and each data set's error scale are marginalised. Afterwards each sample's
+    amplitudes are drawn from their conditional Gaussian, giving a0, i, Omega (astrometry), a12 sin i
+    and the light-time amplitude (eclipse times) or K (RVs), and M3 only as a bound: the minimum (sin i =
+    1) from a line-of-sight amplitude, the dark-companion mass from a0 (a luminous one is heavier)."""
+
+    flips = False
+
+    def __init__(self, blocks, m12, P_range=(1.0, 3000.0), t_ref=None):
+        self.blocks = blocks
+        self.m12 = float(m12)
+        self.lp_lo, self.lp_hi = math.log10(P_range[0]), math.log10(P_range[1])
+        self.t_ref = float(t_ref) if t_ref is not None else 0.5 * sum(time_span(blocks))
+        self.free = np.ones(3, bool)
+        self.fixed = np.zeros(3)
+        self.step_full = np.array([0.002, 0.1, 0.1])
+        self.scatter_full = np.array([2e-4, 0.02, 0.02])
+
+    def full(self, x):
+        return np.asarray(x, float)
+
+    def reduce(self, th):
+        return np.asarray(th, float)
+
+    def wrap(self, th):
+        return np.asarray(th, float)
+
+    def unpack(self, th):
+        lp, a, b = th
+        P, e = 10 ** lp, a * a + b * b
+        M0 = math.atan2(b, a) if e > 0 else 0.0
+        return dict(P=P, e=e, tp=self.t_ref - M0 / (2 * np.pi) * P)
+
+    def log_prior(self, th):
+        lp, a, b = th
+        if not (self.lp_lo <= lp <= self.lp_hi) or a * a + b * b >= E_MAX:
+            return -np.inf
+        return 0.0
+
+    def design(self, kind, p):
+        b = self.blocks[kind]
+        X, Y, Xd, Yd = orbit_shapes(b.t, p["P"], p["tp"], p["e"], derivative=True)
+        return np.column_stack([b.base, b.signal_columns(X, Y, Xd, Yd)])
+
+    def log_like(self, th, parts=False):
+        p = self.unpack(th)
+        ll, info = 0.0, {}
+        for kind, b in self.blocks.items():
+            A = self.design(kind, p)
+            chi2, k, ld, lin = _wlsq(A, b.y, b.err)
+            ll += JointModel._ll(chi2, b.n, k, ld)
+            if parts:
+                info[kind] = dict(chi2=chi2, k=k, lin=lin, A=A, scale=math.sqrt(chi2 / max(b.n - k, 1)))
+        return (ll, info) if parts else ll
+
+    def log_null(self):
+        return sum(JointModel._ll(b.chi2_base, b.n, b.k, b.logdet_base) for b in self.blocks.values())
+
+    def log_post(self, x):
+        lp = self.log_prior(x)
+        if not np.isfinite(lp):
+            return -np.inf
+        ll = self.log_like(x)
+        return lp + ll if np.isfinite(ll) else -np.inf
+
+    def n_extra(self):
+        return 3 + sum(DOF[k] for k in self.blocks)
+
+
+def kepler_starts(model, ref):
+    """Starts around a periodogram (or Gaia) solution: its e and periastron, and a few others."""
+    P = ref["P"]
+    M0 = 2 * np.pi * (model.t_ref - ref["tp"]) / P
+    out = []
+    for e in sorted({min(max(ref.get("e", 0.0), 0.01), 0.9), 0.05, 0.3}):
+        for dM in (0.0, np.pi / 2, np.pi, 3 * np.pi / 2):
+            th = np.array([math.log10(P), math.sqrt(e) * math.cos(M0 + dM), math.sqrt(e) * math.sin(M0 + dM)])
+            if np.isfinite(model.log_prior(th)):
+                out.append(th)
+    return out
+
+
+def kepler_derived(model, chain, n_draw=400, seed=1):
+    """Per-sample quantities of the reduced model, with the amplitudes drawn from their conditional
+    Gaussian posterior. Returns dict of arrays."""
+    from .tertiary_vetting import campbell
+    from .triples import tertiary_mass
+    rng = np.random.default_rng(seed)
+    idx = rng.choice(len(chain), size=min(n_draw, len(chain)), replace=False)
+    keys = ("P", "e", "tp", "a0_mas", "i_deg", "node_mod180_deg", "w_ast_deg", "parallax", "M3_dark",
+            "a12sini_au", "ltte_s", "w_los_deg", "M3_min", "K_kms", "w_rv_deg", "M3_min_rv")
+    out = {k: np.full(len(idx), np.nan) for k in keys}
+    for n, j in enumerate(idx):
+        th = chain[j]
+        p = model.unpack(th)
+        out["P"][n], out["e"][n], out["tp"][n] = p["P"], p["e"], p["tp"]
+        _, info = model.log_like(th, parts=True)
+        for kind, d in info.items():
+            b = model.blocks[kind]
+            Aw = d["A"] / (b.err * d["scale"])[:, None]
+            try:
+                cov = np.linalg.inv(Aw.T @ Aw)
+                lin = rng.multivariate_normal(d["lin"], 0.5 * (cov + cov.T))
+            except (np.linalg.LinAlgError, ValueError):
+                lin = d["lin"]
+            amp = lin[b.k:]
+            if kind == "astrometry":
+                B_, G_, A_, F_ = amp
+                a0, i, w, O = campbell(A_, B_, F_, G_)
+                plx = lin[2]
+                out["a0_mas"][n], out["i_deg"][n], out["w_ast_deg"][n], out["node_mod180_deg"][n] = a0, i, w % 360, O % 180
+                out["parallax"][n] = plx
+                if plx > 0:
+                    out["M3_dark"][n] = tertiary_mass(a0 / plx, p["P"], model.m12)
+            elif kind == "timing":
+                C, H = amp * DAY_S / C_AU_S
+                asini = math.hypot(C, H)
+                w = math.atan2(C, H)
+                out["a12sini_au"][n], out["w_los_deg"][n] = asini, math.degrees(w) % 360
+                out["ltte_s"][n] = ltte_semi_amplitude_s(asini, np.pi / 2, p["e"], w)
+                out["M3_min"][n] = tertiary_mass(asini, p["P"], model.m12)
+            else:
+                C, H = amp / KMS_PER_AU_D
+                asini = math.hypot(C, H)
+                out["K_kms"][n] = 2 * np.pi * asini / (p["P"] * math.sqrt(1 - p["e"] ** 2)) * KMS_PER_AU_D
+                out["w_rv_deg"][n] = math.degrees(math.atan2(C, H)) % 360
+                out["M3_min_rv"][n] = tertiary_mass(asini, p["P"], model.m12)
+    return out
+
+
+def fit_kepler(model, starts, n_walkers=32, n_steps=4000, seed=0, burn=0.5):
+    """Optimise, sample and summarise the reduced model. Returns (row, derived, posterior chain, best)."""
+    best, lp = optimise(model, starts)
+    if best is None:
+        raise ValueError("no starting point with a finite posterior in the period window")
+    res = sample(model, best, n_walkers=n_walkers, n_steps=n_steps, seed=seed, p_flip=0.0)
+    i, j = np.unravel_index(np.argmax(res["lnp"]), res["lnp"].shape)
+    if res["lnp"][i, j] > lp:
+        best = res["chain"][i, j]
+    chain = res["chain"]
+    nb = int(len(chain) * burn)
+    post = chain[nb:].reshape(-1, chain.shape[-1])
+    der = kepler_derived(model, post)
+    row = dict(model="kepler", prior_dominated="")
+    for k in der:
+        if k in ("w_ast_deg", "w_los_deg", "w_rv_deg"):
+            m, lo, hi = _circ_pct(der[k], 360.0)
+        elif k == "node_mod180_deg":
+            m, lo, hi = _circ_pct(der[k], 180.0)
+        else:
+            m, lo, hi = _pct(der[k])
+        row[k], row[k + "_lo"], row[k + "_hi"] = m, lo, hi
+    ll_best, parts = model.log_like(best, parts=True)
+    ntot = sum(b.n for b in model.blocks.values())
+    row["dlnL"] = float(ll_best - model.log_null())
+    row["dBIC"] = float(2 * row["dlnL"] - model.n_extra() * math.log(ntot))
+    for kind, b in model.blocks.items():
+        row[f"{kind}_n"] = b.n
+        row[f"{kind}_scale"] = parts[kind]["scale"]
+        row[f"{kind}_dchi2"] = float((b.chi2_base - parts[kind]["chi2"]) / max(parts[kind]["scale"] ** 2, 1e-12))
+    # what a data set without the signal 'measures' is noise: blank it
+    owned = {"astrometry": ("a0_mas", "i_deg", "node_mod180_deg", "w_ast_deg", "M3_dark"),
+             "timing": ("a12sini_au", "ltte_s", "w_los_deg", "M3_min"), "rv": ("K_kms", "w_rv_deg", "M3_min_rv")}
+    for kind, keys in owned.items():
+        if not row.get(f"{kind}_dchi2", 0) >= SIGNAL_DCHI2:
+            for k in keys:
+                row[k] = row[k + "_lo"] = row[k + "_hi"] = np.nan
+    ch = chain[nb:]
+    row.update(convergence({"log10_P": ch[:, :, 0], "h": ch[:, :, 1], "k": ch[:, :, 2]}, res["acc"]))
+    row["best_lnp"] = float(res["lnp"].max())
     return row, der, post, best
 
 
