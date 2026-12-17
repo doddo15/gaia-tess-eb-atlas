@@ -277,3 +277,20 @@ Summarised from the Repo Guide's change notes; see docs/Repo_Guide.md for each s
   rates; looking at the pages of every clean candidate without a Gaia orbit; gaiamock installed so the astrometric
   errors carry k(G, BP-RP); and the clean sample checked for stability between two runs.
 
+## 2026-12-17: step 20 after the targeted rerun; looking by eye
+- **Runs.** Dec 17 morning (commit "new joint run", after the second Dec 15 round): physical fits converged 204 of
+  355, Keplerian 612 of 936; alias_ambiguous on 314 of 1,060 candidates (836 of 1,296 peaks before; the flagged
+  ones are mostly eclipse-time candidates whose top peaks at very different periods are within Delta chi^2 ~ 10:
+  slow drifts, not orbits); no M3 pile-up at the old 1.4 Msun step. The non-converged physical fits had measurable
+  autocorrelation times (~400 steps), so they were rerun alone with `--steps-a 20000` (commit "latest joint run"):
+  physical 246 of 355 converged. Clean fits: 556 on 507 EBs; 162 clean periodogram fits on EBs without a Gaia
+  outer orbit (37 physical, 125 Keplerian, of these 70 from eclipse times alone, mostly overcontact, semi-detached
+  or ellipsoidal pairs); on EBs with one, 210 of 270 agree with Gaia's period within 5%.
+- **Decided (Dom):** the paper claims individual detections, so no completeness study; no injection-recovery
+  is needed to start it. Every clean candidate is to be confirmed by eye (on the project to-do list).
+- **Changes:** scripts/joint_vetting.py (new): the samples to look at (new, disagree, gaia, near, clean) under
+  step 20's own `fit_quality`, and a sheet per sample and vetter in vetting/<name>/ whose marks survive reruns;
+  `--copy-pages` numbers the pages in the sheet's order. scripts/20_joint_search.py: an EB whose Gaia outer orbit
+  only a Gaia-start fit shows (EBs with one data set are never searched) no longer counts as without one (the Dec 17
+  report counted 5 such fits as new). tests/test_joint_fit.py: a test for joint_vetting.py.
+

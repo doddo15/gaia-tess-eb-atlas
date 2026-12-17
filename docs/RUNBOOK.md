@@ -340,6 +340,28 @@ through since this round (a few MB), so rule changes can be checked against the 
 `joint_report.md`, read the 'Clean orbits' table first (clean fits per model and tier, how many on EBs without a
 Gaia outer orbit, and the commonest reasons the rest are not clean), then the 'quality' column of each fit table.
 
+Physical fits still not converged after this (autocorrelation times of a few hundred steps): rerun only those
+EBs with longer chains (the others are kept):
+
+```bash
+python scripts/20_joint_search.py --stage fit --steps-a 20000 --tiers A B T --with-gaia-orbits --workers 4 \
+  --eb $(python -c "import pandas as p; f=p.read_csv('atlas/tebc/joint/fits.csv', low_memory=False); print(' '.join(sorted(set(f[(f.model=='physical') & (~f.converged)].eb_id))))")
+```
+
+Looking by eye (on the machine with the pages): `scripts/joint_vetting.py` lists a sample and writes a sheet to
+mark, vetting/tebc/joint_<sample>_<you>.csv (commit it):
+
+```bash
+python scripts/joint_vetting.py --list                        # size of each sample
+python scripts/joint_vetting.py --copy-pages                  # 'new': clean orbits on EBs without a Gaia outer orbit
+python scripts/joint_vetting.py --sample disagree --copy-pages  # clean, but Gaia's outer orbit is at another period
+```
+
+Flip through runs/tebc/joint_vetting/<sample>/ (pages numbered in the sheet's order), fill 'verdict' (good / bad /
+unsure) and 'notes' in a spreadsheet, save as CSV. A rerun after a new step-20 run keeps the marks. Worth checking
+on each page: the eclipse O-C follows the curve over many sectors, primary and secondary move together, the
+astrometric offsets follow the orbit across the Gaia span, and for P2 > 1900 d whether a full cycle is covered.
+
 ---
 
 ## The whole run at a glance

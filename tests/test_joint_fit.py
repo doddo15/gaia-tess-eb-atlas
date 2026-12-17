@@ -585,3 +585,47 @@ def test_model_choice_alias_test_and_distinct_peaks(tmp_path):
                                     max_group_share=0.8, timing_dchi2=30.0))) == {"not_converged", "dBIC<=10",
                                                                                   "e_at_limit", "one_group"}
     assert s20._txt(float("nan")) == "" and s20._txt("i") == "i"
+
+
+def test_joint_vetting_samples_and_kept_marks(tmp_path):
+    """scripts/joint_vetting.py: each sample holds the right fits (an EB whose only Gaia sign is a fit started
+    at Gaia's orbit is not 'new'), the sheet is written in order, and marks survive a rerun, also for a fit
+    that has left the sample."""
+    import csv
+    import importlib.util
+    import subprocess
+    import sys
+    spec = importlib.util.spec_from_file_location("s20", ROOT / "scripts" / "20_joint_search.py")
+    s20 = importlib.util.module_from_spec(spec); spec.loader.exec_module(s20)
+    joint = tmp_path / "atlas" / "tebc" / "joint"
+    joint.mkdir(parents=True)
+    ok = dict(status="ok", model="physical", converged=True, dBIC=100.0, e=0.3, M3=0.8, prior_dominated="",
+              timing_dchi2=500.0, astrometry_dchi2=80.0, rv_dchi2=np.nan, P_lo=1.0, P_hi=2.0)
+    fits = [dict(ok, key="TIC1.01_pg", eb_id="TIC1.01", start="periodogram", P=400.0),          # new
+            dict(ok, key="TIC2.01_pg", eb_id="TIC2.01", start="periodogram", P=402.0),          # agrees with Gaia (400)
+            dict(ok, key="TIC3.01_pg", eb_id="TIC3.01", start="periodogram", P=250.0),          # Gaia says 500: disagree
+            dict(ok, key="TIC4.01_pg", eb_id="TIC4.01", start="periodogram", P=300.0, converged=False),   # near
+            dict(ok, key="TIC5.01_pg", eb_id="TIC5.01", start="periodogram", P=300.0, model="kepler",
+                 e=0.93, e_at_limit=True, max_group_share=0.2),                                   # not clean
+            dict(ok, key="TIC6.01_gaia", eb_id="TIC6.01", start="gaia", P=900.0, model="kepler", max_group_share=0.2)]
+    rows = [dict(eb_id="TIC1.01", gaia_P2=np.nan, flags=""), dict(eb_id="TIC2.01", gaia_P2=400.0, flags=""),
+            dict(eb_id="TIC3.01", gaia_P2=500.0, flags="alias_ambiguous"), dict(eb_id="TIC4.01", gaia_P2=np.nan, flags=""),
+            dict(eb_id="TIC5.01", gaia_P2=np.nan, flags=""), dict(eb_id="TIC6.01", gaia_P2=np.nan, flags="")]
+    s20.write_rows(fits, joint / "fits.csv")
+    s20.write_rows(rows, joint / "periodogram.csv")
+    run = lambda *x: subprocess.run([sys.executable, str(ROOT / "scripts" / "joint_vetting.py"), *x], cwd=tmp_path,
+                                    capture_output=True, text=True, check=True).stdout
+    listing = {l.split()[0]: int(l.split()[1]) for l in run("--list").splitlines()}
+    assert listing == dict(new=1, disagree=1, gaia=2, near=1, clean=4)
+    run("--sample", "gaia")
+    sheet = tmp_path / "vetting" / "tebc" / "joint_gaia_dom.csv"
+    got = list(csv.DictReader(open(sheet)))
+    assert [r["key"] for r in got] == ["TIC2.01_pg", "TIC6.01_gaia"] and [r["n"] for r in got] == ["1", "2"]
+    got[0]["verdict"], got[1]["notes"] = "good", "arc only"
+    got.append(dict(got[0], key="TIC9.01_pg", verdict="bad"))
+    with open(sheet, "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(got[0])); w.writeheader(); w.writerows(got)
+    run("--sample", "gaia"); run("--sample", "gaia")
+    again = {r["key"]: r for r in csv.DictReader(open(sheet))}
+    assert again["TIC2.01_pg"]["verdict"] == "good" and again["TIC6.01_gaia"]["notes"] == "arc only"
+    assert again["TIC9.01_pg"]["verdict"] == "bad" and again["TIC9.01_pg"]["sample"] == "gaia (no longer in sample)"

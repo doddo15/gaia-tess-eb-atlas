@@ -718,7 +718,10 @@ def report(rows, fits, counts, ast_lines, gaia, a):
                  f"{sum('i' in str(r.get('prior_dominated', '') or '').split(';') for r in rr) if lab == 'physical' else '–'} |")
     L += ["", "By tier: " + "; ".join(f"{t_} {sum(1 for r in fo_all if r.get('tier') == t_)}" for t_ in ("A", "B", "T", "G")) + ".", ""]
     # clean orbits: one definition (fit_quality), counted per model, tier and whether Gaia has an outer orbit
-    gaia_eb = {str(r["eb_id"]) for r in rows if np.isfinite(_f(r.get("gaia_P2")))}
+    # an EB has a Gaia outer orbit if its periodogram row says so or a fit started at one (EBs with one data
+    # set are never searched, so their rows carry no gaia_P2; the Dec 17 report counted 5 such fits as new)
+    gaia_eb = ({str(r["eb_id"]) for r in rows if np.isfinite(_f(r.get("gaia_P2")))}
+               | {str(r["eb_id"]) for r in fits if str(r.get("start")) == "gaia"})
     L += ["Clean orbits (`fit_quality`: converged, Delta BIC > 10, e < %.2f and not at the eccentricity limit; physical: "
           "M3 < 5 Msun and not set by the prior; Keplerian: no more than half of a data set's Delta chi^2 from one TESS "
           "sector or tenth of the Gaia span):" % E_CLEAN_MAX, "",
