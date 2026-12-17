@@ -17,7 +17,7 @@ Contents: Part 0 setup · Part 1 inputs · Part 2 TESS ephemerides · Part 3 Gai
 Part 4 atlas, triage and vetting · Part 5 orbits, RVs and masses · Part 6 third bodies · Part 7 the M&M
 catalog, step by step · Part 8 what to check · Part 9 moving to another computer · Part 10 re-running after
 a code change · Part 11 after the Dec 14 step-20 fixes, in order · Part 12 after the Dec 15 step-20 changes, in order
-· the whole run at a glance.
+· Part 13 after the second Dec 15 round, in order · the whole run at a glance.
 
 ---
 
@@ -162,21 +162,33 @@ Step 20 in more detail (scripts/20_joint_search.py has every option):
    or more data sets each p < 0.05 alone; B, Gaia astrometry or RVs alone; T, TESS eclipse times alone.
    Flags and tiers are recomputed from `periodogram.csv` on every run, so a rule change needs no new search.
    Flags that do not block: e at the grid edge, longer than the data, longer than the Gaia baseline (> 1900 d),
-   a Gaia acceleration solution (from `dr4_xmatch.ecsv`), a second joint peak >= 0.8 of the best (alias_ambiguous).
+   a Gaia acceleration solution (from `dr4_xmatch.ecsv`), a distinct second joint peak (at least a peak width,
+   1/span in frequency, away) within Delta chi^2 10 of the best (alias_ambiguous). The search stores its three
+   best peaks a peak width apart (since the second Dec 15 round; before, 3 grid steps, so the alias test then
+   skips stored peaks that are the best one's shoulders).
 4. The fits (`--stage fit`): tiers in `--tiers` (default A B; add T on purpose: spots, period changes and
    apsidal motion also move eclipses), plus every Gaia outer orbit from step 13 with `--with-gaia-orbits`.
-   Two models (`--model auto`, the default since Dec 15): the physical one (one orbit, M3, the light share)
-   for tier A and for Gaia orbits on tier-A EBs, `--steps-a` (10000) steps, about 2-3 minutes each; a
-   Keplerian one with free amplitudes for tiers B and T and other Gaia orbits (only what the one data set
-   measures: a0, i, node mod 180 from astrometry; the light-time amplitude from eclipse times; K from RVs; M3
-   only as a bound), `--steps` (5000) steps, well under a minute each. The period window is +-1.5 widths of
-   the periodogram peak (1-30%). `converged` needs >= 20 autocorrelation times and >= 400 effective samples
+   Two models (`--model auto`; `joint_tasks.choose_model`): the physical one (one orbit, M3, the light
+   share), `--steps-a` (10000) steps, about 2-3 minutes each, only when the Gaia astrometry and a
+   line-of-sight scale (the eclipse times, or RVs of a star step 13 identified) both reach Delta chi^2 25 at
+   the start period (periodogram starts: the periodogram row; Gaia starts: the saved periodogram near
+   Gaia's period), because only then do the data fix M3; every other fit a Keplerian one with free
+   amplitudes (only what is measured: a0, i, node mod 180 from astrometry; the light-time amplitude from
+   eclipse times; K from RVs; M3 only as a bound), `--steps` (5000) steps, well under a minute each. The
+   fit row's `model_basis` names the data sets that decided it. The period window is +-1.5 widths of the
+   periodogram peak (1-30%). `converged` needs >= 20 autocorrelation times and >= 400 effective samples
    (`ess` in `fits.csv`) on the measured quantities; in the physical model i and M3 are listed as
    `prior_dominated` when their posterior is at least half as wide as the prior, and then do not count.
-   The report lists failed fits by reason.
+   Keplerian fits also record `e_at_limit` (16th percentile of e above 0.8) and `max_group_share` (the
+   largest share of a data set's Delta chi^2 from one TESS sector or one tenth of the Gaia span); their
+   Delta BIC counts the data sets with the signal (`dBIC_all` counts every amplitude). One definition of a
+   clean orbit (`fit_quality` in the script: converged, Delta BIC > 10, e < 0.85 and not at the limit;
+   physical: M3 < 5 Msun and not prior-set; Keplerian: `max_group_share` <= 0.5) is used for every count in
+   the report and shown per fit in a 'quality' column. The report lists failed fits by reason.
 5. `--light ms` (the default) keeps the third body's light share below a main-sequence star's + 0.05 and,
-   since Dec 15, a companion above 1.4 Msun luminous (at least the share of a star 3x fainter than the main
-   sequence); `--light ms-upper` is the upper bound alone (the Dec 14 rule); `--light free` lets it run 0-1
+   since Dec 15, a heavy companion luminous: above 1.6 Msun at least the share of a star 3x fainter than
+   the main sequence, below 1.2 Msun no floor, rising linearly in between (a step at 1.4 Msun, the first Dec 15
+   version, piled posteriors against it); `--light ms-upper` is the upper bound alone (the Dec 14 rule); `--light free` lets it run 0-1
    (then the astrometry cannot rule out heavy companions); `--light dark` sets it to 0.
 6. Resumable: EBs already in `periodogram.csv` / keys in `fits.csv` are skipped; `--redo` or `--eb ...` redoes them.
    `--stage report` only redraws the figures and the report.
@@ -305,6 +317,28 @@ Then read `atlas/tebc/joint/joint_report.md`: the model table (physical fits con
 M3 > 5 Msun should be few), how many physical fits have i or M3 prior-dominated, the flags column of the tier-A
 candidates without a Gaia orbit (beyond_gaia_baseline, gaia_acceleration, alias_ambiguous), and their pages. If
 only the report needs redoing, `--stage report` takes seconds.
+
+## Part 13. After the second Dec 15 round of step-20 changes, in order
+
+The third TEBC run (pushed Dec 15, "latest joint run") converged 698 of 1,291 fits (182 before), but: the alias
+flag fired on 836 of 1,296 peaks (a height ratio, and stored peaks only 3 grid steps apart); 427 of 774 Keplerian
+fits ran to e > 0.85 (spikes from a few points or one sector); 115 physical fits had at most one data set at Delta
+chi^2 >= 25 (14 converged) and astrometry + RVs of an unknown star converged 11 of 104 times (M3 then comes from
+the light prior); a step in the light prior at 1.4 Msun piled 29 M3 posteriors against it; the Keplerian Delta BIC
+penalised amplitudes of data sets without the signal. The search must be redone once (peaks a peak width apart,
+for the alias test), then every fit:
+
+```bash
+# 1. the search again (eclipse times are reused from joint/timings; only the stored peaks change)
+python scripts/20_joint_search.py --stage search --redo --workers 4
+# 2. every fit with the new model choice, light prior and Keplerian checks
+python scripts/20_joint_search.py --stage fit --redo --tiers A B T --with-gaia-orbits --workers 4
+```
+
+Then commit `atlas/tebc/joint/periodogram.csv`, `peaks.csv` and `fits.csv` with the report: `.gitignore` lets them
+through since this round (a few MB), so rule changes can be checked against the real run before they ship. In
+`joint_report.md`, read the 'Clean orbits' table first (clean fits per model and tier, how many on EBs without a
+Gaia outer orbit, and the commonest reasons the rest are not clean), then the 'quality' column of each fit table.
 
 ---
 

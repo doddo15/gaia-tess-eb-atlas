@@ -25,30 +25,39 @@ sets share one outer orbit, and no Gaia orbit is needed (src/ebatlas/joint_fit.p
    period; B, one data set, Gaia astrometry or RVs; T, TESS eclipse times alone (spots, period changes and
    apsidal motion also move eclipses: fitted only with --tiers A B T).
    Flags that do not block (since Dec 15, 2026): beyond_gaia_baseline (P2 > 1900 d), gaia_acceleration
-   (in nss_acceleration_astro, from the cross-match), alias_ambiguous (a second peak >= 0.8 of the best).
+   (in nss_acceleration_astro, from the cross-match), alias_ambiguous (a distinct second peak, at least a
+   peak width 1/span away, within Delta chi^2 10 of the best; the stored peaks are a peak width apart
+   since a Dec 15 search, 3 grid steps before).
 2. Fit (candidates: log10 FAP <= --fap, empirical FAP <= --null-max, no blocking flag, a tier in --tiers
    (default A B); with --with-gaia-orbits also every Gaia outer orbit from step 13, started at Gaia's
    elements, tier G): the
    physical model (P, e, w, periastron, i, Omega, M3, the third body's light share beta, the EB mass
    M12 with a prior), optimised and sampled; posterior medians and 16-84% ranges; Delta BIC against no
    outer orbit; each data set's Delta chi^2; the mutual inclination where the EB's own wobble gives
-   its node (as step 18). Since Dec 15, 2026: the physical model only where two or more data sets see
-   the orbit (tier A; Gaia orbits on tier-A EBs), with --steps-a (10000) steps; candidates that one data
-   set sees (B, T, other Gaia orbits) get a Keplerian fit with free amplitudes (only what that data set
-   measures: a0, i, node; or the light-time amplitude; or K; M3 only as a bound), with --steps. The period
+   its node (as step 18). Which model (--model auto; joint_tasks.choose_model, revised Dec 15, 2026): the
+   physical one, with --steps-a (10000) steps, only when the astrometry and a line-of-sight scale (the
+   eclipse times, or RVs of a star step 13 identified) both reach Delta chi^2 25 at the start period (the
+   periodogram row; for Gaia starts the saved periodogram near Gaia's period), because only then do the
+   data fix M3; every other fit gets the Keplerian model with free amplitudes (only what is measured: a0,
+   i, node; the light-time amplitude; K; M3 only as a bound), with --steps; its Delta BIC counts the data
+   sets with the signal, and it records e_at_limit and the largest share of a data set's Delta chi^2 from
+   one TESS sector or tenth of the Gaia span (max_group_share). One definition of a clean orbit
+   (fit_quality) is used for every count in the report. The period
    window is +-1.5 periodogram-peak widths (dP/P = 1.5 P/span; at least 1%, at most --p-window).
    Converged: >= 20 autocorrelation times of production and >= 400 effective samples, judged on the
    measured quantities only (in the physical model i and M3 count only when their posterior is narrower
    than half the prior's).
    The light prior defaults to 'ms' since Dec 14, 2026 (a free beta let the light centre stand still, so
    the astrometry could not rule out heavy companions: 91 of 860 fits had M3 > 5 Msun); since Dec 15 'ms'
-   also makes a companion above 1.4 Msun luminous (82 of 1,291 fits still had M3 > 5 Msun with only the
-   upper bound, which is kept as --light ms-upper).
+   also makes a heavy companion luminous (82 of 1,291 fits still had M3 > 5 Msun with only the upper
+   bound, which is kept as --light ms-upper): above 1.6 Msun, with a floor rising linearly from 1.2 Msun
+   (a step at 1.4 Msun piled posteriors against it).
 
 EB masses (the M12 prior): step 13's m_eb where it has one, else our step-12 RV fit, else the catalog's
 m1 + m2 (M&Ms: SED masses), else a Teff guess, else 2 Msun; log-normal widths 5% (RV fit), 10% (Gaia
 SB2), 15% (catalog), 30% (Teff guess), 50% (assumed). Whose lines the RVs are: step 13's rv_star where
-it decided ('eb' or 'tertiary'), else free (the fit says, rv_kappa: +1 the EB's, -M12/M3 the third's).
+it decided ('eb' or 'tertiary'), else free (rv_kappa: a free signed multiple of the EB's velocity; such
+RVs give the orbit's shape but no scale, so they do not qualify a fit for the physical model).
 
 Inputs (all local): catalog and graded refit (--refit none: catalog ephemerides, as the M&Ms need),
 data/<name>/dr4_xmatch.ecsv (EB -> DR4 source), data/<name>/mirror/epoch_astrometry.parquet and
@@ -94,6 +103,48 @@ def _true(x):
     if isinstance(x, (bool, np.bool_)):
         return bool(x)
     return str(x).strip().lower() in ("true", "1", "1.0", "yes")
+
+
+def _txt(x):
+    """Text read back from CSV, with empty cells (read as NaN or masked) as ''."""
+    if x is None:
+        return ""
+    t = str(x).strip()
+    return "" if t.lower() in ("nan", "none", "--", "masked") else t
+
+
+def _fmt(x, f="{:.1f}"):
+    """A number formatted, or a dash when it is missing."""
+    v = _f(x)
+    return f.format(v) if np.isfinite(v) else "–"
+
+
+E_CLEAN_MAX = 0.85                  # fits with a median e at or above this are not counted as clean orbits
+
+
+def fit_quality(r):
+    """Why a fit row is not a clean orbit ([] if it is): not converged, Delta BIC <= 10, e >= E_CLEAN_MAX or
+    the e posterior at the E_MAX wall, and for the physical model M3 >= 5 Msun or M3 set by the prior, for
+    the Keplerian one more than half a data set's Delta chi^2 from one TESS sector or tenth of the Gaia span."""
+    import ebatlas.joint_fit as J
+    why = []
+    if not _true(r.get("converged")):
+        why.append("not_converged")
+    if not _f(r.get("dBIC")) > 10:
+        why.append("dBIC<=10")
+    if _f(r.get("e")) >= E_CLEAN_MAX or _true(r.get("e_at_limit")):
+        why.append("e_at_limit")
+    if str(r.get("model", "physical")) == "kepler":
+        if _f(r.get("max_group_share")) > J.GROUP_SHARE_FLAG:
+            why.append("one_group")
+        if not any(_f(r.get(f"{k}_dchi2")) >= J.SIGNAL_DCHI2 for k in J.KINDS):
+            why.append("no_signal")
+    else:
+        if _f(r.get("M3")) >= 5:
+            why.append("M3>=5")
+        if "M3" in _txt(r.get("prior_dominated")):
+            why.append("M3_prior")
+    return why
 
 
 def _s16():
@@ -349,23 +400,35 @@ def run_search(a, tasks, out):
     return rows
 
 
+def alias_dj(peaks_of_eb, span_d):
+    """Joint power (Delta chi^2) of the best peak minus that of the best other peak at least one peak width
+    (1/span in frequency) away; NaN when the stored peaks hold no such peak. peaks_of_eb: {rank: (P, J)}."""
+    if 1 not in peaks_of_eb or not (np.isfinite(span_d) and span_d > 0):
+        return np.nan
+    P1_, J1 = peaks_of_eb[1]
+    others = [J for r, (P, J) in peaks_of_eb.items()
+              if r != 1 and np.isfinite(P) and P > 0 and abs(1 / P - 1 / P1_) >= 1 / span_d and np.isfinite(J)]
+    return float(J1 - max(others)) if others else np.nan
+
+
 def classify_rows(rows, peaks=(), tasks=()):
-    """Work out each searched row's flags and tier again with the current rules (in place): the alias ratio
-    (second-best joint peak over the best, from peaks.csv) and Gaia acceleration solutions (from the
-    cross-match, through the tasks) need no new search."""
+    """Work out each searched row's flags and tier again with the current rules (in place): the alias test
+    (from peaks.csv) and Gaia acceleration solutions (from the cross-match, through the tasks) need no new
+    search. Searches before Dec 15, 2026 stored peaks only 3 grid steps apart, so the second and third are
+    often the best one's shoulders; those are skipped, and such an EB may have no distinct second peak."""
     from ebatlas.joint_tasks import peak_flags, tier
-    J2 = {}
+    pk = {}
     for p_ in peaks:
-        J2.setdefault(str(p_["eb_id"]), {})[int(_f(p_.get("rank")) or 0)] = _f(p_.get("J_circ"))
+        pk.setdefault(str(p_["eb_id"]), {})[int(_f(p_.get("rank")) or 0)] = (_f(p_.get("P_circ")), _f(p_.get("J_circ")))
     accel = {t["eb_id"] for t in tasks if t.get("gaia_acceleration")}
     for r in rows:
         if str(r.get("status")) != "ok" or not np.isfinite(_f(r.get("P"))):
             continue
-        j = J2.get(str(r["eb_id"]), {})
-        r["alias_ratio"] = j[2] / j[1] if 1 in j and 2 in j and j[1] > 0 else np.nan
+        r["alias_dJ"] = alias_dj(pk.get(str(r["eb_id"]), {}), _f(r.get("span_d")))
+        r.pop("alias_ratio", None)
         r["gaia_acceleration"] = str(r["eb_id"]) in accel
         r["flags"] = ";".join(peak_flags(_f(r["P"]), _f(r["P1"]), str(r.get("dominant", "")), _f(r.get("span_d")),
-                                         _f(r.get("e")), r["gaia_acceleration"], r["alias_ratio"]))
+                                         _f(r.get("e")), r["gaia_acceleration"], r["alias_dJ"]))
         r["tier"] = tier(r)
     return rows
 
@@ -395,6 +458,23 @@ def candidates(rows, a, tiers=None):
     return [r for r in significant(rows, a) if not blocked(r) and r.get("tier") in tiers]
 
 
+def assign_models(todo, rows, out, choice="auto"):
+    """Each fit task's model (in place). 'auto': `joint_tasks.choose_model` on each data set's Delta chi^2
+    at the start period: the periodogram row's values for periodogram starts, the saved periodogram near
+    Gaia's period for Gaia starts (no saved periodogram: the Keplerian model)."""
+    from ebatlas.joint_tasks import choose_model, dchi2_at
+    by_row = {str(r["eb_id"]): r for r in rows}
+    for t in todo:
+        r = by_row.get(t["eb_id"], {})
+        if t["start"]["kind"] == "periodogram":
+            d = {k: _f(r.get(f"dchi2_{k}")) for k in ("timing", "astrometry", "rv")}
+        else:
+            d = dchi2_at(out / "periodograms" / f"{t['eb_id']}.npz", t["start"]["P"], _f(r.get("span_d")))
+        model, basis = choose_model(d, t.get("rv_star", "free"))
+        t["model"] = model if choice == "auto" else choice
+        t["model_basis"] = basis
+
+
 def run_fits(a, tasks, rows, out):
     from ebatlas.joint_tasks import fit_task
     from ebatlas.pool import run_pool
@@ -422,11 +502,8 @@ def run_fits(a, tasks, rows, out):
                                                              inc_deg=g["inc_deg"], node_deg=g["node_deg"],
                                                              omega_deg=g["omega_deg"])))
     todo = [t for t in todo if t["key"] not in done]
-    tier_of = {str(r["eb_id"]): r.get("tier") for r in rows if r.get("tier")}
+    assign_models(todo, rows, out, a.model)
     for t in todo:
-        # the physical model where two or more data sets see the orbit; else only what the one data set measures
-        eb_tier = t["tier"] if t["tier"] != "G" else tier_of.get(t["eb_id"], "B")
-        t["model"] = a.model if a.model != "auto" else ("physical" if eb_tier == "A" else "kepler")
         t["steps"] = a.steps_a if t["model"] == "physical" else a.steps
     settings = dict(p_min_ratio=a.p_min_ratio, p_min_days=a.p_min_days, p_max=a.p_max, oversample=a.oversample, fap=a.fap,
                     use=tuple(a.use), keep_eclipse_points=a.keep_eclipse_points, light=a.light, steps=a.steps,
@@ -560,7 +637,8 @@ def report(rows, fits, counts, ast_lines, gaia, a):
          f"- Searched (at least {a.min_datasets} usable data sets): {len(ok)}; too few data sets: {len(few)}; failed: {len(failed)}",
          f"- Settings: P2 from max({a.p_min_ratio:g} P1, {a.p_min_days:g} d) to {a.p_max:g} d, oversampling {a.oversample:g}; "
          f"candidates at log10 FAP <= {a.fap:g} and empirical FAP <= {a.null_max:g} ({a.n_null} null data sets); "
-         f"light prior '{a.light}'; sampler {a.walkers} walkers x {a.steps} steps; tiers fitted: {' '.join(a.tiers)}", ""]
+         f"light prior '{a.light}'; model '{a.model}'; sampler {a.walkers} walkers x {a.steps_a} steps (physical) / "
+         f"{a.steps} steps (Keplerian); tiers fitted: {' '.join(a.tiers)}", ""]
     L += list(ast_lines) + [""]
     if ok:
         dsets = {}
@@ -594,7 +672,7 @@ def report(rows, fits, counts, ast_lines, gaia, a):
             al = " / ".join(f"{_f(r.get(f'log10_fap_{k}')):.1f}" if np.isfinite(_f(r.get(f'log10_fap_{k}'))) else "–" for k in J.KINDS)
             L.append(f"| {r['eb_id']} | {r.get('tier')} | {_f(r['P1']):.4f} | {_f(r['P']):.1f} | {_f(r['e']):.1f} | "
                      f"{r.get('datasets', '')} | {_f(r['log10_fap']):.1f} | {al} | {_f(r.get('null_fap')):.3f} | "
-                     f"{r.get('flags', '') or ''} | {_f(r.get('gaia_P2')):.1f} |")
+                     f"{_txt(r.get('flags'))} | {_fmt(r.get('gaia_P2'), '{:.1f}')} |")
         joint_only = [r for r in cand if all(not _f(r.get(f"log10_fap_{k}")) <= a.fap for k in J.KINDS)]
         L += ["", f"Found only jointly (no data set alone reaches log10 FAP {a.fap:g}): {len(joint_only)}"
               + (": " + ", ".join(str(r["eb_id"]) for r in joint_only) if joint_only else ""), ""]
@@ -627,9 +705,10 @@ def report(rows, fits, counts, ast_lines, gaia, a):
     fk = [r for r in fo_all if str(r.get("model", "")) == "kepler"]
     fo = [r for r in fo_all if str(r.get("model", "physical")) != "kepler"]
     L += ["## Full fits", "",
-          "Two models: the physical one (one orbit, masses and light share) where two or more data sets see the orbit "
-          "(tier A, and Gaia orbits on tier-A EBs), and a Keplerian one with free amplitudes per data set where one data "
-          "set does (tiers B and T, other Gaia orbits): it fits only what that data set measures.", "",
+          "Two models (`--model auto`): the physical one (one orbit, M3 and the light share) when the Gaia astrometry and "
+          "a line-of-sight scale (the eclipse times, or RVs of a star step 13 identified) both reach Delta chi^2 25 at the "
+          "start period, since only then do the data fix M3; otherwise a Keplerian one with free amplitudes per data set, "
+          "which reports only what is measured.", "",
           "| model | fits | converged (>= 20 tau, >= %d effective samples) | Delta BIC < 10 | M3 > 5 Msun | M3 prior-dominated | i prior-dominated |"
           % J.MIN_ESS, "|---|---|---|---|---|---|---|"]
     for lab, rr in (("physical", fo), ("Keplerian", fk)):
@@ -638,6 +717,27 @@ def report(rows, fits, counts, ast_lines, gaia, a):
                  f"{sum('M3' in str(r.get('prior_dominated', '') or '') for r in rr) if lab == 'physical' else '–'} | "
                  f"{sum('i' in str(r.get('prior_dominated', '') or '').split(';') for r in rr) if lab == 'physical' else '–'} |")
     L += ["", "By tier: " + "; ".join(f"{t_} {sum(1 for r in fo_all if r.get('tier') == t_)}" for t_ in ("A", "B", "T", "G")) + ".", ""]
+    # clean orbits: one definition (fit_quality), counted per model, tier and whether Gaia has an outer orbit
+    gaia_eb = {str(r["eb_id"]) for r in rows if np.isfinite(_f(r.get("gaia_P2")))}
+    L += ["Clean orbits (`fit_quality`: converged, Delta BIC > 10, e < %.2f and not at the eccentricity limit; physical: "
+          "M3 < 5 Msun and not set by the prior; Keplerian: no more than half of a data set's Delta chi^2 from one TESS "
+          "sector or tenth of the Gaia span):" % E_CLEAN_MAX, "",
+          "| model | tier | fits | clean | clean, EB without a Gaia outer orbit | most common reasons not clean |",
+          "|---|---|---|---|---|---|"]
+    for lab, rr in (("physical", fo), ("Keplerian", fk)):
+        for t_ in ("A", "B", "T", "G"):
+            sub = [r for r in rr if r.get("tier") == t_]
+            if not sub:
+                continue
+            q = [fit_quality(r) for r in sub]
+            cl = [r for r, w in zip(sub, q) if not w]
+            reasons = {}
+            for w in q:
+                for x in w:
+                    reasons[x] = reasons.get(x, 0) + 1
+            top = ", ".join(f"{k} {v}" for k, v in sorted(reasons.items(), key=lambda x: -x[1])[:4])
+            L.append(f"| {lab} | {t_} | {len(sub)} | {len(cl)} | {sum(str(r['eb_id']) not in gaia_eb for r in cl)} | {top} |")
+    L.append("")
     if ff:
         why = {}
         for r in ff:
@@ -659,8 +759,8 @@ def report(rows, fits, counts, ast_lines, gaia, a):
           "Delta chi^2 per data set is the improvement over no outer orbit, in units of its fitted error scale.", ""]
     if fo:
         L += ["| fit | tier | P2 (d) | e | i (°) | Omega (°) | node resolved | M3 (Msun) | beta | follows third | light time (s) | "
-              "a0 (mas) | K12 (km/s) | ΔBIC | Δχ² timing / astrometry / RV | i_m (°) | prior-dominated | flags | ESS | converged |",
-              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+              "a0 (mas) | K12 (km/s) | ΔBIC | Δχ² timing / astrometry / RV | i_m (°) | prior-dominated | flags | ESS | converged | quality |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
         flags_of = {str(r["eb_id"]): str(r.get("flags", "") or "") for r in rows}
         rng = lambda r, k, f="{:.2f}": (f"{f.format(_f(r[k]))} [{f.format(_f(r[k + '_lo']))}, {f.format(_f(r[k + '_hi']))}]"
                                         if np.isfinite(_f(r.get(k))) else "–")
@@ -669,8 +769,9 @@ def report(rows, fits, counts, ast_lines, gaia, a):
             L.append(f"| {r['key']} | {r.get('tier', '')} | {rng(r, 'P', '{:.1f}')} | {rng(r, 'e')} | {rng(r, 'i_deg', '{:.0f}')} | "
                      f"{rng(r, 'Omega_deg', '{:.0f}')} | {_f(r.get('node_resolved_frac')):.2f} | {rng(r, 'M3')} | {rng(r, 'beta')} | "
                      f"{_f(r.get('branch_B_frac')):.2f} | {rng(r, 'ltte_s', '{:.0f}')} | {rng(r, 'a0_mas')} | {rng(r, 'K12', '{:.1f}')} | "
-                     f"{_f(r['dBIC']):.0f} | {dd} | {rng(r, 'i_m_deg', '{:.0f}')} | {r.get('prior_dominated', '') or ''} | "
-                     f"{flags_of.get(str(r['eb_id']), '')} | {_f(r.get('ess')):.0f} | {_true(r.get('converged'))} |")
+                     f"{_f(r['dBIC']):.0f} | {dd} | {rng(r, 'i_m_deg', '{:.0f}')} | {_txt(r.get('prior_dominated'))} | "
+                     f"{flags_of.get(str(r['eb_id']), '')} | {_f(r.get('ess')):.0f} | {_true(r.get('converged'))} | "
+                     f"{';'.join(fit_quality(r)) or 'clean'} |")
         gg = [r for r in fo if np.isfinite(_f(r.get("gaia_P2")))]
         if gg:
             L += ["", "Against Gaia's own outer orbit (where step 13 has one):", "",
@@ -681,24 +782,27 @@ def report(rows, fits, counts, ast_lines, gaia, a):
                          f"{_f(r.get('gaia_e')):.2f} / {_f(r['e']):.2f} | {_f(r.get('gaia_inc')):.0f} / {_f(r['i_deg']):.0f} | "
                          f"{_f(r.get('gaia_node')):.0f} / {_f(r.get('node_mod180_deg')):.0f} |")
     if fk:
-        L += ["", "## Fit table: Keplerian model (one data set sees the orbit)", "",
-              "Only the data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities: astrometry a0, i, node "
+        L += ["", "## Fit table: Keplerian model (what one data set measures)", "",
+              "Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities: astrometry a0, i, node "
               "(mod 180) and M3 if the companion is dark (a luminous one is heavier); eclipse times the light-time "
-              "amplitude and the minimum M3 (sin i = 1); RVs K and the minimum M3. M3 assumes the EB mass prior's median.", "",
+              "amplitude and the minimum M3 (sin i = 1); RVs K and the minimum M3. M3 assumes the EB mass prior's median. "
+              "Delta BIC counts the data sets with the signal (their points and amplitudes). 'one group' is the largest share "
+              "of a data set's Delta chi^2 from one TESS sector or one tenth of the Gaia time span.", "",
               "| fit | tier | P2 (d) | e | a0 (mas) | i (°) | node mod 180 (°) | M3 dark (Msun) | light time (s) | M3 min (Msun) | "
-              "K (km/s) | ΔBIC | Δχ² timing / astrometry / RV | flags | ESS | converged |",
-              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+              "K (km/s) | ΔBIC | Δχ² timing / astrometry / RV | one group | flags | ESS | converged | quality |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
         rng = lambda r, k, f="{:.2f}": (f"{f.format(_f(r[k]))} [{f.format(_f(r[k + '_lo']))}, {f.format(_f(r[k + '_hi']))}]"
                                         if np.isfinite(_f(r.get(k))) else "–")
         flags_of = {str(r["eb_id"]): str(r.get("flags", "") or "") for r in rows}
-        for r in sorted(fk, key=lambda r: -_f(r.get("dBIC"))):
+        for r in sorted(fk, key=lambda r: -np.nan_to_num(_f(r.get("dBIC")), nan=-1e300)):
             dd = " / ".join(f"{_f(r.get(f'{k}_dchi2')):.0f}" if np.isfinite(_f(r.get(f'{k}_dchi2'))) else "–" for k in J.KINDS)
             m3min = r.get("M3_min") if np.isfinite(_f(r.get("M3_min"))) else r.get("M3_min_rv")
             L.append(f"| {r['key']} | {r.get('tier', '')} | {rng(r, 'P', '{:.1f}')} | {rng(r, 'e')} | {rng(r, 'a0_mas')} | "
                      f"{rng(r, 'i_deg', '{:.0f}')} | {rng(r, 'node_mod180_deg', '{:.0f}')} | {rng(r, 'M3_dark')} | "
                      f"{rng(r, 'ltte_s', '{:.0f}')} | {(f'{_f(m3min):.2f}' if np.isfinite(_f(m3min)) else '–')} | "
-                     f"{rng(r, 'K_kms', '{:.1f}')} | {_f(r['dBIC']):.0f} | {dd} | {flags_of.get(str(r['eb_id']), '')} | "
-                     f"{_f(r.get('ess')):.0f} | {_true(r.get('converged'))} |")
+                     f"{rng(r, 'K_kms', '{:.1f}')} | {_f(r['dBIC']):.0f} | {dd} | {_f(r.get('max_group_share')):.2f} | "
+                     f"{flags_of.get(str(r['eb_id']), '')} | {_f(r.get('ess')):.0f} | {_true(r.get('converged'))} | "
+                     f"{';'.join(fit_quality(r)) or 'clean'} |")
     L += ["", "## Notes", "",
           "- The analytic FAP assumes each data set's scaled residuals are white; TESS eclipse times carry spot noise, so the "
           "empirical FAP (residuals permuted, eclipse-time residuals kept within their sector) is the check on it.",
@@ -707,10 +811,11 @@ def report(rows, fits, counts, ast_lines, gaia, a):
           "- Astrometric transits and RVs inside the TESS eclipses are left out (--keep-eclipse-points keeps them).",
           "- beta and the branch it picks (light centre following the EB or the third star) are set by the prior "
           "(--light ms / ms-upper / free / dark), not by these data; M3 is not affected when the eclipse times or RVs measure "
-          "the EB's motion. Under 'ms' a companion above 1.4 Msun must shine like a main-sequence star (within a factor 3).",
+          "the EB's motion. Under 'ms' a companion above 1.6 Msun must shine like a main-sequence star (within a factor 3), "
+          "one below 1.2 Msun may be dark, and the floor on its light share rises linearly in between.",
           "- Flags not blocking a fit: beyond_gaia_baseline (P2 > 1900 d: Gaia sees an arc, slow period changes mimic "
-          "such orbits), gaia_acceleration (Gaia gave the source an acceleration solution), alias_ambiguous (a second "
-          "joint peak at least 0.8 as high), e_grid_edge, longer_than_data.",
+          "such orbits), gaia_acceleration (Gaia gave the source an acceleration solution), alias_ambiguous (a distinct "
+          "second joint peak, at least a peak width away, within Delta chi^2 10 of the best), e_grid_edge, longer_than_data.",
           ""]
     return "\n".join(L) + "\n"
 
@@ -740,11 +845,11 @@ def main():
     ap.add_argument("--null-max", type=float, default=0.05, help="largest empirical FAP for a candidate")
     ap.add_argument("--with-gaia-orbits", action="store_true", help="also fit every Gaia outer orbit (step 13)")
     ap.add_argument("--light", choices=("ms", "ms-upper", "free", "dark"), default="ms",
-                    help="third body's share of the G light: main-sequence bounds, a companion > 1.4 Msun luminous "
+                    help="third body's share of the G light: main-sequence bounds, a companion > 1.6 Msun luminous "
                          "(default); ms-upper: the upper bound only (dark companions of any mass); free: 0-1; dark: 0")
     ap.add_argument("--model", choices=("auto", "physical", "kepler"), default="auto",
-                    help="auto: the physical model for tier A (and Gaia orbits on tier-A EBs), the Keplerian one "
-                         "with free amplitudes for one-data-set candidates")
+                    help="auto: the physical model when the astrometry and a line-of-sight scale (eclipse times, or "
+                         "RVs of a known star) both reach Delta chi^2 25 at the start period; else the Keplerian one")
     ap.add_argument("--steps-a", type=int, default=10000, help="sampler steps for physical fits")
     ap.add_argument("--tiers", nargs="+", choices=("A", "B", "T"), default=["A", "B"],
                     help="candidate tiers to fit (T: eclipse times alone)")

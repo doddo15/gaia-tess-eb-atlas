@@ -153,16 +153,19 @@ P1_HARMONIC_TOL = 0.005
 
 
 GAIA_BASELINE_D = 1900.0               # DR4 epoch astrometry spans ~5.3 yr: longer orbits are arcs
-ALIAS_RATIO = 0.8                     # second-best joint peak at least this high: the period is ambiguous
+ALIAS_DJ = 10.0                       # a distinct second joint peak within this Delta chi^2 of the best: ambiguous
+                                      # (Dec 15, 2026: a height ratio >= 0.8 flagged 836 of 1,296 peaks, strong signals
+                                      # whose sidelobes were thousands of Delta chi^2 lower)
 
 
-def peak_flags(P, P1, dominant, span_d, e=np.nan, gaia_acceleration=False, alias_ratio=np.nan):
+def peak_flags(P, P1, dominant, span_d, e=np.nan, gaia_acceleration=False, alias_dJ=np.nan):
     """Reasons to distrust a peak: Gaia scanning-law aliases (when astrometry dominates), TESS orbit /
     sector periods (when eclipse times dominate), a low harmonic of P1 (P2 within 0.5% of n P1, n <= 10),
     longer than the data, e at the edge of the search grid (often a sign that no Keplerian orbit fits),
     longer than the DR4 astrometric baseline (Gaia sees an arc; slow period changes mimic such orbits), a
     source Gaia solved with an acceleration solution (nss_acceleration_astro: a long-period companion Gaia
-    saw as curvature), a second joint peak nearly as high (alias_ambiguous). Only the first three block.
+    saw as curvature), a distinct second joint peak (at least a peak width away) within
+    ALIAS_DJ of the best in Delta chi^2 (alias_ambiguous). Only the first three block.
     Before Dec 14, 2026 the harmonic test's tolerance grew with n (1% of n), so it flagged 35% of all trial
     periods at P2/P1 = 10-25 and 75% at 25-50, blocking compact triples."""
     from .triples import near_alias
@@ -182,7 +185,7 @@ def peak_flags(P, P1, dominant, span_d, e=np.nan, gaia_acceleration=False, alias
         f.append("beyond_gaia_baseline")
     if gaia_acceleration:
         f.append("gaia_acceleration")
-    if np.isfinite(alias_ratio) and alias_ratio >= ALIAS_RATIO:
+    if np.isfinite(alias_dJ) and alias_dJ < ALIAS_DJ:
         f.append("alias_ambiguous")
     return f
 
@@ -287,7 +290,7 @@ def fit_task(task):
     row = dict(key=key, eb_id=eb, start=st["kind"], dr4_source_id=task.get("dr4_source_id", 0), gmag=task.get("gmag", np.nan),
                morph_class=task.get("morph_class", ""), P1=task["eph"]["period"], m12_prior=task["m12"],
                m12_source=task.get("m12_source", ""), rv_star=task.get("rv_star", "free"), light=s["light"],
-               tier=task.get("tier", ""), status="failed", note="")
+               tier=task.get("tier", ""), model_basis=task.get("model_basis", ""), status="failed", note="")
     try:
         blocks, eph, info = assemble(task)
         row["datasets"] = "+".join(k for k in J.KINDS if k in blocks)
@@ -340,6 +343,42 @@ def fit_task(task):
         row.update(status="failed", note=f"{type(ex).__name__}: {ex}")
         row["traceback"] = traceback.format_exc(limit=3)
         return dict(row=row)
+
+
+def choose_model(dchi2, rv_star="free"):
+    """Which model a candidate gets, from each data set's Delta chi^2 at its period (scaled, circular).
+
+    'physical' only when the Gaia astrometry sees the orbit (it gives i and the sky orbit) and so does a
+    line-of-sight measurement whose scale is known: the eclipse times (a12 sin i), or RVs whose star step 13
+    decided ('eb' or 'tertiary'). Only then do the data fix M3 and the light share; otherwise M3 would come
+    from the light prior (Dec 15, 2026: astrometry + RVs of unknown star converged 11 of 104 times, fits with
+    one data set at Delta chi^2 >= 25 14 of 115). Everything else gets the Keplerian model, which reports only
+    what is measured. Returns (model, basis): basis names the data sets at >= SIGNAL_DCHI2."""
+    sig = [k for k in J.KINDS if _finite(_num(dchi2.get(k))) and _num(dchi2.get(k)) >= J.SIGNAL_DCHI2]
+    basis = "+".join(sig) or "none"
+    if "astrometry" in sig and ("timing" in sig or ("rv" in sig and rv_star in ("eb", "tertiary"))):
+        return "physical", basis
+    return "kepler", basis
+
+
+def dchi2_at(npz_path, P, span_d):
+    """Each data set's Delta chi^2 (scaled) in a saved joint periodogram, at its highest joint point within
+    one peak width (1/span in frequency) of period P; {} if the file is missing or P is outside the grid."""
+    path = Path(npz_path)
+    if not path.exists() or not (_finite(P) and P > 0):
+        return {}
+    z = np.load(path)
+    f = z["freqs"]
+    w = 1.0 / span_d if _finite(span_d) and span_d > 0 else 0.0
+    m = np.abs(f - 1.0 / P) <= w
+    if not m.any():
+        if 1.0 / P < f.min() - w or 1.0 / P > f.max() + w:
+            return {}
+        m = np.zeros(len(f), bool)
+        m[int(np.argmin(np.abs(f - 1.0 / P)))] = True
+    idx = np.flatnonzero(m)
+    i = int(idx[np.argmax(z["J"][idx])])
+    return {k: float(z[f"d_{k}"][i]) for k in J.KINDS if f"d_{k}" in z.files}
 
 
 def window_factor(P0, span_d, cap=1.3, n_widths=1.5, floor=0.01):

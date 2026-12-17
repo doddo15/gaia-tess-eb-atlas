@@ -125,7 +125,9 @@ def ltte_semi_amplitude_s(a12_au, inc_rad, e, w):
     return a12_au * np.abs(np.sin(inc_rad)) * C_AU_S * np.sqrt(1 - (e * np.cos(w)) ** 2)
 
 
-M_DARK_MAX = 1.4               # Msun: a companion heavier than this cannot be dark (a white dwarf) under light='ms'
+M_LUM_RAMP = (1.2, 1.6)       # Msun: under light='ms' a companion must shine above 1.6 Msun (no white dwarf is that
+                               # heavy), may be dark below 1.2; in between the floor on beta rises linearly, so the
+                               # prior has no step (a step at 1.4 piled 29 posteriors against it, Dec 15, 2026)
 LUM_FACTOR = 3.0               # the main-sequence luminosity is trusted to this factor either way
 
 
@@ -180,6 +182,14 @@ class Block:
             return np.stack([s * X, s * Y, c * X, c * Y], axis=-1)
         return np.stack([Xd, Yd], axis=-1)
 
+
+
+def luminous_floor(m12, m3):
+    """Least light share of the third body under light='ms': 0 below M_LUM_RAMP[0], the share of a star
+    LUM_FACTOR times fainter than the main sequence above M_LUM_RAMP[1], linear in M3 in between."""
+    lo, hi = M_LUM_RAMP
+    w = min(1.0, max(0.0, (m3 - lo) / (hi - lo)))
+    return w * ms_light_fraction(m12, m3, lum_scale=1.0 / LUM_FACTOR) if w > 0 else 0.0
 
 def timing_block(E, T, err, kind, P1, t0, quadratic=False, clip=5.0, sector=None):
     """Block of per-eclipse times (BTJD; err in days). Outliers beyond clip x the robust scatter of the
@@ -463,7 +473,9 @@ def search(blocks, p_min, p_max, oversample=5.0, n_peaks=3, refine=True):
     n_eff = max(1.0, len(freqs) / oversample)
     dof = sum(DOF[k] for k in blocks)
     peaks = []
-    for i in find_peaks(J, freqs, n_peaks):
+    # distinct peaks: at least one peak width (1/span in frequency) apart, so the second and third are not
+    # the best one's own shoulders or ripples (before Dec 15, 2026: 3 grid steps, 0.6 of a width)
+    for i in find_peaks(J, freqs, n_peaks, min_sep=1.0 / span):
         pk = dict(P_circ=float(1 / freqs[i]), J_circ=float(J[i]),
                   dchi2_circ={k: float(d[k][i] / sc[k] ** 2) for k in blocks},
                   log10_fap=log10_fap(J[i], dof, n_eff),
@@ -520,9 +532,9 @@ class JointModel:
     m12, m12_sig: the EB mass (Msun) and the fractional width of its log-normal prior; P_range: the
     period window (d); rv_star: whose lines the RVs are, 'eb' (v12), 'tertiary' (v3) or 'free' (a free
     signed multiple of v12; the fit then says which); light: 'ms' (default: beta at most a main-sequence
-    third star's share, ms_light_fraction + 0.05, and for M3 > M_DARK_MAX at least the share of a star
+    third star's share, ms_light_fraction + 0.05, and above M_LUM_RAMP[1] at least the share of a star
     LUM_FACTOR times fainter than the main sequence, since only a black hole could be that heavy and
-    dark), 'ms-upper' (the upper bound only: dark companions of any mass allowed, the rule before
+    dark; the floor rises linearly from 0 at M_LUM_RAMP[0]), 'ms-upper' (the upper bound only: dark companions of any mass allowed, the rule before
     Dec 15, 2026), 'free' (beta uniform in [0, 1)) or 'dark' (beta = 0);
     P1: the inner period for the stability prior (NaN: no prior).
     Parameters (PARAMS): log10 P, sqrt(e) cos w, sqrt(e) sin w, mean longitude (M + w) / 2 pi at t_ref, cos i,
@@ -590,8 +602,8 @@ class JointModel:
             return 0.0, 0.999
         hi = min(0.999, ms_light_fraction(M12, M3) + 0.05)
         lo = 0.0
-        if self.light == "ms" and M3 > M_DARK_MAX:
-            lo = ms_light_fraction(M12, M3, lum_scale=1.0 / LUM_FACTOR)
+        if self.light == "ms":
+            lo = luminous_floor(M12, M3)
         return lo, hi
 
     def beta_max(self, M12, M3):
@@ -1092,6 +1104,8 @@ def fit(model, starts, n_walkers=32, n_steps=4000, seed=0, progress=None):
 
 KPARAMS = ("log10_P", "sqrte_cosM", "sqrte_sinM")      # M: the mean anomaly at t_ref
 SIGNAL_DCHI2 = 25.0           # a data set below this Delta chi^2 in the fit carries no signal: its quantities are blanked
+E_LIMIT_FLAG = 0.8            # Keplerian fits whose e posterior sits above this (16th percentile) run into E_MAX
+GROUP_SHARE_FLAG = 0.5        # ... and fits with more than this share of a data set's Delta chi^2 in one group
 
 
 class KeplerModel:
@@ -1251,13 +1265,17 @@ def fit_kepler(model, starts, n_walkers=32, n_steps=4000, seed=0, burn=0.5):
             m, lo, hi = _pct(der[k])
         row[k], row[k + "_lo"], row[k + "_hi"] = m, lo, hi
     ll_best, parts = model.log_like(best, parts=True)
-    ntot = sum(b.n for b in model.blocks.values())
     row["dlnL"] = float(ll_best - model.log_null())
-    row["dBIC"] = float(2 * row["dlnL"] - model.n_extra() * math.log(ntot))
     for kind, b in model.blocks.items():
         row[f"{kind}_n"] = b.n
         row[f"{kind}_scale"] = parts[kind]["scale"]
         row[f"{kind}_dchi2"] = float((b.chi2_base - parts[kind]["chi2"]) / max(parts[kind]["scale"] ** 2, 1e-12))
+    # Delta BIC over the data sets that carry the signal: the amplitudes of the others are free too, but
+    # counting them penalised real one-data-set orbits by ~(extra dof) x ln N (Dec 15, 2026: 154 of the 178
+    # Keplerian fits with Delta BIC < 10 had a data set at Delta chi^2 >= 25)
+    row["dBIC"], row["dBIC_all"] = kepler_dbic(model, parts), float(2 * row["dlnL"] - model.n_extra()
+                                                                          * math.log(sum(b.n for b in model.blocks.values())))
+    row.update(signal_concentration(model, parts))
     # what a data set without the signal 'measures' is noise: blank it
     owned = {"astrometry": ("a0_mas", "i_deg", "node_mod180_deg", "w_ast_deg", "M3_dark"),
              "timing": ("a12sini_au", "ltte_s", "w_los_deg", "M3_min"), "rv": ("K_kms", "w_rv_deg", "M3_min_rv")}
@@ -1265,10 +1283,60 @@ def fit_kepler(model, starts, n_walkers=32, n_steps=4000, seed=0, burn=0.5):
         if not row.get(f"{kind}_dchi2", 0) >= SIGNAL_DCHI2:
             for k in keys:
                 row[k] = row[k + "_lo"] = row[k + "_hi"] = np.nan
+    e = der["e"][np.isfinite(der["e"])]
+    row["e_at_limit"] = bool(len(e) and np.percentile(e, 16) > E_LIMIT_FLAG)
     ch = chain[nb:]
     row.update(convergence({"log10_P": ch[:, :, 0], "h": ch[:, :, 1], "k": ch[:, :, 2]}, res["acc"]))
     row["best_lnp"] = float(res["lnp"].max())
     return row, der, post, best
+
+
+def kepler_dbic(model, parts):
+    """Delta BIC of a Keplerian fit counting only the data sets with Delta chi^2 >= SIGNAL_DCHI2 (their
+    likelihood gain, their amplitudes, their points) plus P, e and the phase. NaN if no data set has one.
+    Each data set's error scale is free, so its maximised Gaussian likelihood ratio is n ln(chi2_null /
+    chi2_fit) (no term that depends on the units of chi^2)."""
+    sig = [k for k, b in model.blocks.items()
+           if (b.chi2_base - parts[k]["chi2"]) / max(parts[k]["scale"] ** 2, 1e-12) >= SIGNAL_DCHI2]
+    if not sig:
+        return float("nan")
+    two_dll = sum(model.blocks[k].n * math.log(model.blocks[k].chi2_base / max(parts[k]["chi2"], 1e-300)) for k in sig)
+    n = sum(model.blocks[k].n for k in sig)
+    return float(two_dll - (3 + sum(DOF[k] for k in sig)) * math.log(n))
+
+
+def _groups(kind, b, n_chunks=10):
+    """Group labels for the concentration test: eclipse times by TESS sector (one sector holds a
+    systematic offset or a spot episode together); astrometry and RVs by ten equal-time chunks."""
+    if kind == "timing" and "sector" in b.extra and len(np.unique(b.extra["sector"])) > 1:
+        return np.asarray(b.extra["sector"])
+    t = b.t
+    edges = np.linspace(t.min(), t.max(), n_chunks + 1)
+    return np.clip(np.searchsorted(edges, t, side="right") - 1, 0, n_chunks - 1)
+
+
+def signal_concentration(model, parts):
+    """How much of each data set's Delta chi^2 comes from one group of points (one TESS sector, one tenth
+    of the Gaia time span). A real orbit spreads its signal over many; a few outliers or one shifted sector
+    make a spiky, highly eccentric 'orbit' with most of it in one group (Dec 15, 2026: 427 of 774 Keplerian
+    fits had e > 0.85). Returns {kind}_top_group_share for data sets with a signal and the largest of
+    them, max_group_share."""
+    out, top = {}, np.nan
+    for kind, b in model.blocks.items():
+        d = parts[kind]
+        sc2 = max(d["scale"] ** 2, 1e-12)
+        if (b.chi2_base - d["chi2"]) / sc2 < SIGNAL_DCHI2:
+            continue
+        r_model = (b.y - d["A"] @ d["lin"]) / b.err
+        gain = (b.resid_w ** 2 - r_model ** 2) / sc2          # per-point Delta chi^2 (base refitted with the orbit)
+        g = _groups(kind, b)
+        per = np.array([gain[g == u].sum() for u in np.unique(g)])
+        tot = per[per > 0].sum()
+        share = float(per.max() / tot) if tot > 0 and len(per) > 1 else 1.0
+        out[f"{kind}_top_group_share"] = share
+        top = share if not np.isfinite(top) else max(top, share)
+    out["max_group_share"] = top
+    return out
 
 
 # ------------------------------------------------------------------ simulation (tests, injection)

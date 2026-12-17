@@ -229,3 +229,51 @@ Summarised from the Repo Guide's change notes; see docs/Repo_Guide.md for each s
   - periodogram.csv is rewritten after the flags are worked out again, so it holds the current flags and tiers.
 - **Next:** RUNBOOK Part 12 (fits only, no new search). Pages are not in git: pushing the pages of the 71 new
   tier-A EBs would allow a page-level review.
+
+## 2026-12-15 (later): step 20 after its third TEBC run
+- **The third run (pushed Dec 15, "latest joint run").** 1,291 fits, 698 converged (182 before): physical 223 of
+  517, Keplerian 475 of 774. Physical fits by data sets at Delta chi^2 >= 25: three 55/68, two 154/334 (eclipse
+  times + astrometry 142/220; astrometry + RVs 11/104), one 14/107. M3 > 5 Msun: 19 (82 before); period spread
+  > 5%: 86 physical fits (382 fits before). Clean (converged, Delta BIC > 10, e < 0.85; physical: M3 < 5, two data
+  sets at >= 25): 200 physical fits, 108 of 131 on EBs with a Gaia outer orbit within 5% of Gaia's period, 25 on EBs
+  without one; 229 Keplerian, 120 on EBs without one (102 from eclipse times alone).
+- **What was wrong.** (1) alias_ambiguous on 836 of 1,296 peaks: it compared heights (ratio >= 0.8), and the
+  search stored peaks 3 grid steps apart (0.6 of a peak width), so the 'second peak' was usually the best one's
+  shoulder or a sidelobe thousands of Delta chi^2 lower. (2) 427 of 774 Keplerian fits had e > 0.85, 344 of them
+  at 0.90-0.95 against the e < 0.95 limit: the shape a few outliers or one shifted TESS sector give. (3) The
+  physical model went to every tier-A EB, but tier A asks only p < 0.05 of each data set alone: 115 physical fits
+  had at most one data set at Delta chi^2 >= 25. (4) Astrometry + RVs without eclipse times: the RV amplitude is a
+  free factor when step 13 did not say whose lines they are, so nothing but the light prior sets M3 (11 of 104
+  converged). Making the factor the light centre's velocity would not help (it scales with the same u as the
+  astrometry). (5) The luminous floor switched on at 1.4 Msun as a step: 23 M3 medians at 1.35-1.40 against 7 at
+  1.40-1.45, 29 upper bounds pinned there. (6) The Keplerian Delta BIC counted the amplitudes of data sets without
+  the signal: 154 of the 178 fits with Delta BIC < 10 had a data set at >= 25. (7) The unconverged fits sit at the
+  floor of the autocorrelation estimate (median ESS 341, converged 1,157): more steps do not help.
+- **Why these got through.** The tests were synthetic triples that are either clean orbits or pure noise; real
+  data have strong signals with tall sidelobes, outliers and shifted sectors, and the new rules (the alias ratio,
+  the 1.4 Msun step, the model choice by tier) were not run against the real distributions before they shipped,
+  because the per-EB tables (periodogram.csv, peaks.csv, fits.csv) were not in git. They are now (.gitignore),
+  and the tests now include the pathologies seen in the run.
+- **Changes** (`joint_fit.py`, `joint_tasks.py`, `scripts/20_joint_search.py`, `tests/test_joint_fit.py`, `.gitignore`):
+  - model choice by what the data measure (`joint_tasks.choose_model`): physical only when the astrometry and a
+    line-of-sight scale (eclipse times, or RVs of a known star) both reach Delta chi^2 25 at the start period;
+    Gaia starts read the saved periodogram near Gaia's period (`dchi2_at`); `model_basis` in fits.csv.
+  - the search keeps its peaks a peak width apart; alias_ambiguous: a distinct second peak within Delta chi^2 10
+    (`alias_dJ` in periodogram.csv; `alias_dj` in the script).
+  - the luminous floor rises linearly from 0 at 1.2 Msun to its full value at 1.6 Msun (`luminous_floor`,
+    `M_LUM_RAMP`); the test checks the floor and the log prior for jumps (the one left is the factor 2 where the
+    second light branch enters, from the beta -> u mapping, unchanged).
+  - Keplerian fits: `e_at_limit`, `max_group_share` (largest share of a data set's Delta chi^2 from one TESS sector
+    or one tenth of the Gaia span), Delta BIC over the data sets with the signal (`dBIC_all` the old way).
+    Test: one sector shifted by 70 s gives a 'signal' with e ~ 0.9, Delta BIC ~ 30 and ~85% of its Delta chi^2 in
+    that sector, not counted clean; a real 90 s light-time orbit has under 30% in any sector and is clean.
+  - one clean-orbit definition (`fit_quality`) for every count, a 'Clean orbits' table by model and tier, and a
+    'quality' column per fit; the settings line gives both step counts and the model choice; empty cells no
+    longer print as nan.
+  - .gitignore: step 20's periodogram.csv, peaks.csv, fits.csv tracked; pages can be let through one by one (the
+    earlier whitelist could not work: git does not re-include files under an ignored folder).
+- **Next:** RUNBOOK Part 13 (search again, then every fit). Before a paper: injection-recovery on the real data
+  (synthetic outer orbits added to real eclipse times, Gaia transits and RVs) for completeness and false-positive
+  rates; looking at the pages of every clean candidate without a Gaia orbit; gaiamock installed so the astrometric
+  errors carry k(G, BP-RP); and the clean sample checked for stability between two runs.
+

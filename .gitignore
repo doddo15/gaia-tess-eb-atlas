@@ -32,8 +32,15 @@ atlas/*/**
 !atlas/*/*/figures/
 !atlas/*/*/figures/*.png
 !atlas/*/*/figures/*.pdf
-atlas/*/*/pages/
+atlas/*/*/pages/*
+!atlas/*/*/pages/
 atlas/*/*/TIC*.png
+# step 20's tables are small (a few MB) and needed to check rule changes against a real run
+!atlas/*/joint/periodogram.csv
+!atlas/*/joint/peaks.csv
+!atlas/*/joint/fits.csv
+# a few pages to share for review: one line each, e.g.
+# !atlas/tebc/joint/pages/TIC13135572.01_pg.png
 
 # keep tess_mms atlas
 !atlas/tess_mms/*

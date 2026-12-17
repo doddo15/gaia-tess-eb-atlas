@@ -314,11 +314,12 @@ def test_script_20_end_to_end(tmp_path):
     assert by[EB]["log10_fap"] < -10 and abs(by[EB]["P"] / 310 - 1) < 0.01
     assert by[EB_NULL]["log10_fap"] > -3
     assert by[EB]["datasets"] == "timing+astrometry+rv" and by[EB_NULL]["datasets"] == "timing+astrometry"
-    assert "alias_ratio" in pg.colnames and "gaia_acceleration" in pg.colnames
+    assert "alias_dJ" in pg.colnames and "gaia_acceleration" in pg.colnames
     fits = Table.read(out / "fits.csv", format="ascii.csv")
     assert list(fits["key"]) == [f"{EB}_pg"]
     f = fits[0]
     assert f["model"] == "physical" and str(f["converged"]) in ("True", "False")
+    assert "astrometry" in str(f["model_basis"]) and "timing" in str(f["model_basis"])
     assert f["P"] == pytest.approx(310, abs=2) and f["i_deg"] == pytest.approx(60, abs=4)
     assert f["M3"] == pytest.approx(0.5, rel=0.25) and f["ltte_s"] == pytest.approx(info["ltte_s"], rel=0.05)
     assert f["a0_mas"] == pytest.approx(info["a0"], rel=0.1)
@@ -399,6 +400,8 @@ def test_kepler_model_fits_what_one_data_set_measures(label):
     m = J.KeplerModel(blocks, 1.0, P_range=(pk["P"] / fac, pk["P"] * fac))
     row, der, post, best = J.fit_kepler(m, J.kepler_starts(m, pk), n_walkers=32, n_steps=2500)
     assert row["model"] == "kepler" and row["converged"] and row["dBIC"] > 30
+    assert row["dBIC"] > row["dBIC_all"]                       # the no-signal data sets' amplitudes not counted
+    assert not row["e_at_limit"] and row["max_group_share"] < J.GROUP_SHARE_FLAG
     assert row["P"] == pytest.approx(430, rel=0.01)
     assert row["e"] == pytest.approx(0.3, abs=0.07)
     if label == "timing":
@@ -412,8 +415,10 @@ def test_kepler_model_fits_what_one_data_set_measures(label):
 
 
 def test_luminous_companion_prior_and_prior_dominated():
-    """'ms': a companion above 1.4 Msun shines (beta has a floor); 'ms-upper' keeps the old upper bound only.
-    A posterior as wide as the prior is reported as prior-dominated."""
+    """'ms': a companion above 1.6 Msun shines (beta has a floor), one below 1.2 Msun may be dark, and the
+    floor and the log prior change smoothly in between (no step for posteriors to pile against);
+    'ms-upper' keeps the old upper bound only. A posterior as wide as the prior is reported as
+    prior-dominated."""
     blocks, P1 = _sim(0, 0.3, 20.0, 0.3)
     ms = J.JointModel(blocks, 1.0, P_range=(200, 500), P1=P1, light="ms")
     up = J.JointModel(blocks, 1.0, P_range=(200, 500), P1=P1, light="ms-upper")
@@ -421,6 +426,25 @@ def test_luminous_companion_prior_and_prior_dominated():
     lo, hi = ms.beta_bounds(1.0, 3.0)
     assert 0.5 < lo < hi and lo == pytest.approx(J.ms_light_fraction(1.0, 3.0, lum_scale=1 / J.LUM_FACTOR))
     assert up.beta_bounds(1.0, 3.0) == (0.0, pytest.approx(hi))
+    assert ms.beta_bounds(1.0, 1.19)[0] == 0.0 and ms.beta_bounds(1.0, 1.4)[0] > 0
+    m3 = np.linspace(1.0, 2.0, 2001)
+    floor = np.array([ms.beta_bounds(1.0, m)[0] for m in m3])
+    hi_ = np.array([ms.beta_bounds(1.0, m)[1] for m in m3])
+    assert np.all(floor <= hi_) and np.max(np.abs(np.diff(floor))) < 0.005      # continuous: no jump at any M3
+    # the log prior along M3 (beta mid-range): smooth, except a factor 2 where the other light branch's beta
+    # enters or leaves the allowed range (the two-branch mapping beta -> u, there before and unchanged)
+    lp, nb = [], []
+    for m in m3:
+        lo_, hi2 = ms.beta_bounds(1.0, m)
+        beta = 0.5 * (lo_ + hi2)
+        u = abs(1 - beta * (1.0 + m) / m)
+        lp.append(ms.log_prior(np.array([math.log10(320), 0.1, 0.1, 0.4, 0.3, 2.0, math.log10(m), u, 0.0])))
+        nb.append(sum(ms.branches(dict(M12=1.0, M3=m, beta_A=(1 - u) * m / (1 + m), beta_B=(1 + u) * m / (1 + m)))))
+    lp, nb = np.array(lp), np.array(nb)
+    assert np.all(np.isfinite(lp))
+    same = nb[1:] == nb[:-1]
+    assert np.max(np.abs(np.diff(lp))[same]) < 0.05
+    assert np.allclose(np.abs(np.diff(lp))[~same], math.log(2), atol=0.05)
     # a heavy dark companion is outside the 'ms' prior, inside 'ms-upper'
     th = np.array([math.log10(320), 0.3, 0.2, 0.4, 0.3, 2.0, math.log10(3.0), 1.0, math.log(1.0)])  # u = 1: beta = 0
     assert not np.isfinite(ms.log_prior(th)) and np.isfinite(up.log_prior(th))
@@ -436,10 +460,11 @@ def test_new_flags_window_and_csv_booleans(tmp_path):
     period window; booleans that survive a CSV round trip (they came back as 1.0/0.0 before Dec 15)."""
     import importlib.util
     from ebatlas.joint_tasks import BLOCKING, peak_flags, window_factor
-    f = peak_flags(2500, 1.1, "astrometry", 4000, gaia_acceleration=True, alias_ratio=0.9)
+    f = peak_flags(2500, 1.1, "astrometry", 4000, gaia_acceleration=True, alias_dJ=4.0)
     assert {"beyond_gaia_baseline", "gaia_acceleration", "alias_ambiguous"} <= set(f)
     assert not set(f) & set(BLOCKING)
-    assert peak_flags(800, 1.1, "astrometry", 4000, alias_ratio=0.5) == []
+    assert peak_flags(800, 1.1, "astrometry", 4000, alias_dJ=3000.0) == []
+    assert peak_flags(800, 1.1, "astrometry", 4000) == []                   # no distinct second peak
     assert window_factor(300, 3000) == pytest.approx(1.15)
     assert window_factor(1000, 3000) == pytest.approx(1.3)
     assert window_factor(30, 3000) == pytest.approx(1.015)
@@ -450,3 +475,113 @@ def test_new_flags_window_and_csv_booleans(tmp_path):
     back = s20.read_rows(tmp_path / "r.csv")
     assert [s20._true(r["a"]) for r in back] == [True, False]
     assert s20._true(1.0) and s20._true("1.0") and not s20._true(0.0) and not s20._true("nan")
+
+
+
+def _sector_timing(offset_s=0.0, ltte_s=0.0, P2=430.0, seed=3):
+    """Eclipse times in 14 TESS-like sectors over ~6 yr, sector labels kept; optionally one sector in
+    the middle shifted by offset_s (a systematic or a spot episode) and/or a sinusoidal light-time curve."""
+    rng = np.random.default_rng(seed)
+    P1, t0 = 2.3, 1500.0
+    starts = 1325 + 165.0 * np.arange(14)
+    T, sec = [], []
+    for j, st in enumerate(starts):
+        tt = np.arange(st, st + 25, P1)
+        T.append(tt)
+        sec.append(np.full(len(tt), j))
+    T, sec = np.concatenate(T), np.concatenate(sec)
+    E = np.round((T - t0) / P1)
+    Tm = t0 + P1 * E + ltte_s / J.DAY_S * np.sin(2 * np.pi * (t0 + P1 * E) / P2) + rng.normal(0, 20.0 / J.DAY_S, len(E))
+    Tm[sec == 7] += offset_s / J.DAY_S
+    return dict(E=E, T=Tm, err=np.full(len(E), 20.0 / J.DAY_S), kind=np.full(len(E), "primary"), sector=sec), P1, t0
+
+
+def test_kepler_flags_a_one_sector_signal_and_keeps_a_real_orbit():
+    """Real-data pathology (Dec 15, 2026: 427 of 774 Keplerian fits ran to e > 0.85): one TESS sector shifted
+    by 70 s (3.5 sigma per eclipse: inside the 5-sigma clip) makes a spiky e ~ 0.9 'orbit' with Delta BIC ~ 30
+    that the old counts took as real; most of its Delta chi^2 sits in that sector and its e at the limit, so
+    fit_quality does not call it clean. A real 90 s light-time orbit spreads
+    its signal over the sectors and is clean."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("s20", ROOT / "scripts" / "20_joint_search.py")
+    s20 = importlib.util.module_from_spec(spec); spec.loader.exec_module(s20)
+    out = {}
+    for label, kw in (("shifted_sector", dict(offset_s=70.0)), ("orbit", dict(ltte_s=90.0))):
+        timing, P1, t0 = _sector_timing(**kw)
+        blocks = J.make_blocks(timing, None, None, P1, t0)
+        pk = J.search(blocks, 5 * P1, 3000.0)["peaks"][0]["refined"]
+        t_lo, t_hi = J.time_span(blocks)
+        from ebatlas.joint_tasks import window_factor
+        fac = window_factor(pk["P"], t_hi - t_lo)
+        m = J.KeplerModel(blocks, 1.0, P_range=(pk["P"] / fac, pk["P"] * fac))
+        row, *_ = J.fit_kepler(m, J.kepler_starts(m, pk), n_walkers=32, n_steps=2000)
+        row["status"] = "ok"
+        out[label] = (row, s20.fit_quality(row))
+    shifted, q_shift = out["shifted_sector"]
+    orbit, q_orbit = out["orbit"]
+    assert shifted["timing_dchi2"] > 25                         # it does look like a signal
+    assert shifted["max_group_share"] > J.GROUP_SHARE_FLAG or shifted["e_at_limit"]
+    assert q_shift and ("one_group" in q_shift or "e_at_limit" in q_shift)
+    assert orbit["max_group_share"] < 0.3 and not orbit["e_at_limit"]
+    assert orbit["P"] == pytest.approx(430, rel=0.02) and q_orbit == []
+
+
+def test_model_choice_alias_test_and_distinct_peaks(tmp_path):
+    """The physical model only when the astrometry and a line-of-sight scale see the orbit; Gaia starts read
+    the saved periodogram near Gaia's period; the alias test skips the best peak's own shoulders; the search
+    stores peaks at least a peak width apart."""
+    import importlib.util
+    from ebatlas.joint_tasks import choose_model, dchi2_at
+    spec = importlib.util.spec_from_file_location("s20", ROOT / "scripts" / "20_joint_search.py")
+    s20 = importlib.util.module_from_spec(spec); spec.loader.exec_module(s20)
+    assert choose_model(dict(timing=900, astrometry=60, rv=2)) == ("physical", "timing+astrometry")
+    assert choose_model(dict(timing=3, astrometry=6000, rv=300)) == ("kepler", "astrometry+rv")       # RVs of unknown star
+    assert choose_model(dict(timing=3, astrometry=6000, rv=300), "eb")[0] == "physical"
+    assert choose_model(dict(timing=3, astrometry=6000, rv=300), "tertiary")[0] == "physical"
+    assert choose_model(dict(timing=900, astrometry=10, rv=400), "eb")[0] == "kepler"                # no astrometry: no i
+    assert choose_model(dict(timing=900, astrometry=np.nan, rv=np.nan)) == ("kepler", "timing")
+    assert choose_model({}) == ("kepler", "none")
+    # a saved periodogram: peak at 500 d in timing and astrometry, nothing at 100 d
+    span = 2000.0
+    f = np.arange(1 / 3000, 1 / 10, 1 / (5 * span))
+    bump = lambda P, h: h * np.exp(-0.5 * ((f - 1 / P) / (0.3 / span)) ** 2)
+    np.savez(tmp_path / "TICX.npz", freqs=f, d_timing=bump(500, 400), d_astrometry=bump(500, 80), d_rv=0 * f,
+             J=bump(500, 480))
+    d = dchi2_at(tmp_path / "TICX.npz", 505.0, span)                          # Gaia's period 1% off: same peak
+    assert d["timing"] == pytest.approx(400, rel=0.05) and d["astrometry"] == pytest.approx(80, rel=0.05)
+    assert max(dchi2_at(tmp_path / "TICX.npz", 100.0, span).values()) < 1
+    assert dchi2_at(tmp_path / "missing.npz", 500.0, span) == {}
+    todo = [dict(eb_id="TICX", rv_star="free", start=dict(kind="gaia", P=505.0)),
+            dict(eb_id="TICY", rv_star="free", start=dict(kind="periodogram", P=300.0))]
+    rows = [dict(eb_id="TICX", span_d=span), dict(eb_id="TICY", span_d=span, dchi2_timing=50.0, dchi2_astrometry=5.0,
+                                                   dchi2_rv=np.nan)]
+    (tmp_path / "periodograms").mkdir()
+    (tmp_path / "TICX.npz").rename(tmp_path / "periodograms" / "TICX.npz")
+    s20.assign_models(todo, rows, tmp_path)
+    assert [t["model"] for t in todo] == ["physical", "kepler"] and todo[1]["model_basis"] == "timing"
+    # alias test: rank 2 is a shoulder of rank 1 (closer than 1/span), rank 3 a distinct peak
+    pk = {1: (500.0, 1000.0), 2: (505.0, 990.0), 3: (330.0, 400.0)}
+    assert s20.alias_dj(pk, span) == pytest.approx(600.0)
+    assert s20.alias_dj({1: (500.0, 50.0), 2: (330.0, 45.0)}, span) == pytest.approx(5.0)
+    assert np.isnan(s20.alias_dj({1: (500.0, 50.0), 2: (505.0, 49.0)}, span))
+    # the search keeps peaks a peak width apart
+    blocks, true = _sim_one("timing")
+    res = J.search(blocks, 5 * 2.3, 3000.0)
+    fr = [1 / p["P_circ"] for p in res["peaks"]]
+    assert all(abs(a - b) >= 1 / res["span"] - 1e-12 for i, a in enumerate(fr) for b in fr[i + 1:])
+    # the Keplerian Delta BIC does not depend on the units of the errors (each data set's scale is free)
+    m = J.KeplerModel(blocks, 1.0, P_range=(400, 470))
+    best, _ = J.optimise(m, J.kepler_starts(m, res["peaks"][0]["refined"]))
+    d1 = J.kepler_dbic(m, m.log_like(best, parts=True)[1])
+    big = {k: J.Block(b.kind, b.t, b.y, 10 * b.err, b.base, b.psi, b.f_al, b.extra) for k, b in blocks.items()}
+    m10 = J.KeplerModel(big, 1.0, P_range=(400, 470))
+    assert J.kepler_dbic(m10, m10.log_like(best, parts=True)[1]) == pytest.approx(d1, rel=1e-6) and d1 > 30
+    # fit_quality: one definition
+    good = dict(model="physical", converged="True", dBIC=50.0, e=0.3, M3=0.8, prior_dominated="nan")
+    assert s20.fit_quality(good) == []
+    assert s20.fit_quality(dict(good, prior_dominated="i;M3")) == ["M3_prior"]
+    assert s20.fit_quality(dict(good, converged=1.0, M3=6.0)) == ["M3>=5"]
+    assert set(s20.fit_quality(dict(model="kepler", converged="False", dBIC=float("nan"), e=0.93, e_at_limit="True",
+                                    max_group_share=0.8, timing_dchi2=30.0))) == {"not_converged", "dBIC<=10",
+                                                                                  "e_at_limit", "one_group"}
+    assert s20._txt(float("nan")) == "" and s20._txt("i") == "i"
