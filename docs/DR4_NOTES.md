@@ -6,7 +6,7 @@
 - `obs_time_bary_corr`: TCB(bary) − TCB(Gaia) in ns, at AF4. Verified against astropy's Rømer delay
   (agreement within 4.4 s, the Gaia–geocentre offset). ~10% NaN in RC3; we fill with the geocentric estimate and flag it.
 - The VOTable `TIMESYS` says `refposition="BARYCENTER"`, contradicting the data model. We follow the data model.
-  Worth reporting to the Gaia helpdesk.
+  Possibly worth reporting to the Gaia helpdesk.
 - AC centroids are empty in DR4 (1-D astrometry). `centroid_pos_al` has rare gross outliers; use `used_by_agis_al`.
 - Convention check: a 5-parameter fit with dw/dα* = sin ψ, dw/dδ = cos ψ, weights from
   `centroid_pos_error_al` ⊕ `agis_source_excess_noise` gives UWE ≈ 1.0 for well-behaved sources.
@@ -32,7 +32,7 @@ See `src/ebatlas/dr4_tables.py`. Highlights: `epoch_photometry`, `rvs_epoch_para
 `nss_acceleration_astro`, `nss_multiple_orbits`, `dr3_neighbourhood` (DR3→DR4), `all_source_flags`,
 and `commanded_scan_law`.
 
-## Still unconfirmed (check on release day)
+## Still unconfirmed 
 - TAP schema name (`gaiadr4`?) and the column names of DR4 `dr3_neighbourhood` (`DR4_XMATCH` in `crossmatch.py`).
 - The astroquery `data_release` string (`DR4_DATALINK` in `dr4_photometry.py`).
 - The DR4 photometric zero points (only fluxes are used, so this does not affect the atlas).

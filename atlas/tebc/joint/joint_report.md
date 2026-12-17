@@ -4,19 +4,17 @@ Step 20 (scripts/20_joint_search.py; model in src/ebatlas/joint_fit.py). The thr
 
 ## Inputs
 
-- Catalog EBs: 4584; with a DR4 source: 4560; off-target hosts left out: 487; ephemerides: refit where graded A/B (data/tebc/refit_graded.csv), catalog elsewhere
-- With TESS light curves or eclipse times: 4073; with epoch astrometry: 4072; with epoch RVs: 4040
+- Catalog EBs: 4584; with a DR4 source: 139; off-target hosts left out: 0; ephemerides: refit where graded A/B (data/tebc/refit_graded.csv), catalog elsewhere
+- With TESS light curves or eclipse times: 139; with epoch astrometry: 139; with epoch RVs: 139
 - Searched (at least 2 usable data sets): 3836; too few data sets: 237; failed: 0
-- Settings: P2 from max(5 P1, 1 d) to 3000 d, oversampling 5; candidates at log10 FAP <= -3 and empirical FAP <= 0.05 (50 null data sets); light prior 'ms'; model 'auto'; sampler 32 walkers x 10000 steps (physical) / 5000 steps (Keplerian); tiers fitted: A B T
+- Settings: P2 from max(5 P1, 1 d) to 3000 d, oversampling 5; candidates at log10 FAP <= -3 and empirical FAP <= 0.05 (50 null data sets); light prior 'ms'; model 'auto'; sampler 32 walkers x 20000 steps (physical) / 5000 steps (Keplerian); tiers fitted: A B T
 
-Epoch astrometry: one along-scan position per transit with the DR4 orbit catalog's cuts (level 'transit'); 408313 transits read, 291830 kept.
-- fewer than 3 AF CCDs used by AGIS: 56348
-- flagged multipeak: 28066
-- fewer than 3 valid CCDs without ccd_proc_flags bits 4 or 6: 17250
-- flagged blended: 13148
-- fewer than 3 CCDs within 5 sigma of the transit median: 1318
-- flagged blended and multipeak: 353
-Error scale: k = 1 (gaiamock not installed) (4072 sources)
+Epoch astrometry: one along-scan position per transit with the DR4 orbit catalog's cuts (level 'transit'); 13947 transits read, 11029 kept.
+- fewer than 3 AF CCDs used by AGIS: 2184
+- fewer than 3 valid CCDs without ccd_proc_flags bits 4 or 6: 592
+- fewer than 3 CCDs within 5 sigma of the transit median: 80
+- flagged multipeak: 62
+Error scale: k = 1 (gaiamock not installed) (139 sources)
 
 Data-set combinations searched: timing+astrometry+rv 2753; astrometry+rv 546; timing+astrometry 300; timing+rv 237
 Eclipse times from: file joint/timings 3557; measured 34; file tertiary_vetting/timings 104; eclipse widths unknown 141
@@ -51,7 +49,7 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC31655792.01 | A | 0.4161 | 700.8 | 0.3 | timing+astrometry+rv | -9905.2 | -9793.0 / -118.4 / 0.0 | 0.020 |  | 3077.6 |
 | TIC258351350.01 | A | 0.7729 | 383.9 | 0.3 | timing+astrometry+rv | -9734.5 | -9609.0 / -119.9 / -9.5 | 0.020 |  | 384.7 |
 | TIC164557531.01 | A | 2.6963 | 1166.3 | 0.1 | timing+astrometry+rv | -8562.4 | -4786.7 / -3759.4 / -19.7 | 0.020 |  | 1176.2 |
-| TIC167304040.01 | A | 5.8190 | 1213.6 | 0.8 | timing+astrometry+rv | -6644.9 | -6648.0 / -4.8 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration | – |
+| TIC167304040.01 | A | 5.8190 | 1213.6 | 0.8 | timing+astrometry+rv | -6644.9 | -6648.0 / -4.8 / 0.0 | 0.020 | e_grid_edge | – |
 | TIC92776364.01 | A | 0.8463 | 1741.1 | 0.6 | timing+astrometry+rv | -6141.9 | -6089.4 / -57.8 / 0.0 | 0.020 | gaia_acceleration | – |
 | TIC424461577.01 | A | 0.7448 | 999.1 | 0.5 | timing+astrometry+rv | -5819.4 | -5751.3 / -74.4 / 0.0 | 0.020 |  | 1013.3 |
 | TIC3815360.01 | A | 19.4612 | 350.2 | 0.2 | astrometry+rv | -5537.8 | – / -5498.9 / -41.4 | 0.020 |  | 349.1 |
@@ -68,7 +66,7 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC166773165.01 | A | 5.0315 | 2573.2 | 0.1 | timing+astrometry+rv | -3616.1 | -975.6 / -2475.8 / -167.5 | 0.020 | beyond_gaia_baseline | 2527.4 |
 | TIC418720347.01 | A | 1.8039 | 2598.3 | 0.1 | timing+astrometry | -3522.0 | -3495.5 / -29.5 / – | 0.020 | beyond_gaia_baseline | – |
 | TIC357979050.01 | A | 2.3466 | 2456.5 | 0.6 | timing+astrometry+rv | -3484.9 | -3482.3 / -8.9 / 0.0 | 0.020 | beyond_gaia_baseline | – |
-| TIC237944385.01 | A | 4.4249 | 1313.2 | 0.8 | timing+astrometry+rv | -3469.5 | -2286.4 / -1187.4 / -0.0 | 0.020 | e_grid_edge;gaia_acceleration | – |
+| TIC237944385.01 | A | 4.4249 | 1313.2 | 0.8 | timing+astrometry+rv | -3469.5 | -2286.4 / -1187.4 / -0.0 | 0.020 | e_grid_edge | – |
 | TIC260161144.01 | A | 2.2341 | 2154.7 | 0.7 | timing+astrometry+rv | -3379.9 | -3341.5 / -42.1 / -0.2 | 0.020 | beyond_gaia_baseline | 2051.3 |
 | TIC115275539.01 | A | 1.7631 | 2634.2 | 0.2 | timing+astrometry+rv | -3329.4 | -2.6 / -2766.2 / -562.4 | 0.020 | beyond_gaia_baseline | 3480.1 |
 | TIC219176881.01 | A | 0.4637 | 599.8 | 0.4 | timing+astrometry+rv | -3273.7 | -3239.0 / -39.8 / 0.0 | 0.020 |  | 4862.7 |
@@ -76,7 +74,7 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC150361911.01 | A | 2.4939 | 591.6 | 0.6 | timing+astrometry+rv | -3190.5 | -3190.3 / -7.0 / 0.0 | 0.020 |  | 2437.6 |
 | TIC377296926.01 | A | 0.4314 | 586.8 | 0.8 | timing+astrometry+rv | -3186.2 | -3186.1 / -6.2 / 0.0 | 0.020 | e_grid_edge | 2342.8 |
 | TIC356150515.01 | A | 0.6121 | 1794.9 | 0.6 | timing+astrometry+rv | -3133.4 | -3107.4 / -30.9 / 0.0 | 0.020 |  | 2086.3 |
-| TIC31796120.01 | A | 1.9942 | 2616.4 | 0.3 | timing+astrometry+rv | -3116.8 | -3081.9 / -40.8 / 0.0 | 0.020 | beyond_gaia_baseline;gaia_acceleration | – |
+| TIC31796120.01 | A | 1.9942 | 2616.4 | 0.3 | timing+astrometry+rv | -3116.8 | -3081.9 / -40.8 / 0.0 | 0.020 | beyond_gaia_baseline | – |
 | TIC263930790.01 | A | 1.1248 | 2017.6 | 0.5 | timing+astrometry+rv | -3034.6 | -2993.5 / -45.9 / 0.0 | 0.020 | beyond_gaia_baseline | – |
 | TIC229910746.01 | A | 2.5063 | 1760.8 | 0.2 | timing+astrometry+rv | -3029.5 | -2247.8 / -785.7 / -0.0 | 0.020 |  | 1827.1 |
 | TIC99254945.01 | A | 7.7078 | 2712.3 | 0.2 | astrometry+rv | -3019.7 | – / -3015.0 / -6.6 | 0.020 | longer_than_data;beyond_gaia_baseline | – |
@@ -165,7 +163,7 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC209313886.01 | A | 1.2912 | 235.0 | 0.2 | timing+astrometry+rv | -790.2 | -0.3 / -747.9 / -42.4 | 0.020 |  | 234.8 |
 | TIC237069277.01 | A | 2.9004 | 620.2 | 0.8 | timing+astrometry+rv | -789.8 | -788.2 / -5.7 / -0.0 | 0.020 | e_grid_edge | 2270.4 |
 | TIC417175621.01 | A | 3.3328 | 556.7 | 0.8 | timing+astrometry+rv | -784.4 | -726.4 / -61.6 / -0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
-| TIC178858648.01 | A | 8.9465 | 1999.9 | 0.6 | timing+astrometry+rv | -778.7 | -282.4 / -499.9 / 0.0 | 0.020 | beyond_gaia_baseline;gaia_acceleration | – |
+| TIC178858648.01 | A | 8.9465 | 1999.9 | 0.6 | timing+astrometry+rv | -778.7 | -282.4 / -499.9 / 0.0 | 0.020 | beyond_gaia_baseline | – |
 | TIC219423316.01 | A | 1.1967 | 1403.9 | 0.1 | timing+astrometry+rv | -769.3 | -20.3 / -751.0 / 0.0 | 0.020 |  | 1495.4 |
 | TIC269762258.01 | A | 1.3246 | 431.8 | 0.2 | timing+astrometry+rv | -760.6 | -449.5 / -314.5 / 0.0 | 0.020 |  | 434.0 |
 | TIC421285598.01 | A | 2.3580 | 1326.3 | 0.2 | timing+astrometry+rv | -748.2 | -715.2 / -37.2 / 0.0 | 0.020 |  | – |
@@ -182,7 +180,7 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC337370789.01 | A | 0.8382 | 259.4 | 0.2 | timing+astrometry+rv | -667.8 | 0.0 / -662.2 / -7.9 | 0.020 |  | 259.7 |
 | TIC207174531.01 | A | 0.6251 | 2321.3 | 0.4 | timing+astrometry+rv | -615.0 | -601.2 / -17.6 / 0.0 | 0.020 | beyond_gaia_baseline;gaia_acceleration | – |
 | TIC255802749.01 | A | 2.3978 | 174.2 | 0.2 | timing+astrometry+rv | -603.7 | -314.7 / -250.8 / -39.2 | 0.020 |  | 174.4 |
-| TIC85031598.01 | A | 1.1550 | 7.5 | 0.5 | astrometry+rv | -602.5 | – / -598.1 / -4.8 | 0.020 | gaia_acceleration | – |
+| TIC85031598.01 | A | 1.1550 | 7.5 | 0.5 | astrometry+rv | -602.5 | – / -598.1 / -4.8 | 0.020 |  | – |
 | TIC376339249.01 | A | 6.3016 | 3000.0 | 0.5 | astrometry+rv | -586.0 | – / -580.8 / -6.2 | 0.020 | longer_than_data;beyond_gaia_baseline | 3519.3 |
 | TIC122070918.01 | A | 1.0648 | 750.7 | 0.3 | timing+astrometry+rv | -573.0 | -152.1 / -423.2 / 0.0 | 0.020 |  | 753.9 |
 | TIC261746657.01 | A | 1.3170 | 396.9 | 0.8 | timing+astrometry+rv | -564.2 | -502.4 / -63.3 / -0.0 | 0.020 | e_grid_edge | 396.0 |
@@ -201,7 +199,7 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC178938437.01 | A | 0.6236 | 2071.3 | 0.4 | timing+astrometry+rv | -484.0 | -376.4 / -109.8 / 0.0 | 0.020 | beyond_gaia_baseline | – |
 | TIC278956474.01 | A | 5.4880 | 1213.9 | 0.2 | timing+astrometry+rv | -480.9 | -30.8 / -452.4 / -0.0 | 0.020 |  | 1204.9 |
 | TIC99931724.01 | A | 0.8079 | 863.4 | 0.2 | timing+astrometry+rv | -480.4 | -9.1 / -472.7 / -0.0 | 0.020 |  | 880.4 |
-| TIC165310952.01 | A | 1.8053 | 2252.6 | 0.4 | timing+astrometry+rv | -466.7 | -187.7 / -281.7 / 0.0 | 0.020 | beyond_gaia_baseline;gaia_acceleration | – |
+| TIC165310952.01 | A | 1.8053 | 2252.6 | 0.4 | timing+astrometry+rv | -466.7 | -187.7 / -281.7 / 0.0 | 0.020 | beyond_gaia_baseline | – |
 | TIC370678161.01 | A | 7.5560 | 494.6 | 0.2 | timing+astrometry+rv | -462.5 | -76.1 / -385.6 / -2.1 | 0.020 |  | 489.5 |
 | TIC431633352.01 | A | 0.5924 | 836.8 | 0.3 | timing+astrometry+rv | -453.3 | -11.0 / -444.1 / 0.0 | 0.020 |  | 843.5 |
 | TIC371738956.01 | A | 0.2687 | 1394.4 | 0.7 | timing+astrometry | -452.3 | -428.9 / -23.9 / – | 0.020 |  | 1450.1 |
@@ -213,7 +211,7 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC140212820.01 | A | 0.7777 | 433.6 | 0.4 | timing+astrometry+rv | -418.3 | -24.2 / -359.6 / -33.7 | 0.020 |  | 434.0 |
 | TIC143848624.01 | A | 5.4326 | 1235.3 | 0.4 | timing+astrometry+rv | -408.3 | 0.0 / -408.3 / -2.8 | 0.020 |  | 1226.2 |
 | TIC452575636.01 | A | 2.0396 | 782.7 | 0.7 | timing+astrometry+rv | -405.6 | -291.6 / -116.6 / 0.0 | 0.020 |  | 803.9 |
-| TIC368180294.01 | A | 1.2473 | 1374.5 | 0.8 | timing+astrometry+rv | -391.9 | -344.2 / -50.0 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration | – |
+| TIC368180294.01 | A | 1.2473 | 1374.5 | 0.8 | timing+astrometry+rv | -391.9 | -344.2 / -50.0 / 0.0 | 0.020 | e_grid_edge | – |
 | TIC150388753.01 | A | 1.4135 | 998.7 | 0.1 | timing+astrometry+rv | -386.6 | -0.1 / -374.3 / -12.2 | 0.020 |  | 995.4 |
 | TIC417728778.01 | A | 3.4310 | 807.2 | 0.3 | timing+astrometry+rv | -383.7 | -2.2 / -384.2 / 0.0 | 0.020 |  | 806.1 |
 | TIC315937374.01 | A | 0.6058 | 663.1 | 0.2 | timing+astrometry+rv | -381.3 | -61.5 / -320.8 / 0.0 | 0.020 |  | 664.7 |
@@ -276,7 +274,7 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC441406061.01 | A | 3.0183 | 2056.4 | 0.2 | timing+astrometry+rv | -187.2 | -9.8 / -178.6 / -0.0 | 0.020 | beyond_gaia_baseline | – |
 | TIC167208380.01 | A | 18.3189 | 916.6 | 0.5 | timing+astrometry+rv | -185.9 | -21.2 / -161.6 / -4.5 | 0.020 |  | 903.8 |
 | TIC276162169.01 | A | 2.5502 | 117.6 | 0.3 | timing+astrometry+rv | -181.8 | -141.8 / -42.7 / 0.0 | 0.020 |  | 117.3 |
-| TIC313142195.01 | A | 1.4619 | 8.3 | 0.1 | timing+astrometry+rv | -180.7 | 0.0 / -1.5 / -182.3 | 0.020 | gaia_acceleration | 8.3 |
+| TIC313142195.01 | A | 1.4619 | 8.3 | 0.1 | timing+astrometry+rv | -180.7 | 0.0 / -1.5 / -182.3 | 0.020 |  | 8.3 |
 | TIC245950209.01 | A | 0.9933 | 543.8 | 0.3 | timing+astrometry+rv | -180.4 | -26.1 / -149.6 / -3.4 | 0.020 |  | 543.7 |
 | TIC281341249.01 | A | 4.3830 | 958.8 | 0.8 | timing+astrometry+rv | -177.2 | -0.0 / -173.4 / -5.0 | 0.020 | e_grid_edge | 946.0 |
 | TIC129913061.01 | A | 1.0964 | 60.4 | 0.6 | timing+astrometry+rv | -174.3 | -86.8 / -73.9 / -12.8 | 0.020 |  | 60.4 |
@@ -286,7 +284,7 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC396339551.01 | A | 0.2516 | 157.3 | 0.1 | astrometry+rv | -170.2 | – / -166.8 / -2.6 | 0.020 |  | 157.7 |
 | TIC92350408.01 | A | 2.9574 | 1485.4 | 0.5 | timing+astrometry+rv | -169.5 | 0.0 / -162.7 / -8.4 | 0.020 |  | 1580.8 |
 | TIC310519261.01 | A | 0.3188 | 97.8 | 0.4 | timing+astrometry+rv | -167.1 | -163.8 / -3.7 / -0.0 | 0.020 |  | – |
-| TIC335265326.01 | A | 3.8086 | 531.0 | 0.8 | timing+astrometry+rv | -163.6 | -164.9 / -1.7 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration;alias_ambiguous | – |
+| TIC335265326.01 | A | 3.8086 | 531.0 | 0.8 | timing+astrometry+rv | -163.6 | -164.9 / -1.7 / 0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC255921197.01 | A | 0.8893 | 1025.1 | 0.3 | timing+astrometry+rv | -161.4 | -12.1 / -144.2 / -3.8 | 0.020 |  | 1047.0 |
 | TIC387901176.01 | A | 3.7156 | 99.5 | 0.2 | timing+astrometry+rv | -161.1 | -5.8 / -157.3 / 0.0 | 0.020 | gaia_acceleration | – |
 | TIC79403459.01 | A | 0.4353 | 1215.8 | 0.7 | timing+astrometry+rv | -157.3 | -75.8 / -82.2 / 0.0 | 0.020 |  | 1247.4 |
@@ -310,7 +308,7 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC296449358.01 | A | 0.3351 | 307.2 | 0.5 | timing+astrometry+rv | -124.3 | -4.3 / -120.4 / 0.0 | 0.020 |  | 307.4 |
 | TIC24606516.01 | A | 0.4020 | 1645.3 | 0.5 | timing+astrometry+rv | -122.5 | -59.1 / -64.1 / 0.0 | 0.020 |  | 1655.3 |
 | TIC198008281.01 | A | 0.1316 | 138.1 | 0.4 | astrometry+rv | -122.0 | – / -92.9 / -28.1 | 0.020 |  | 137.6 |
-| TIC401889117.01 | A | 6.5861 | 2124.6 | 0.6 | timing+astrometry+rv | -121.7 | -3.1 / -120.7 / 0.0 | 0.020 | beyond_gaia_baseline;gaia_acceleration | – |
+| TIC401889117.01 | A | 6.5861 | 2124.6 | 0.6 | timing+astrometry+rv | -121.7 | -3.1 / -120.7 / 0.0 | 0.020 | beyond_gaia_baseline | – |
 | TIC219222201.01 | A | 2.3833 | 1879.1 | 0.5 | timing+astrometry+rv | -121.2 | -4.8 / -117.7 / 0.0 | 0.020 |  | 2584.8 |
 | TIC424723563.01 | A | 0.3698 | 2260.5 | 0.8 | timing+astrometry+rv | -119.1 | -107.9 / -8.5 / -1.3 | 0.020 | e_grid_edge;beyond_gaia_baseline | 3213.3 |
 | TIC350480660.01 | A | 4.4639 | 2498.8 | 0.3 | timing+astrometry+rv | -118.2 | -19.9 / -82.1 / -16.0 | 0.020 | beyond_gaia_baseline | 4069.0 |
@@ -344,7 +342,7 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC229741985.01 | A | 0.1739 | 2275.5 | 0.2 | timing+astrometry+rv | -67.7 | -63.4 / -5.1 / 0.0 | 0.020 | beyond_gaia_baseline | 47.8 |
 | TIC468754960.01 | A | 14.4983 | 914.7 | 0.3 | timing+astrometry+rv | -65.5 | -19.0 / -41.9 / -5.1 | 0.020 |  | 944.7 |
 | TIC26542657.01 | A | 11.0056 | 570.8 | 0.6 | timing+astrometry+rv | -65.1 | -45.8 / -18.8 / -1.0 | 0.020 |  | – |
-| TIC184246521.01 | A | 2.4703 | 100.8 | 0.6 | timing+astrometry | -60.6 | -2.9 / -57.2 / – | 0.020 | gaia_acceleration | – |
+| TIC184246521.01 | A | 2.4703 | 100.8 | 0.6 | timing+astrometry | -60.6 | -2.9 / -57.2 / – | 0.020 |  | – |
 | TIC366557556.01 | A | 0.4488 | 235.0 | 0.7 | timing+astrometry | -60.3 | -20.9 / -38.2 / – | 0.020 |  | 234.9 |
 | TIC338071673.01 | A | 3.3784 | 1362.9 | 0.7 | timing+astrometry+rv | -58.9 | -11.1 / -45.3 / -1.6 | 0.020 |  | 1381.5 |
 | TIC155915231.01 | A | 0.8669 | 80.4 | 0.4 | timing+astrometry+rv | -58.9 | -59.5 / 0.0 / -1.4 | 0.020 |  | – |
@@ -392,7 +390,7 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC377506471.01 | A | 1.7747 | 474.6 | 0.8 | timing+astrometry+rv | -22.6 | -5.2 / -17.4 / 0.0 | 0.020 | e_grid_edge | 466.2 |
 | TIC140659978.01 | A | 9.4401 | 946.4 | 0.7 | timing+astrometry+rv | -20.7 | -9.7 / -11.7 / 0.0 | 0.020 |  | – |
 | TIC370134610.01 | A | 14.4934 | 112.1 | 0.1 | astrometry+rv | -17.6 | – / -8.5 / -9.4 | 0.020 | alias_ambiguous | – |
-| TIC664915372.01 | A | 2.9727 | 74.6 | 0.5 | astrometry+rv | -17.4 | – / -6.3 / -10.8 | 0.020 | gaia_acceleration;alias_ambiguous | – |
+| TIC664915372.01 | A | 2.9727 | 74.6 | 0.5 | astrometry+rv | -17.4 | – / -6.3 / -10.8 | 0.020 | alias_ambiguous | – |
 | TIC103777040.01 | A | 0.4732 | 16.4 | 0.5 | timing+astrometry+rv | -17.0 | -14.1 / -1.7 / 0.0 | 0.039 | alias_ambiguous | 1741.3 |
 | TIC83939434.01 | A | 0.9210 | 29.1 | 0.8 | timing+astrometry+rv | -16.9 | -6.5 / -9.7 / 0.0 | 0.020 | e_grid_edge;alias_ambiguous | 1892.0 |
 | TIC457427613.01 | A | 1.2224 | 1652.9 | 0.7 | astrometry+rv | -16.5 | – / -4.9 / -10.9 | 0.020 |  | – |
@@ -412,7 +410,7 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC118271404.01 | A | 0.3998 | 39.0 | 0.8 | timing+astrometry+rv | -12.1 | -6.6 / -4.5 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration;alias_ambiguous | 9.4 |
 | TIC124199788.01 | A | 2.3522 | 12.6 | 0.3 | timing+astrometry+rv | -11.5 | -0.0 / -5.0 / -5.6 | 0.020 | alias_ambiguous | – |
 | TIC43712632.01 | A | 0.9265 | 94.9 | 0.4 | timing+astrometry+rv | -10.3 | -6.1 / -0.2 / -1.3 | 0.039 |  | – |
-| TIC142677613.01 | A | 6.1827 | 1493.4 | 0.4 | timing+astrometry+rv | -9.6 | 0.0 / -3.7 / -6.4 | 0.020 | gaia_acceleration;alias_ambiguous | – |
+| TIC142677613.01 | A | 6.1827 | 1493.4 | 0.4 | timing+astrometry+rv | -9.6 | 0.0 / -3.7 / -6.4 | 0.020 | alias_ambiguous | – |
 | TIC123153249.01 | A | 5.8784 | 72.5 | 0.7 | astrometry+rv | -9.6 | – / -3.2 / -6.1 | 0.020 | alias_ambiguous | – |
 | TIC161563111.01 | A | 0.7178 | 15.8 | 0.7 | timing+astrometry+rv | -9.5 | -7.8 / -1.4 / 0.0 | 0.020 |  | – |
 | TIC233390838.01 | A | 12.8950 | 153.9 | 0.2 | timing+astrometry+rv | -9.4 | 0.0 / -2.4 / -7.9 | 0.020 |  | – |
@@ -438,9 +436,9 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC311062274.01 | A | 8.1895 | 304.8 | 0.4 | astrometry+rv | -4.5 | – / -1.9 / -2.2 | 0.020 | alias_ambiguous | – |
 | TIC349762699.01 | B | 31.3984 | 993.8 | 0.1 | timing+astrometry+rv | -5084.3 | -0.0 / -5090.9 / -0.0 | 0.020 |  | 991.0 |
 | TIC268299560.01 | B | 8.7529 | 2699.4 | 0.1 | timing+astrometry+rv | -3106.7 | 0.0 / -3112.8 / -0.0 | 0.020 | beyond_gaia_baseline | 6879.3 |
-| TIC376067182.01 | B | 3.1777 | 27.1 | 0.7 | timing+astrometry+rv | -2486.4 | 0.0 / -2490.3 / -0.3 | 0.020 | gaia_acceleration | – |
+| TIC376067182.01 | B | 3.1777 | 27.1 | 0.7 | timing+astrometry+rv | -2486.4 | 0.0 / -2490.3 / -0.3 | 0.020 |  | – |
 | TIC368319105.01 | B | 2.7746 | 762.6 | 0.1 | timing+astrometry | -2316.5 | -0.0 / -2319.0 / – | 0.020 |  | 764.3 |
-| TIC260703820.01 | B | 27.0838 | 217.9 | 0.8 | astrometry+rv | -1664.4 | – / -1667.0 / -0.0 | 0.020 | e_grid_edge;gaia_acceleration | – |
+| TIC260703820.01 | B | 27.0838 | 217.9 | 0.8 | astrometry+rv | -1664.4 | – / -1667.0 / -0.0 | 0.020 | e_grid_edge | – |
 | TIC409319605.01 | B | 1.1360 | 2123.4 | 0.1 | timing+astrometry+rv | -1648.2 | 0.0 / -1653.1 / 0.0 | 0.039 | beyond_gaia_baseline | 2129.9 |
 | TIC39011225.01 | B | 2.6286 | 2145.7 | 0.3 | timing+astrometry+rv | -1241.6 | 0.0 / -1245.5 / -0.0 | 0.020 | beyond_gaia_baseline | 2323.6 |
 | TIC164552564.01 | B | 5.5890 | 2243.3 | 0.2 | timing+astrometry+rv | -1203.8 | 0.0 / -1209.7 / 0.0 | 0.020 | beyond_gaia_baseline | 16805.9 |
@@ -451,7 +449,7 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC156215585.01 | B | 2.9597 | 18.3 | 0.6 | timing+astrometry+rv | -850.0 | 0.0 / -855.0 / -0.0 | 0.020 |  | 1900.7 |
 | TIC269078565.01 | B | 2.4555 | 2324.7 | 0.3 | timing+astrometry+rv | -826.5 | 0.0 / -831.3 / 0.0 | 0.020 | beyond_gaia_baseline | 2760.5 |
 | TIC279692257.01 | B | 2.6166 | 2242.6 | 0.1 | timing+astrometry+rv | -792.9 | 0.0 / -797.5 / 0.0 | 0.020 | beyond_gaia_baseline | 2439.9 |
-| TIC38125059.01 | B | 4.2299 | 48.3 | 0.8 | astrometry+rv | -725.6 | – / -726.7 / -0.1 | 0.020 | e_grid_edge;gaia_acceleration | – |
+| TIC38125059.01 | B | 4.2299 | 48.3 | 0.8 | astrometry+rv | -725.6 | – / -726.7 / -0.1 | 0.020 | e_grid_edge | – |
 | TIC220435095.01 | B | 3.4231 | 99.6 | 0.1 | timing+astrometry+rv | -716.0 | 0.0 / -720.2 / -0.0 | 0.020 |  | 3334.1 |
 | TIC33742428.01 | B | 4.9778 | 26.4 | 0.6 | timing+astrometry+rv | -691.8 | 0.0 / -696.7 / 0.0 | 0.020 |  | – |
 | TIC28586609.01 | B | 3.8668 | 44.3 | 0.8 | timing+astrometry+rv | -669.9 | -0.0 / -674.3 / 0.0 | 0.020 | e_grid_edge | – |
@@ -462,23 +460,23 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC354535363.01 | B | 1.7997 | 382.6 | 0.4 | timing+astrometry+rv | -565.1 | 0.0 / -567.8 / -0.0 | 0.020 |  | 381.5 |
 | TIC44797681.01 | B | 0.4009 | 860.9 | 0.2 | timing+astrometry+rv | -521.2 | 0.0 / -525.8 / 0.0 | 0.020 |  | 852.5 |
 | TIC262958558.01 | B | 3.5361 | 3000.0 | 0.1 | timing+astrometry+rv | -460.2 | 0.0 / -463.6 / -0.0 | 0.020 | beyond_gaia_baseline | 3126.0 |
-| TIC157273321.01 | B | 5.5201 | 100.2 | 0.1 | timing+astrometry+rv | -448.6 | 0.0 / -453.2 / -0.0 | 0.020 | gaia_acceleration | – |
+| TIC157273321.01 | B | 5.5201 | 100.2 | 0.1 | timing+astrometry+rv | -448.6 | 0.0 / -453.2 / -0.0 | 0.020 |  | – |
 | TIC167756615.01 | B | 19.1811 | 931.8 | 0.2 | astrometry+rv | -432.0 | – / -433.9 / -0.0 | 0.020 |  | 934.7 |
 | TIC328350926.01 | B | 1.6981 | 24.8 | 0.8 | timing+astrometry+rv | -422.1 | 0.0 / -426.7 / 0.0 | 0.020 | e_grid_edge | – |
 | TIC272650576.01 | B | 16.2568 | 2572.1 | 0.4 | timing+astrometry+rv | -420.7 | -0.0 / -425.3 / 0.0 | 0.020 | beyond_gaia_baseline | – |
 | TIC409056401.01 | B | 4.9973 | 2021.5 | 0.3 | timing+astrometry+rv | -420.1 | 0.0 / -425.0 / 0.0 | 0.020 | beyond_gaia_baseline | 2882.0 |
-| TIC1400770435.01 | B | 13.7431 | 99.6 | 0.4 | timing+astrometry+rv | -417.8 | 0.0 / -422.7 / 0.0 | 0.020 | gaia_acceleration;alias_ambiguous | – |
-| TIC315777423.01 | B | 4.9318 | 101.3 | 0.2 | timing+astrometry+rv | -391.7 | 0.0 / -396.6 / 0.0 | 0.020 | gaia_acceleration | – |
+| TIC1400770435.01 | B | 13.7431 | 99.6 | 0.4 | timing+astrometry+rv | -417.8 | 0.0 / -422.7 / 0.0 | 0.020 | alias_ambiguous | – |
+| TIC315777423.01 | B | 4.9318 | 101.3 | 0.2 | timing+astrometry+rv | -391.7 | 0.0 / -396.6 / 0.0 | 0.020 |  | – |
 | TIC455769191.01 | B | 4.5424 | 116.9 | 0.1 | timing+astrometry+rv | -377.5 | 0.0 / -378.6 / -1.2 | 0.020 |  | 116.9 |
-| TIC189814368.01 | B | 2.7925 | 49.2 | 0.8 | timing+astrometry+rv | -366.3 | 0.0 / -367.2 / -1.3 | 0.020 | e_grid_edge;gaia_acceleration | – |
+| TIC189814368.01 | B | 2.7925 | 49.2 | 0.8 | timing+astrometry+rv | -366.3 | 0.0 / -367.2 / -1.3 | 0.020 | e_grid_edge | – |
 | TIC256640561.01 | B | 1.7202 | 11.4 | 0.2 | timing+astrometry+rv | -357.8 | 0.0 / -362.4 / 0.0 | 0.020 |  | 5673.4 |
 | TIC302457456.01 | B | 0.9752 | 2318.4 | 0.3 | timing+astrometry+rv | -351.9 | 0.0 / -355.9 / 0.0 | 0.020 | beyond_gaia_baseline | 7053.0 |
 | TIC434437489.01 | B | 1.8520 | 710.6 | 0.1 | timing+astrometry+rv | -336.2 | -1.3 / -336.6 / 0.0 | 0.020 |  | 709.8 |
 | TIC436802660.01 | B | 1.5378 | 2375.7 | 0.3 | timing+astrometry | -332.8 | -0.0 / -333.7 / – | 0.020 | beyond_gaia_baseline | – |
 | TIC420448703.01 | B | 1.1734 | 1532.1 | 0.5 | astrometry+rv | -332.0 | – / -334.2 / 0.0 | 0.020 |  | 1528.0 |
-| TIC38686737.01 | B | 2.2471 | 13.6 | 0.5 | timing+astrometry+rv | -312.2 | 0.0 / -316.7 / 0.0 | 0.020 | gaia_acceleration | – |
+| TIC38686737.01 | B | 2.2471 | 13.6 | 0.5 | timing+astrometry+rv | -312.2 | 0.0 / -316.7 / 0.0 | 0.020 |  | – |
 | TIC377390037.01 | B | 1.8052 | 1649.7 | 0.6 | timing+astrometry+rv | -311.7 | 0.0 / -314.3 / -0.0 | 0.020 |  | 1727.4 |
-| TIC320913313.01 | B | 5.4726 | 51.1 | 0.8 | timing+astrometry+rv | -298.5 | 0.0 / -303.0 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration | – |
+| TIC320913313.01 | B | 5.4726 | 51.1 | 0.8 | timing+astrometry+rv | -298.5 | 0.0 / -303.0 / 0.0 | 0.020 | e_grid_edge | – |
 | TIC116380226.01 | B | 15.3227 | 1223.7 | 0.2 | astrometry+rv | -297.3 | – / -299.2 / -0.0 | 0.020 |  | 1237.9 |
 | TIC158979332.01 | B | 1.5322 | 18.0 | 0.4 | timing+astrometry+rv | -294.0 | 0.0 / -298.7 / 0.0 | 0.020 |  | 2394.0 |
 | TIC369334982.01 | B | 6.9590 | 1829.3 | 0.2 | timing+astrometry+rv | -290.1 | -0.5 / -292.0 / -0.0 | 0.020 |  | 1906.6 |
@@ -488,34 +486,34 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC126586580.01 | B | 3.9277 | 1527.5 | 0.5 | timing+astrometry | -246.5 | -0.6 / -246.0 / – | 0.020 |  | – |
 | TIC365069916.01 | B | 6.3130 | 48.3 | 0.8 | astrometry+rv | -218.5 | – / -220.9 / 0.0 | 0.020 | e_grid_edge | 2449.2 |
 | TIC415469752.01 | B | 42.6306 | 1751.2 | 0.5 | astrometry+rv | -207.3 | – / -209.6 / -0.0 | 0.020 |  | – |
-| TIC259373684.01 | B | 21.6868 | 816.6 | 0.8 | timing+astrometry+rv | -203.1 | -0.0 / -206.9 / -0.0 | 0.020 | e_grid_edge;gaia_acceleration;alias_ambiguous | – |
+| TIC259373684.01 | B | 21.6868 | 816.6 | 0.8 | timing+astrometry+rv | -203.1 | -0.0 / -206.9 / -0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC57232909.01 | B | 3.4099 | 100.4 | 0.8 | timing+astrometry+rv | -202.5 | -0.0 / -205.5 / 0.0 | 0.020 | e_grid_edge | 3559.8 |
 | TIC259470701.01 | B | 2.5430 | 1378.5 | 0.3 | timing+astrometry+rv | -202.2 | -0.7 / -203.4 / 0.0 | 0.020 |  | 1419.2 |
 | TIC456307422.01 | B | 2.6124 | 1225.8 | 0.4 | timing+astrometry | -199.6 | -0.0 / -200.3 / – | 0.020 |  | 1231.9 |
 | TIC319863494.01 | B | 5.1355 | 999.2 | 0.3 | astrometry+rv | -196.4 | – / -198.3 / -0.0 | 0.020 |  | 1021.4 |
-| TIC41896812.01 | B | 1.2608 | 56.0 | 0.8 | timing+astrometry+rv | -196.0 | 0.0 / -199.5 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration | – |
+| TIC41896812.01 | B | 1.2608 | 56.0 | 0.8 | timing+astrometry+rv | -196.0 | 0.0 / -199.5 / 0.0 | 0.020 | e_grid_edge | – |
 | TIC388843945.01 | B | 2.2096 | 2204.0 | 0.2 | timing+astrometry+rv | -189.1 | -0.0 / -191.7 / 0.0 | 0.020 | beyond_gaia_baseline | – |
 | TIC376606423.01 | B | 0.8547 | 22.6 | 0.1 | timing+rv | -183.2 | 0.0 / – / -185.8 | 0.020 |  | 22.6 |
 | TIC2353789.01 | B | 1.8717 | 1894.1 | 0.5 | timing+astrometry+rv | -180.9 | -0.3 / -182.0 / 0.0 | 0.020 |  | 1574.5 |
-| TIC60658382.01 | B | 7.7505 | 41.1 | 0.8 | astrometry+rv | -180.0 | – / -182.2 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration | – |
+| TIC60658382.01 | B | 7.7505 | 41.1 | 0.8 | astrometry+rv | -180.0 | – / -182.2 / 0.0 | 0.020 | e_grid_edge | – |
 | TIC36729364.01 | B | 0.3275 | 766.0 | 0.5 | timing+astrometry+rv | -179.5 | 0.0 / -181.5 / -0.0 | 0.020 |  | 767.1 |
 | TIC274700641.01 | B | 1.1813 | 1034.8 | 0.3 | timing+astrometry+rv | -176.9 | 0.0 / -179.8 / -0.0 | 0.020 |  | 1043.2 |
 | TIC11002748.01 | B | 0.7787 | 1252.4 | 0.2 | timing+astrometry+rv | -176.8 | -0.1 / -178.6 / 0.0 | 0.020 |  | 1265.1 |
-| TIC386431674.01 | B | 17.4804 | 160.2 | 0.8 | astrometry+rv | -176.1 | – / -178.4 / -0.0 | 0.020 | e_grid_edge;gaia_acceleration | – |
-| TIC35101462.01 | B | 4.1729 | 24.6 | 0.8 | timing+astrometry+rv | -173.9 | 0.0 / -177.7 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration;alias_ambiguous | – |
+| TIC386431674.01 | B | 17.4804 | 160.2 | 0.8 | astrometry+rv | -176.1 | – / -178.4 / -0.0 | 0.020 | e_grid_edge | – |
+| TIC35101462.01 | B | 4.1729 | 24.6 | 0.8 | timing+astrometry+rv | -173.9 | 0.0 / -177.7 / 0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC139303531.01 | B | 0.5395 | 4.0 | 0.6 | timing+astrometry+rv | -165.9 | 0.0 / -169.5 / 0.0 | 0.020 | alias_ambiguous | – |
 | TIC149583965.01 | B | 0.4628 | 936.2 | 0.4 | timing+astrometry+rv | -164.3 | 0.0 / -166.2 / -0.0 | 0.020 |  | 927.4 |
 | TIC299443090.01 | B | 1.1745 | 385.5 | 0.7 | timing+astrometry+rv | -156.2 | -0.0 / -157.0 / -0.0 | 0.020 |  | 384.9 |
 | TIC434479378.01 | B | 1.5663 | 192.5 | 0.3 | timing+astrometry+rv | -152.7 | -0.0 / -153.6 / -0.0 | 0.020 |  | 190.6 |
-| TIC288882010.01 | B | 2.5924 | 19.7 | 0.7 | timing+astrometry+rv | -148.9 | 0.0 / -152.7 / 0.0 | 0.020 | gaia_acceleration | – |
+| TIC288882010.01 | B | 2.5924 | 19.7 | 0.7 | timing+astrometry+rv | -148.9 | 0.0 / -152.7 / 0.0 | 0.020 |  | – |
 | TIC291145873.01 | B | 3.2394 | 24.6 | 0.8 | timing+astrometry+rv | -148.5 | 0.0 / -150.0 / -0.3 | 0.020 | e_grid_edge | 2299.2 |
 | TIC399814051.01 | B | 1.1024 | 1958.0 | 0.8 | timing+astrometry+rv | -148.2 | 0.0 / -151.1 / 0.0 | 0.020 | e_grid_edge;beyond_gaia_baseline | 6545.8 |
 | TIC170635351.01 | B | 11.7650 | 1791.3 | 0.4 | astrometry+rv | -146.7 | – / -148.5 / -0.0 | 0.020 | longer_than_data | 1960.1 |
-| TIC201293780.01 | B | 0.9378 | 101.8 | 0.8 | timing+astrometry+rv | -145.4 | -0.8 / -144.2 / -0.0 | 0.020 | e_grid_edge;gaia_acceleration | – |
+| TIC201293780.01 | B | 0.9378 | 101.8 | 0.8 | timing+astrometry+rv | -145.4 | -0.8 / -144.2 / -0.0 | 0.020 | e_grid_edge | – |
 | TIC219865181.01 | B | 1.1178 | 1412.3 | 0.6 | astrometry+rv | -142.3 | – / -143.1 / -0.0 | 0.020 |  | 1410.7 |
 | TIC129810365.01 | B | 0.2923 | 100.5 | 0.2 | timing+astrometry+rv | -142.3 | -0.2 / -142.7 / 0.0 | 0.020 |  | 3676.2 |
 | TIC284595199.01 | B | 3.4726 | 254.3 | 0.6 | timing+astrometry+rv | -142.0 | 0.0 / -145.4 / 0.0 | 0.020 |  | 255.0 |
-| TIC407147727.01 | B | 0.5995 | 101.6 | 0.8 | timing+astrometry+rv | -141.1 | 0.0 / -143.8 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration | – |
+| TIC407147727.01 | B | 0.5995 | 101.6 | 0.8 | timing+astrometry+rv | -141.1 | 0.0 / -143.8 / 0.0 | 0.020 | e_grid_edge | – |
 | TIC304458680.01 | B | 1.0388 | 549.5 | 0.3 | timing+astrometry+rv | -140.8 | 0.0 / -143.4 / -0.0 | 0.020 |  | 547.4 |
 | TIC409900613.01 | B | 2.2065 | 104.2 | 0.1 | timing+astrometry | -138.7 | 0.0 / -140.5 / – | 0.020 |  | 104.0 |
 | TIC122707747.01 | B | 10.1650 | 1248.0 | 0.6 | timing+astrometry+rv | -137.0 | -0.0 / -138.3 / -0.6 | 0.020 |  | 1236.8 |
@@ -523,38 +521,38 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC198109209.01 | B | 0.9582 | 1610.6 | 0.4 | timing+astrometry+rv | -128.3 | -0.0 / -130.6 / 0.0 | 0.020 |  | 1804.6 |
 | TIC326815804.01 | B | 1.0428 | 515.1 | 0.0 | timing+astrometry | -122.1 | 0.0 / -124.0 / – | 0.020 |  | 509.8 |
 | TIC21827849.01 | B | 0.9426 | 427.6 | 0.3 | timing+astrometry | -121.7 | 0.0 / -123.8 / – | 0.020 |  | 422.8 |
-| TIC26543048.01 | B | 2.0053 | 12.1 | 0.8 | timing+astrometry+rv | -120.9 | -0.4 / -121.3 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration | – |
+| TIC26543048.01 | B | 2.0053 | 12.1 | 0.8 | timing+astrometry+rv | -120.9 | -0.4 / -121.3 / 0.0 | 0.020 | e_grid_edge | – |
 | TIC308751185.01 | B | 1.3617 | 7.7 | 0.4 | timing+astrometry+rv | -117.6 | 0.0 / -121.5 / 0.0 | 0.020 | alias_ambiguous | 2738.8 |
 | TIC178857934.01 | B | 1.4267 | 939.8 | 0.7 | timing+astrometry+rv | -116.6 | 0.0 / -120.4 / 0.0 | 0.020 |  | 939.7 |
-| TIC60979860.01 | B | 2.3870 | 17.9 | 0.8 | timing+astrometry+rv | -113.9 | 0.0 / -116.2 / -0.0 | 0.020 | e_grid_edge;gaia_acceleration;alias_ambiguous | – |
+| TIC60979860.01 | B | 2.3870 | 17.9 | 0.8 | timing+astrometry+rv | -113.9 | 0.0 / -116.2 / -0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC193627658.01 | B | 0.7872 | 1982.4 | 0.4 | timing+astrometry+rv | -113.8 | -0.1 / -115.2 / 0.0 | 0.020 | beyond_gaia_baseline | 3110.6 |
 | TIC214198381.01 | B | 10.6817 | 1434.1 | 0.1 | astrometry+rv | -113.5 | – / -115.1 / -0.0 | 0.020 |  | 1552.1 |
 | TIC164677806.01 | B | 2.2236 | 1612.5 | 0.5 | astrometry+rv | -110.7 | – / -112.3 / 0.0 | 0.020 |  | 1740.7 |
 | TIC293066086.01 | B | 0.4654 | 7.9 | 0.8 | timing+astrometry+rv | -109.2 | 0.0 / -112.9 / 0.0 | 0.020 | e_grid_edge | – |
 | TIC25226885.01 | B | 1.6321 | 10.5 | 0.6 | timing+astrometry+rv | -107.1 | -0.0 / -107.4 / -0.0 | 0.020 |  | 2586.3 |
 | TIC253781040.01 | B | 0.2887 | 621.3 | 0.3 | timing+astrometry+rv | -106.3 | 0.0 / -108.2 / -0.0 | 0.020 |  | – |
-| TIC265139391.01 | B | 3.5871 | 210.1 | 0.1 | timing+astrometry+rv | -106.2 | -0.0 / -109.1 / 0.0 | 0.020 | gaia_acceleration | – |
+| TIC265139391.01 | B | 3.5871 | 210.1 | 0.1 | timing+astrometry+rv | -106.2 | -0.0 / -109.1 / 0.0 | 0.020 |  | – |
 | TIC395459736.01 | B | 3.6081 | 520.4 | 0.8 | astrometry+rv | -105.2 | – / -107.2 / 0.0 | 0.020 | e_grid_edge | 518.7 |
 | TIC23753424.01 | B | 0.3456 | 136.9 | 0.0 | timing+astrometry+rv | -97.5 | 0.0 / -99.2 / 0.0 | 0.020 |  | 136.8 |
 | TIC119058688.01 | B | 1.3480 | 12.6 | 0.8 | timing+astrometry+rv | -96.2 | -0.4 / -96.4 / 0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC1450518.01 | B | 0.3337 | 629.2 | 0.5 | timing+astrometry+rv | -94.1 | 0.0 / -97.3 / 0.0 | 0.020 |  | 629.0 |
-| TIC352951628.01 | B | 0.7071 | 101.4 | 0.4 | timing+astrometry+rv | -94.0 | 0.0 / -95.7 / -0.0 | 0.020 | gaia_acceleration | – |
+| TIC352951628.01 | B | 0.7071 | 101.4 | 0.4 | timing+astrometry+rv | -94.0 | 0.0 / -95.7 / -0.0 | 0.020 |  | – |
 | TIC468887783.01 | B | 4.5293 | 39.0 | 0.8 | timing+astrometry+rv | -93.2 | 0.0 / -95.5 / -0.0 | 0.020 | e_grid_edge | – |
-| TIC260003467.01 | B | 2.6044 | 99.4 | 0.2 | timing+astrometry+rv | -92.7 | 0.0 / -96.3 / 0.0 | 0.020 | gaia_acceleration | – |
+| TIC260003467.01 | B | 2.6044 | 99.4 | 0.2 | timing+astrometry+rv | -92.7 | 0.0 / -96.3 / 0.0 | 0.020 |  | – |
 | TIC370960295.01 | B | 1.0939 | 285.3 | 0.4 | timing+astrometry+rv | -91.9 | -0.0 / -93.4 / 0.0 | 0.020 |  | 285.1 |
 | TIC389525208.01 | B | 6.7518 | 41.8 | 0.8 | astrometry+rv | -90.9 | – / -90.8 / -0.5 | 0.020 | e_grid_edge | 2252.6 |
-| TIC114819301.01 | B | 9.7721 | 199.5 | 0.7 | astrometry+rv | -90.8 | – / -92.7 / 0.0 | 0.020 | gaia_acceleration | – |
+| TIC114819301.01 | B | 9.7721 | 199.5 | 0.7 | astrometry+rv | -90.8 | – / -92.7 / 0.0 | 0.020 |  | – |
 | TIC206462116.01 | B | 2.9673 | 17.2 | 0.8 | timing+astrometry+rv | -89.9 | 0.0 / -92.4 / -0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
-| TIC34107676.01 | B | 0.3401 | 13.5 | 0.8 | timing+astrometry+rv | -88.0 | 0.0 / -90.6 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration | – |
-| TIC299032481.01 | B | 0.7769 | 19.7 | 0.8 | astrometry+rv | -87.7 | – / -89.7 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration | – |
+| TIC34107676.01 | B | 0.3401 | 13.5 | 0.8 | timing+astrometry+rv | -88.0 | 0.0 / -90.6 / 0.0 | 0.020 | e_grid_edge | – |
+| TIC299032481.01 | B | 0.7769 | 19.7 | 0.8 | astrometry+rv | -87.7 | – / -89.7 / 0.0 | 0.020 | e_grid_edge | – |
 | TIC286566392.01 | B | 1.4467 | 346.4 | 0.7 | timing+astrometry+rv | -84.2 | 0.0 / -86.9 / 0.0 | 0.020 |  | 348.6 |
-| TIC219707463.01 | B | 4.5073 | 23.6 | 0.5 | timing+astrometry+rv | -83.3 | -1.1 / -83.8 / 0.0 | 0.020 | gaia_acceleration;alias_ambiguous | – |
+| TIC219707463.01 | B | 4.5073 | 23.6 | 0.5 | timing+astrometry+rv | -83.3 | -1.1 / -83.8 / 0.0 | 0.020 | alias_ambiguous | – |
 | TIC259671983.01 | B | 1.8737 | 1393.2 | 0.8 | timing+astrometry+rv | -82.8 | -0.8 / -81.9 / -0.0 | 0.020 | e_grid_edge | 1443.7 |
 | TIC254039358.01 | B | 1.4956 | 1361.4 | 0.7 | astrometry+rv | -79.7 | – / -80.6 / -0.0 | 0.020 |  | 1356.8 |
 | TIC342332827.01 | B | 4.2254 | 954.4 | 0.3 | timing+astrometry | -79.5 | -0.0 / -80.0 / – | 0.020 |  | 949.8 |
 | TIC16805617.01 | B | 8.4908 | 45.2 | 0.2 | astrometry+rv | -77.5 | – / -79.4 / 0.0 | 0.020 |  | 1903.2 |
-| TIC428257299.01 | B | 0.6390 | 9.0 | 0.5 | timing+astrometry+rv | -74.0 | 0.0 / -77.2 / 0.0 | 0.020 | gaia_acceleration | – |
-| TIC229808144.01 | B | 11.6100 | 100.0 | 0.8 | timing+astrometry+rv | -73.1 | -0.0 / -74.1 / -0.1 | 0.020 | e_grid_edge;gaia_acceleration | – |
+| TIC428257299.01 | B | 0.6390 | 9.0 | 0.5 | timing+astrometry+rv | -74.0 | 0.0 / -77.2 / 0.0 | 0.020 |  | – |
+| TIC229808144.01 | B | 11.6100 | 100.0 | 0.8 | timing+astrometry+rv | -73.1 | -0.0 / -74.1 / -0.1 | 0.020 | e_grid_edge | – |
 | TIC67688552.01 | B | 1.4622 | 495.2 | 0.6 | timing+astrometry+rv | -71.7 | -1.0 / -71.8 / 0.0 | 0.020 |  | 495.1 |
 | TIC179034615.01 | B | 0.6622 | 1510.5 | 0.1 | timing+astrometry | -71.5 | 0.0 / -73.3 / – | 0.020 |  | – |
 | TIC176752680.01 | B | 1.5574 | 1660.1 | 0.5 | timing+astrometry+rv | -69.8 | -0.0 / -72.0 / 0.0 | 0.020 |  | 2582.1 |
@@ -565,117 +563,117 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC405387285.01 | B | 0.9879 | 7.7 | 0.7 | astrometry+rv | -63.6 | – / 0.0 / -67.3 | 0.020 |  | – |
 | TIC458859193.01 | B | 1.1499 | 7.7 | 0.8 | timing+astrometry | -60.9 | 0.0 / -62.7 / – | 0.020 | e_grid_edge | – |
 | TIC319606464.01 | B | 1.4965 | 297.2 | 0.4 | timing+astrometry | -60.6 | 0.0 / -62.3 / – | 0.020 |  | 298.1 |
-| TIC13070701.01 | B | 0.4141 | 5.5 | 0.8 | timing+astrometry+rv | -55.9 | 0.0 / -58.3 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration | – |
+| TIC13070701.01 | B | 0.4141 | 5.5 | 0.8 | timing+astrometry+rv | -55.9 | 0.0 / -58.3 / 0.0 | 0.020 | e_grid_edge | – |
 | TIC265274458.01 | B | 2.9978 | 57.5 | 0.2 | timing+astrometry+rv | -55.8 | -0.0 / -55.5 / -0.2 | 0.020 |  | 57.5 |
-| TIC135085261.01 | B | 4.4866 | 27.2 | 0.8 | astrometry+rv | -55.8 | – / -56.6 / -0.0 | 0.020 | e_grid_edge;gaia_acceleration | – |
+| TIC135085261.01 | B | 4.4866 | 27.2 | 0.8 | astrometry+rv | -55.8 | – / -56.6 / -0.0 | 0.020 | e_grid_edge | – |
 | TIC219164808.01 | B | 3.3546 | 472.9 | 0.6 | timing+astrometry+rv | -55.5 | 0.0 / -57.6 / 0.0 | 0.020 |  | 469.9 |
 | TIC191965113.01 | B | 20.8290 | 205.1 | 0.8 | astrometry+rv | -54.5 | – / -56.1 / -0.0 | 0.020 | e_grid_edge;alias_ambiguous | 1573.6 |
 | TIC441694629.01 | B | 7.3300 | 99.3 | 0.7 | timing+astrometry+rv | -51.8 | -0.0 / -54.3 / 0.0 | 0.020 |  | – |
 | TIC362104293.01 | B | 28.9625 | 262.4 | 0.8 | timing+astrometry+rv | -51.7 | -0.0 / -54.2 / -0.0 | 0.020 | e_grid_edge | – |
-| TIC28359831.01 | B | 0.8905 | 19.7 | 0.3 | timing+astrometry+rv | -50.4 | 0.0 / -53.1 / 0.0 | 0.020 | gaia_acceleration | – |
+| TIC28359831.01 | B | 0.8905 | 19.7 | 0.3 | timing+astrometry+rv | -50.4 | 0.0 / -53.1 / 0.0 | 0.020 |  | – |
 | TIC280206394.01 | B | 11.2366 | 1869.8 | 0.5 | astrometry+rv | -49.7 | – / -50.0 / -0.2 | 0.020 |  | 1503.4 |
 | TIC322078735.01 | B | 0.7316 | 778.3 | 0.6 | timing+astrometry+rv | -48.8 | -0.1 / -48.7 / 0.0 | 0.020 |  | 772.0 |
 | TIC452786194.01 | B | 1.0199 | 989.3 | 0.8 | timing+astrometry+rv | -48.6 | 0.0 / -49.7 / -0.0 | 0.020 | e_grid_edge;alias_ambiguous | 1020.0 |
 | TIC117234769.01 | B | 2.0577 | 11.7 | 0.5 | timing+astrometry+rv | -48.4 | 0.0 / 0.0 / -52.8 | 0.020 | alias_ambiguous | – |
 | TIC427385758.01 | B | 4.9088 | 1060.3 | 0.7 | timing+astrometry+rv | -47.0 | 0.0 / -48.5 / -0.0 | 0.020 |  | – |
-| TIC251858265.01 | B | 1.0574 | 8.7 | 0.8 | timing+astrometry+rv | -45.2 | 0.0 / -47.5 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration | – |
+| TIC251858265.01 | B | 1.0574 | 8.7 | 0.8 | timing+astrometry+rv | -45.2 | 0.0 / -47.5 / 0.0 | 0.020 | e_grid_edge | – |
 | TIC201747686.01 | B | 1.3454 | 26.4 | 0.8 | timing+astrometry+rv | -45.0 | 0.0 / -47.0 / 0.0 | 0.020 | e_grid_edge | – |
 | TIC71847068.01 | B | 2.5873 | 361.7 | 0.1 | timing+rv | -44.5 | 0.0 / – / -46.2 | 0.020 |  | – |
 | TIC177057901.01 | B | 0.6847 | 60.4 | 0.8 | timing+astrometry+rv | -42.9 | 0.0 / -45.6 / 0.0 | 0.020 | e_grid_edge | – |
 | TIC146539195.01 | B | 0.2802 | 795.7 | 0.8 | astrometry+rv | -42.0 | – / -43.6 / 0.0 | 0.020 | e_grid_edge | 778.3 |
-| TIC27845677.01 | B | 33.1602 | 799.7 | 0.8 | astrometry+rv | -41.7 | – / -43.0 / -0.0 | 0.020 | e_grid_edge;gaia_acceleration | – |
+| TIC27845677.01 | B | 33.1602 | 799.7 | 0.8 | astrometry+rv | -41.7 | – / -43.0 / -0.0 | 0.020 | e_grid_edge | – |
 | TIC60657338.01 | B | 0.2997 | 32.3 | 0.6 | timing+astrometry+rv | -41.7 | -0.1 / 0.0 / -41.8 | 0.020 | alias_ambiguous | – |
-| TIC364186197.01 | B | 4.4247 | 99.3 | 0.2 | timing+astrometry+rv | -41.7 | 0.0 / -43.9 / 0.0 | 0.020 | gaia_acceleration | – |
+| TIC364186197.01 | B | 4.4247 | 99.3 | 0.2 | timing+astrometry+rv | -41.7 | 0.0 / -43.9 / 0.0 | 0.020 |  | – |
 | TIC458199516.01 | B | 3.0172 | 2297.9 | 0.2 | astrometry+rv | -36.7 | – / 0.0 / -39.8 | 0.020 | longer_than_data;beyond_gaia_baseline | – |
 | TIC421714420.01 | B | 38.6544 | 254.0 | 0.4 | astrometry+rv | -36.5 | – / -37.9 / -0.0 | 0.020 |  | – |
 | TIC143171265.01 | B | 1.1411 | 167.9 | 0.2 | timing+astrometry+rv | -36.5 | 0.0 / -35.7 / -1.1 | 0.020 |  | 167.8 |
 | TIC164674435.01 | B | 1.7418 | 2343.5 | 0.3 | timing+astrometry+rv | -35.7 | 0.0 / -34.6 / -0.7 | 0.020 | beyond_gaia_baseline | – |
 | TIC14709809.01 | B | 9.3911 | 749.9 | 0.1 | astrometry+rv | -35.1 | – / -0.2 / -36.4 | 0.020 |  | – |
-| TIC186337556.01 | B | 0.5256 | 16.8 | 0.8 | astrometry+rv | -34.8 | – / -35.7 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration | – |
+| TIC186337556.01 | B | 0.5256 | 16.8 | 0.8 | astrometry+rv | -34.8 | – / -35.7 / 0.0 | 0.020 | e_grid_edge | – |
 | TIC139378835.01 | B | 1.0295 | 13.1 | 0.8 | timing+astrometry+rv | -34.5 | 0.0 / -35.6 / -0.0 | 0.020 | e_grid_edge;alias_ambiguous | 6009.4 |
 | TIC388431711.01 | B | 3.7538 | 156.5 | 0.4 | timing+astrometry+rv | -33.7 | 0.0 / -36.2 / 0.0 | 0.020 |  | 156.6 |
 | TIC233211759.01 | B | 100.2057 | 1859.5 | 0.2 | astrometry+rv | -33.2 | – / -34.0 / -0.4 | 0.020 |  | – |
 | TIC440657189.01 | B | 0.2601 | 336.2 | 0.8 | astrometry+rv | -32.9 | – / -33.8 / 0.0 | 0.020 | e_grid_edge | 332.9 |
-| TIC441794509.01 | B | 14.0063 | 2587.4 | 0.4 | timing+astrometry+rv | -32.0 | -1.1 / -32.3 / 0.0 | 0.020 | beyond_gaia_baseline;gaia_acceleration | – |
-| TIC219765652.01 | B | 0.6660 | 99.0 | 0.1 | timing+astrometry+rv | -32.0 | 0.0 / -34.2 / 0.0 | 0.020 | gaia_acceleration | – |
+| TIC441794509.01 | B | 14.0063 | 2587.4 | 0.4 | timing+astrometry+rv | -32.0 | -1.1 / -32.3 / 0.0 | 0.020 | beyond_gaia_baseline | – |
+| TIC219765652.01 | B | 0.6660 | 99.0 | 0.1 | timing+astrometry+rv | -32.0 | 0.0 / -34.2 / 0.0 | 0.020 |  | – |
 | TIC301160638.01 | B | 16.0184 | 82.0 | 0.8 | astrometry+rv | -31.4 | – / -31.6 / -0.2 | 0.020 | e_grid_edge | – |
 | TIC273778807.01 | B | 1.1109 | 2453.9 | 0.8 | timing+astrometry+rv | -30.9 | -0.3 / -30.9 / 0.0 | 0.020 | e_grid_edge;beyond_gaia_baseline | 2162.9 |
 | TIC257648522.01 | B | 2.6949 | 25.2 | 0.8 | timing+astrometry+rv | -30.1 | 0.0 / -32.9 / 0.0 | 0.020 | e_grid_edge | – |
-| TIC303909865.01 | B | 2.1267 | 3000.0 | 0.3 | timing+astrometry+rv | -29.9 | -0.0 / -27.9 / -0.8 | 0.020 | beyond_gaia_baseline;gaia_acceleration | – |
+| TIC303909865.01 | B | 2.1267 | 3000.0 | 0.3 | timing+astrometry+rv | -29.9 | -0.0 / -27.9 / -0.8 | 0.020 | beyond_gaia_baseline | – |
 | TIC392909786.01 | B | 0.2038 | 82.7 | 0.8 | timing+astrometry+rv | -29.6 | 0.0 / -29.6 / -0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
-| TIC291651765.01 | B | 0.8274 | 2622.6 | 0.2 | timing+astrometry+rv | -29.5 | 0.0 / -31.0 / 0.0 | 0.020 | beyond_gaia_baseline;gaia_acceleration | – |
+| TIC291651765.01 | B | 0.8274 | 2622.6 | 0.2 | timing+astrometry+rv | -29.5 | 0.0 / -31.0 / 0.0 | 0.020 | beyond_gaia_baseline | – |
 | TIC407584737.01 | B | 5.6506 | 1899.3 | 0.6 | timing+astrometry+rv | -28.8 | -0.0 / -30.2 / 0.0 | 0.020 | alias_ambiguous | 1562.1 |
 | TIC254258206.01 | B | 8.0195 | 41.0 | 0.2 | astrometry+rv | -28.7 | – / -29.8 / -0.0 | 0.020 | alias_ambiguous | 1890.2 |
 | TIC159202185.01 | B | 0.2836 | 16.0 | 0.5 | timing+astrometry+rv | -28.0 | 0.0 / -25.9 / -0.8 | 0.020 |  | – |
 | TIC445921773.01 | B | 2.4303 | 13.5 | 0.8 | timing+astrometry+rv | -27.7 | 0.0 / -27.6 / -0.4 | 0.020 | e_grid_edge | – |
-| TIC300161053.01 | B | 13.3068 | 99.3 | 0.2 | timing+astrometry+rv | -27.6 | -0.0 / -29.8 / 0.0 | 0.020 | gaia_acceleration;alias_ambiguous | – |
+| TIC300161053.01 | B | 13.3068 | 99.3 | 0.2 | timing+astrometry+rv | -27.6 | -0.0 / -29.8 / 0.0 | 0.020 | alias_ambiguous | – |
 | TIC458842028.01 | B | 7.7125 | 1164.9 | 0.5 | timing+astrometry+rv | -26.4 | 0.0 / -28.9 / 0.0 | 0.020 |  | 1165.8 |
-| TIC410418820.01 | B | 8.5691 | 99.5 | 0.3 | timing+astrometry+rv | -26.2 | 0.0 / -27.8 / -0.0 | 0.020 | gaia_acceleration | – |
+| TIC410418820.01 | B | 8.5691 | 99.5 | 0.3 | timing+astrometry+rv | -26.2 | 0.0 / -27.8 / -0.0 | 0.020 |  | – |
 | TIC73884611.01 | B | 1.6396 | 521.7 | 0.7 | timing+astrometry+rv | -25.6 | 0.0 / -0.0 / -27.5 | 0.020 | alias_ambiguous | – |
 | TIC177417406.01 | B | 1.9578 | 25.0 | 0.4 | timing+astrometry+rv | -25.2 | 0.0 / -26.9 / -0.0 | 0.020 |  | – |
-| TIC323292655.01 | B | 1.6699 | 99.9 | 0.1 | timing+astrometry+rv | -24.7 | 0.0 / -26.2 / -0.0 | 0.020 | gaia_acceleration;alias_ambiguous | – |
-| TIC293689267.01 | B | 14.8408 | 100.6 | 0.5 | astrometry+rv | -24.5 | – / -25.8 / -0.0 | 0.020 | gaia_acceleration;alias_ambiguous | – |
-| TIC437242640.01 | B | 8.6354 | 3000.0 | 0.3 | timing+astrometry+rv | -24.2 | 0.0 / -26.4 / 0.0 | 0.020 | beyond_gaia_baseline;gaia_acceleration | – |
+| TIC323292655.01 | B | 1.6699 | 99.9 | 0.1 | timing+astrometry+rv | -24.7 | 0.0 / -26.2 / -0.0 | 0.020 | alias_ambiguous | – |
+| TIC293689267.01 | B | 14.8408 | 100.6 | 0.5 | astrometry+rv | -24.5 | – / -25.8 / -0.0 | 0.020 | alias_ambiguous | – |
+| TIC437242640.01 | B | 8.6354 | 3000.0 | 0.3 | timing+astrometry+rv | -24.2 | 0.0 / -26.4 / 0.0 | 0.020 | beyond_gaia_baseline | – |
 | TIC16728252.01 | B | 4.8524 | 1533.2 | 0.7 | timing+astrometry+rv | -24.0 | 0.0 / -26.2 / 0.0 | 0.020 |  | – |
 | TIC144440290.01 | B | 15.0147 | 468.9 | 0.5 | astrometry+rv | -23.2 | – / -24.7 / 0.0 | 0.020 |  | – |
-| TIC350618622.01 | B | 52.9785 | 891.5 | 0.8 | timing+astrometry+rv | -21.6 | -0.0 / -23.9 / -0.0 | 0.020 | e_grid_edge;gaia_acceleration | – |
+| TIC350618622.01 | B | 52.9785 | 891.5 | 0.8 | timing+astrometry+rv | -21.6 | -0.0 / -23.9 / -0.0 | 0.020 | e_grid_edge | – |
 | TIC353871287.01 | B | 3.1756 | 1748.8 | 0.8 | timing+astrometry+rv | -21.3 | -0.4 / -19.1 / -0.3 | 0.020 | e_grid_edge;alias_ambiguous | 2424.9 |
 | TIC219403686.01 | B | 0.7602 | 1111.9 | 0.4 | timing+rv | -21.2 | 0.0 / – / -21.8 | 0.020 |  | 1121.8 |
-| TIC301741193.01 | B | 6.8574 | 3000.0 | 0.4 | astrometry+rv | -21.1 | – / -22.5 / 0.0 | 0.020 | longer_than_data;beyond_gaia_baseline;gaia_acceleration | – |
-| TIC308015513.01 | B | 4.3257 | 44.0 | 0.8 | timing+astrometry+rv | -20.5 | 0.0 / -22.9 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration;alias_ambiguous | – |
-| TIC270219706.01 | B | 0.5132 | 4.5 | 0.8 | astrometry+rv | -19.8 | – / -21.2 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration;alias_ambiguous | – |
-| TIC202291965.01 | B | 1.5297 | 13.0 | 0.8 | timing+astrometry+rv | -19.3 | 0.0 / -21.6 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration;alias_ambiguous | – |
+| TIC301741193.01 | B | 6.8574 | 3000.0 | 0.4 | astrometry+rv | -21.1 | – / -22.5 / 0.0 | 0.020 | longer_than_data;beyond_gaia_baseline | – |
+| TIC308015513.01 | B | 4.3257 | 44.0 | 0.8 | timing+astrometry+rv | -20.5 | 0.0 / -22.9 / 0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
+| TIC270219706.01 | B | 0.5132 | 4.5 | 0.8 | astrometry+rv | -19.8 | – / -21.2 / 0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
+| TIC202291965.01 | B | 1.5297 | 13.0 | 0.8 | timing+astrometry+rv | -19.3 | 0.0 / -21.6 / 0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC1449640.01 | B | 3.5018 | 25.1 | 0.3 | timing+astrometry+rv | -19.1 | 0.0 / -20.1 / -0.0 | 0.020 | alias_ambiguous | – |
-| TIC262758522.01 | B | 12.3238 | 205.4 | 0.8 | astrometry+rv | -18.4 | – / -19.5 / -0.0 | 0.020 | e_grid_edge;gaia_acceleration;alias_ambiguous | – |
-| TIC96106862.01 | B | 5.3798 | 50.0 | 0.8 | timing+astrometry+rv | -18.3 | 0.0 / -20.9 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration | – |
-| TIC164554097.01 | B | 9.7266 | 99.9 | 0.1 | timing+astrometry+rv | -18.2 | 0.0 / -20.7 / 0.0 | 0.020 | gaia_acceleration | – |
+| TIC262758522.01 | B | 12.3238 | 205.4 | 0.8 | astrometry+rv | -18.4 | – / -19.5 / -0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
+| TIC96106862.01 | B | 5.3798 | 50.0 | 0.8 | timing+astrometry+rv | -18.3 | 0.0 / -20.9 / 0.0 | 0.020 | e_grid_edge | – |
+| TIC164554097.01 | B | 9.7266 | 99.9 | 0.1 | timing+astrometry+rv | -18.2 | 0.0 / -20.7 / 0.0 | 0.020 |  | – |
 | TIC138171285.01 | B | 21.4976 | 384.5 | 0.8 | astrometry+rv | -17.8 | – / -18.5 / -0.0 | 0.020 | e_grid_edge | – |
 | TIC196433833.01 | B | 23.8403 | 330.9 | 0.8 | astrometry+rv | -17.6 | – / -17.0 / -0.9 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC446872386.01 | B | 13.0807 | 1744.3 | 0.6 | timing+astrometry+rv | -17.5 | -0.6 / -17.9 / 0.0 | 0.020 |  | – |
-| TIC34145330.01 | B | 0.6405 | 5.5 | 0.8 | timing+astrometry+rv | -17.1 | 0.0 / -19.8 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration;alias_ambiguous | – |
+| TIC34145330.01 | B | 0.6405 | 5.5 | 0.8 | timing+astrometry+rv | -17.1 | 0.0 / -19.8 / 0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC286355915.01 | B | 4.0767 | 129.2 | 0.1 | timing+astrometry+rv | -17.0 | -0.0 / -18.2 / 0.0 | 0.020 | alias_ambiguous | – |
-| TIC286923464.01 | B | 6.1350 | 2564.0 | 0.3 | timing+astrometry+rv | -16.4 | -0.0 / -16.6 / -0.1 | 0.020 | beyond_gaia_baseline;gaia_acceleration | – |
+| TIC286923464.01 | B | 6.1350 | 2564.0 | 0.3 | timing+astrometry+rv | -16.4 | -0.0 / -16.6 / -0.1 | 0.020 | beyond_gaia_baseline | – |
 | TIC423387084.01 | B | 0.7408 | 4.3 | 0.2 | timing+astrometry+rv | -15.7 | -0.0 / -12.8 / -0.9 | 0.039 | alias_ambiguous | 2502.5 |
-| TIC117516791.01 | B | 19.4501 | 2716.3 | 0.8 | astrometry+rv | -15.6 | – / -16.5 / -0.0 | 0.020 | longer_than_data;e_grid_edge;beyond_gaia_baseline;gaia_acceleration | – |
+| TIC117516791.01 | B | 19.4501 | 2716.3 | 0.8 | astrometry+rv | -15.6 | – / -16.5 / -0.0 | 0.020 | longer_than_data;e_grid_edge;beyond_gaia_baseline | – |
 | TIC121122016.01 | B | 13.9955 | 100.7 | 0.6 | timing+astrometry+rv | -15.6 | 0.0 / -18.1 / 0.0 | 0.020 |  | – |
 | TIC367448265.01 | B | 1.8655 | 226.4 | 0.8 | timing+astrometry+rv | -14.6 | 0.0 / -14.8 / -0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC300293197.01 | B | 13.1176 | 67.4 | 0.4 | timing+rv | -14.5 | 0.0 / – / -16.1 | 0.020 |  | – |
 | TIC58018570.01 | B | 2.0297 | 10.4 | 0.3 | timing+astrometry+rv | -14.1 | 0.0 / -15.7 / 0.0 | 0.020 | alias_ambiguous | – |
 | TIC157999789.01 | B | 26.1409 | 153.9 | 0.8 | timing+astrometry+rv | -13.7 | -0.0 / -14.6 / -0.1 | 0.020 | e_grid_edge | – |
-| TIC142262969.01 | B | 15.5149 | 163.2 | 0.8 | astrometry+rv | -13.4 | – / -14.3 / -0.0 | 0.020 | e_grid_edge;gaia_acceleration;alias_ambiguous | – |
+| TIC142262969.01 | B | 15.5149 | 163.2 | 0.8 | astrometry+rv | -13.4 | – / -14.3 / -0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC142852841.01 | B | 3.4208 | 204.9 | 0.8 | timing+astrometry+rv | -13.1 | -0.0 / -13.6 / 0.0 | 0.039 | e_grid_edge | – |
-| TIC451211626.01 | B | 2.4527 | 1737.2 | 0.4 | timing+astrometry | -13.1 | 0.0 / -13.9 / – | 0.020 | gaia_acceleration | – |
+| TIC451211626.01 | B | 2.4527 | 1737.2 | 0.4 | timing+astrometry | -13.1 | 0.0 / -13.9 / – | 0.020 |  | – |
 | TIC8669966.01 | B | 3.3943 | 1099.5 | 0.8 | timing+astrometry+rv | -12.3 | 0.0 / -13.4 / -0.0 | 0.020 | e_grid_edge;alias_ambiguous | 1138.0 |
 | TIC290170195.01 | B | 0.2089 | 4.0 | 0.3 | astrometry+rv | -12.0 | – / -11.0 / -0.0 | 0.020 | alias_ambiguous | 6066.1 |
 | TIC230050959.01 | B | 2.2345 | 3000.0 | 0.4 | astrometry+rv | -11.9 | – / -13.2 / 0.0 | 0.020 | longer_than_data;beyond_gaia_baseline;alias_ambiguous | – |
-| TIC63126950.01 | B | 30.2993 | 455.6 | 0.8 | astrometry+rv | -11.8 | – / -12.2 / -0.1 | 0.020 | e_grid_edge;gaia_acceleration | – |
-| TIC454855280.01 | B | 7.9614 | 100.0 | 0.8 | timing+astrometry+rv | -11.7 | -0.0 / -13.4 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration;alias_ambiguous | – |
+| TIC63126950.01 | B | 30.2993 | 455.6 | 0.8 | astrometry+rv | -11.8 | – / -12.2 / -0.1 | 0.020 | e_grid_edge | – |
+| TIC454855280.01 | B | 7.9614 | 100.0 | 0.8 | timing+astrometry+rv | -11.7 | -0.0 / -13.4 / 0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC93053299.01 | B | 0.4111 | 1478.3 | 0.8 | timing+astrometry+rv | -11.7 | -0.0 / -11.7 / 0.0 | 0.020 | e_grid_edge;alias_ambiguous | 2031.6 |
 | TIC396170777.01 | B | 6.5656 | 43.1 | 0.4 | timing+astrometry+rv | -11.5 | 0.0 / -13.3 / 0.0 | 0.020 |  | – |
-| TIC269701147.01 | B | 8.8803 | 1818.2 | 0.3 | timing+astrometry+rv | -11.3 | -0.0 / -13.1 / 0.0 | 0.020 | gaia_acceleration | – |
+| TIC269701147.01 | B | 8.8803 | 1818.2 | 0.3 | timing+astrometry+rv | -11.3 | -0.0 / -13.1 / 0.0 | 0.020 |  | – |
 | TIC197887879.01 | B | 14.5286 | 255.6 | 0.8 | astrometry+rv | -11.2 | – / -11.8 / -0.0 | 0.020 | e_grid_edge | – |
 | TIC10467747.01 | B | 0.3026 | 2.1 | 0.8 | timing+astrometry+rv | -11.0 | -0.1 / -10.0 / 0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC270517432.01 | B | 33.8466 | 228.0 | 0.8 | astrometry+rv | -10.8 | – / -11.6 / -0.0 | 0.020 | e_grid_edge | – |
 | TIC267195931.01 | B | 4.3702 | 78.0 | 0.3 | timing+rv | -10.2 | 0.0 / – / -11.5 | 0.039 |  | – |
 | TIC136317809.01 | B | 2.7912 | 38.7 | 0.2 | timing+rv | -10.0 | 0.0 / – / -11.4 | 0.020 |  | – |
-| TIC356978132.01 | B | 60.1841 | 872.5 | 0.8 | astrometry+rv | -10.0 | – / -10.9 / -0.0 | 0.020 | e_grid_edge;gaia_acceleration;alias_ambiguous | – |
-| TIC259006174.01 | B | 1.9396 | 1350.8 | 0.5 | timing+astrometry+rv | -9.6 | 0.0 / -10.7 / 0.0 | 0.020 | gaia_acceleration;alias_ambiguous | – |
+| TIC356978132.01 | B | 60.1841 | 872.5 | 0.8 | astrometry+rv | -10.0 | – / -10.9 / -0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
+| TIC259006174.01 | B | 1.9396 | 1350.8 | 0.5 | timing+astrometry+rv | -9.6 | 0.0 / -10.7 / 0.0 | 0.020 | alias_ambiguous | – |
 | TIC9033144.01 | B | 14.1451 | 105.3 | 0.7 | astrometry+rv | -9.6 | – / -10.0 / -0.0 | 0.020 |  | – |
 | TIC258389327.01 | B | 26.5457 | 172.6 | 0.8 | timing+astrometry+rv | -9.4 | -0.0 / -10.3 / -0.0 | 0.020 | e_grid_edge | – |
 | TIC28051929.01 | B | 13.6356 | 160.7 | 0.8 | astrometry+rv | -9.2 | – / -8.5 / -0.6 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC199688472.01 | B | 1.4412 | 1397.6 | 0.3 | timing+rv | -9.2 | 0.0 / – / -10.4 | 0.020 | alias_ambiguous | 1466.3 |
 | TIC459809633.01 | B | 0.5095 | 6.7 | 0.6 | timing+astrometry | -9.0 | -0.0 / -8.0 / – | 0.020 | alias_ambiguous | – |
-| TIC268766053.01 | B | 6.6197 | 1436.3 | 0.7 | timing+astrometry+rv | -8.7 | -0.0 / -10.3 / 0.0 | 0.020 | gaia_acceleration;alias_ambiguous | – |
+| TIC268766053.01 | B | 6.6197 | 1436.3 | 0.7 | timing+astrometry+rv | -8.7 | -0.0 / -10.3 / 0.0 | 0.020 | alias_ambiguous | – |
 | TIC365070128.01 | B | 7.2515 | 41.6 | 0.7 | astrometry+rv | -8.6 | – / -9.8 / 0.0 | 0.039 | alias_ambiguous | – |
 | TIC312102715.01 | B | 0.9937 | 767.4 | 0.8 | timing+astrometry | -8.6 | 0.0 / -9.7 / – | 0.020 | e_grid_edge;alias_ambiguous | 765.5 |
 | TIC24935204.01 | B | 13.4448 | 2101.8 | 0.8 | astrometry+rv | -8.6 | – / -9.4 / -0.0 | 0.020 | longer_than_data;e_grid_edge;beyond_gaia_baseline | – |
 | TIC311183180.01 | B | 13.2498 | 147.0 | 0.4 | astrometry+rv | -8.5 | – / -7.2 / -1.2 | 0.020 | alias_ambiguous | – |
 | TIC1003831.01 | B | 1.6511 | 23.8 | 0.7 | astrometry+rv | -8.5 | – / -8.9 / -0.0 | 0.020 |  | – |
-| TIC122446076.01 | B | 1.5195 | 100.6 | 0.8 | timing+astrometry+rv | -8.5 | 0.0 / -10.4 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration;alias_ambiguous | – |
+| TIC122446076.01 | B | 1.5195 | 100.6 | 0.8 | timing+astrometry+rv | -8.5 | 0.0 / -10.4 / 0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC394881270.01 | B | 4.8304 | 805.8 | 0.8 | timing+astrometry | -8.5 | -0.8 / -6.8 / – | 0.020 | e_grid_edge | – |
 | TIC453012065.01 | B | 13.4476 | 1142.7 | 0.6 | astrometry+rv | -8.4 | – / -7.6 / -0.7 | 0.020 | alias_ambiguous | – |
 | TIC162035117.01 | B | 13.1500 | 199.6 | 0.8 | astrometry+rv | -8.3 | – / -8.8 / -0.0 | 0.020 | e_grid_edge | – |
-| TIC120896927.01 | B | 4.7580 | 58.7 | 0.8 | timing+astrometry+rv | -8.2 | -0.0 / -8.3 / -0.0 | 0.020 | e_grid_edge;gaia_acceleration;alias_ambiguous | – |
+| TIC120896927.01 | B | 4.7580 | 58.7 | 0.8 | timing+astrometry+rv | -8.2 | -0.0 / -8.3 / -0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC11286209.01 | B | 1.1909 | 9.9 | 0.8 | timing+astrometry+rv | -8.1 | -0.0 / -6.2 / -0.3 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC88118399.01 | B | 0.2478 | 58.5 | 0.3 | timing+astrometry+rv | -8.0 | -0.7 / -0.0 / -4.2 | 0.020 |  | 8.3 |
 | TIC307433122.01 | B | 27.8514 | 238.4 | 0.6 | timing+astrometry+rv | -8.0 | -0.0 / -9.4 / -0.0 | 0.020 |  | – |
@@ -698,18 +696,18 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC350141132.01 | B | 4.6089 | 32.1 | 0.7 | astrometry+rv | -6.6 | – / -0.7 / -5.6 | 0.039 | alias_ambiguous | – |
 | TIC27112021.01 | B | 0.4080 | 3000.0 | 0.7 | timing+rv | -6.5 | 0.0 / – / -7.8 | 0.020 | longer_than_data;beyond_gaia_baseline;alias_ambiguous | – |
 | TIC173077938.01 | B | 0.6485 | 11.6 | 0.8 | timing+astrometry+rv | -6.3 | -0.0 / -3.3 / -0.4 | 0.020 | e_grid_edge;alias_ambiguous | 10.6 |
-| TIC248074315.01 | B | 15.7232 | 163.7 | 0.8 | astrometry+rv | -6.2 | – / -6.3 / -0.1 | 0.020 | e_grid_edge;gaia_acceleration | – |
-| TIC257691369.01 | B | 85.8516 | 1833.1 | 0.4 | astrometry+rv | -6.0 | – / -6.0 / -0.5 | 0.020 | gaia_acceleration | – |
+| TIC248074315.01 | B | 15.7232 | 163.7 | 0.8 | astrometry+rv | -6.2 | – / -6.3 / -0.1 | 0.020 | e_grid_edge | – |
+| TIC257691369.01 | B | 85.8516 | 1833.1 | 0.4 | astrometry+rv | -6.0 | – / -6.0 / -0.5 | 0.020 |  | – |
 | TIC138333980.01 | B | 17.8883 | 330.0 | 0.8 | astrometry+rv | -6.0 | – / -6.2 / -0.0 | 0.020 | e_grid_edge | – |
 | TIC382067804.01 | B | 26.1313 | 933.5 | 0.7 | timing+astrometry+rv | -6.0 | -0.0 / -5.2 / -0.7 | 0.020 | alias_ambiguous | – |
-| TIC193994472.01 | B | 6.3517 | 100.8 | 0.8 | timing+astrometry+rv | -5.9 | -0.9 / -4.9 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration;alias_ambiguous | – |
-| TIC4247738.01 | B | 1.3023 | 1948.7 | 0.8 | timing+astrometry | -5.9 | -0.0 / -5.2 / – | 0.020 | e_grid_edge;beyond_gaia_baseline;gaia_acceleration;alias_ambiguous | – |
-| TIC13062697.01 | B | 4.8427 | 24.8 | 0.2 | astrometry+rv | -5.9 | – / -0.1 / -5.8 | 0.020 | gaia_acceleration;alias_ambiguous | – |
+| TIC193994472.01 | B | 6.3517 | 100.8 | 0.8 | timing+astrometry+rv | -5.9 | -0.9 / -4.9 / 0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
+| TIC4247738.01 | B | 1.3023 | 1948.7 | 0.8 | timing+astrometry | -5.9 | -0.0 / -5.2 / – | 0.020 | e_grid_edge;beyond_gaia_baseline;alias_ambiguous | – |
+| TIC13062697.01 | B | 4.8427 | 24.8 | 0.2 | astrometry+rv | -5.9 | – / -0.1 / -5.8 | 0.020 | alias_ambiguous | – |
 | TIC1129452.01 | B | 0.7140 | 57.5 | 0.8 | timing+astrometry+rv | -5.8 | -0.0 / -0.0 / -4.6 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC101547609.01 | B | 21.4543 | 109.4 | 0.8 | astrometry+rv | -5.7 | – / -6.2 / -0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC25354620.01 | B | 5.0234 | 56.5 | 0.4 | astrometry+rv | -5.6 | – / -0.0 / -6.8 | 0.020 | alias_ambiguous | – |
 | TIC407661994.01 | B | 25.1116 | 392.3 | 0.4 | timing+astrometry+rv | -5.6 | -0.0 / -0.0 / -6.7 | 0.039 |  | – |
-| TIC120893542.01 | B | 11.2580 | 334.3 | 0.8 | timing+astrometry+rv | -5.5 | 0.0 / -5.7 / -0.2 | 0.020 | e_grid_edge;gaia_acceleration;alias_ambiguous | – |
+| TIC120893542.01 | B | 11.2580 | 334.3 | 0.8 | timing+astrometry+rv | -5.5 | 0.0 / -5.7 / -0.2 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC272532173.01 | B | 3.2740 | 2170.1 | 0.6 | timing+astrometry+rv | -5.5 | 0.0 / -5.1 / -0.3 | 0.020 | beyond_gaia_baseline | – |
 | TIC319558164.01 | B | 8.9799 | 103.0 | 0.7 | timing+astrometry+rv | -5.4 | -0.0 / -4.9 / -0.0 | 0.020 | alias_ambiguous | – |
 | TIC89045042.01 | B | 12.6428 | 1293.7 | 0.8 | timing+astrometry+rv | -5.4 | -0.4 / -4.5 / -0.0 | 0.020 | e_grid_edge | – |
@@ -718,26 +716,26 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC97833468.01 | B | 2.2836 | 12.6 | 0.4 | timing+astrometry+rv | -5.2 | 0.0 / -0.0 / -6.4 | 0.020 | alias_ambiguous | – |
 | TIC356641568.01 | B | 11.4955 | 1528.1 | 0.7 | astrometry+rv | -5.0 | – / -0.1 / -5.3 | 0.020 | alias_ambiguous | – |
 | TIC391550834.01 | B | 3.6017 | 19.1 | 0.2 | astrometry+rv | -5.0 | – / -4.0 / -0.3 | 0.020 | alias_ambiguous | – |
-| TIC57297550.01 | B | 0.3822 | 16.7 | 0.5 | timing+astrometry+rv | -4.9 | -0.2 / -1.6 / -0.0 | 0.020 | gaia_acceleration;alias_ambiguous | 281.3 |
+| TIC57297550.01 | B | 0.3822 | 16.7 | 0.5 | timing+astrometry+rv | -4.9 | -0.2 / -1.6 / -0.0 | 0.020 | alias_ambiguous | 281.3 |
 | TIC279537689.01 | B | 11.5709 | 229.3 | 0.8 | astrometry+rv | -4.9 | – / -4.4 / -0.2 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC271773721.01 | B | 21.5705 | 235.6 | 0.8 | astrometry+rv | -4.8 | – / -4.9 / -0.1 | 0.020 | e_grid_edge | – |
 | TIC138857475.01 | B | 12.9378 | 70.4 | 0.8 | astrometry+rv | -4.7 | – / -5.4 / -0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
-| TIC422920321.01 | B | 30.8483 | 269.3 | 0.8 | astrometry+rv | -4.7 | – / -4.1 / -0.7 | 0.020 | e_grid_edge;gaia_acceleration;alias_ambiguous | – |
+| TIC422920321.01 | B | 30.8483 | 269.3 | 0.8 | astrometry+rv | -4.7 | – / -4.1 / -0.7 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC281948821.01 | B | 0.1121 | 1.4 | 0.2 | timing+astrometry | -4.7 | 0.0 / -5.5 / – | 0.020 |  | – |
 | TIC233282561.01 | B | 1.6028 | 17.4 | 0.8 | timing+astrometry+rv | -4.6 | -1.1 / 0.0 / -3.2 | 0.039 | e_grid_edge;alias_ambiguous | – |
-| TIC443055162.01 | B | 8.1676 | 60.6 | 0.8 | astrometry+rv | -4.6 | – / -5.4 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration;alias_ambiguous | – |
+| TIC443055162.01 | B | 8.1676 | 60.6 | 0.8 | astrometry+rv | -4.6 | – / -5.4 / 0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC317839169.01 | B | 4.6689 | 72.2 | 0.4 | timing+astrometry+rv | -4.5 | -0.1 / -1.5 / -1.3 | 0.039 | alias_ambiguous | – |
 | TIC461662295.01 | B | 20.5446 | 116.7 | 0.5 | astrometry+rv | -4.5 | – / -3.3 / -1.1 | 0.020 |  | – |
 | TIC19271382.01 | B | 2.5883 | 34.8 | 0.8 | timing+astrometry+rv | -4.5 | -0.0 / -5.2 / 0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
-| TIC288507910.01 | B | 16.6955 | 1817.3 | 0.4 | timing+astrometry+rv | -4.5 | 0.0 / -4.9 / -0.1 | 0.039 | gaia_acceleration;alias_ambiguous | – |
+| TIC288507910.01 | B | 16.6955 | 1817.3 | 0.4 | timing+astrometry+rv | -4.5 | 0.0 / -4.9 / -0.1 | 0.039 | alias_ambiguous | – |
 | TIC103573024.01 | B | 21.5566 | 2290.6 | 0.8 | astrometry+rv | -4.4 | – / -4.6 / -0.0 | 0.020 | longer_than_data;e_grid_edge;beyond_gaia_baseline | – |
 | TIC379783522.01 | B | 2.4501 | 33.0 | 0.7 | timing+rv | -4.4 | 0.0 / – / -5.6 | 0.020 | alias_ambiguous | – |
 | TIC420962954.01 | B | 0.9970 | 143.8 | 0.2 | timing+astrometry+rv | -4.3 | -0.0 / 0.0 / -5.4 | 0.039 | alias_ambiguous | – |
 | TIC343667351.01 | B | 1.5422 | 14.3 | 0.8 | timing+astrometry+rv | -4.3 | 0.0 / -2.6 / -1.2 | 0.039 | e_grid_edge;alias_ambiguous | – |
-| TIC92594505.01 | B | 22.8700 | 689.4 | 0.8 | astrometry+rv | -4.2 | – / -1.2 / -3.1 | 0.020 | e_grid_edge;gaia_acceleration;alias_ambiguous | – |
+| TIC92594505.01 | B | 22.8700 | 689.4 | 0.8 | astrometry+rv | -4.2 | – / -1.2 / -3.1 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC165470014.01 | B | 18.9510 | 390.1 | 0.8 | astrometry+rv | -3.9 | – / -4.3 / -0.0 | 0.039 | e_grid_edge | – |
 | TIC343127696.01 | B | 4.6723 | 24.9 | 0.8 | timing+astrometry | -3.9 | 0.0 / -4.7 / – | 0.020 | e_grid_edge;alias_ambiguous | – |
-| TIC362043085.01 | B | 6.8616 | 55.8 | 0.7 | astrometry+rv | -3.8 | – / -3.8 / -0.0 | 0.020 | gaia_acceleration;alias_ambiguous | – |
+| TIC362043085.01 | B | 6.8616 | 55.8 | 0.7 | astrometry+rv | -3.8 | – / -3.8 / -0.0 | 0.020 | alias_ambiguous | – |
 | TIC302668828.01 | B | 5.5076 | 191.9 | 0.8 | timing+astrometry+rv | -3.8 | -0.0 / -4.4 / 0.0 | 0.039 | e_grid_edge;alias_ambiguous | – |
 | TIC286169068.01 | B | 0.4146 | 295.1 | 0.4 | timing+astrometry+rv | -3.8 | -0.7 / 0.0 / -2.4 | 0.020 | alias_ambiguous | – |
 | TIC56912737.01 | B | 20.6830 | 151.8 | 0.8 | astrometry+rv | -3.7 | – / -4.6 / -0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
@@ -793,13 +791,13 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC237915523.01 | T | 0.3323 | 2310.3 | 0.7 | timing+astrometry+rv | -606.1 | -613.9 / 0.0 / 0.0 | 0.020 | beyond_gaia_baseline | – |
 | TIC441734144.01 | T | 0.3254 | 1137.9 | 0.8 | timing+astrometry+rv | -587.6 | -594.8 / 0.0 / 0.0 | 0.020 | e_grid_edge | – |
 | TIC124205037.01 | T | 0.3327 | 244.3 | 0.8 | timing+astrometry+rv | -583.7 | -591.0 / 0.0 / 0.0 | 0.020 | e_grid_edge | – |
-| TIC158389967.01 | T | 0.3927 | 390.8 | 0.1 | timing+astrometry+rv | -561.5 | -566.6 / -0.0 / 0.0 | 0.020 | gaia_acceleration | – |
+| TIC158389967.01 | T | 0.3927 | 390.8 | 0.1 | timing+astrometry+rv | -561.5 | -566.6 / -0.0 / 0.0 | 0.020 |  | – |
 | TIC441764197.01 | T | 0.2729 | 347.3 | 0.7 | timing+astrometry | -554.3 | -559.7 / 0.0 / – | 0.020 |  | – |
-| TIC219244444.01 | T | 0.3037 | 1636.6 | 0.8 | timing+astrometry | -541.2 | -545.3 / 0.0 / – | 0.020 | e_grid_edge;gaia_acceleration | – |
+| TIC219244444.01 | T | 0.3037 | 1636.6 | 0.8 | timing+astrometry | -541.2 | -545.3 / 0.0 / – | 0.020 | e_grid_edge | – |
 | TIC393978805.01 | T | 0.4218 | 122.1 | 0.2 | timing+rv | -540.3 | -543.2 / – / 0.0 | 0.020 |  | – |
 | TIC166660531.01 | T | 0.3432 | 96.5 | 0.2 | timing+astrometry+rv | -539.8 | -548.2 / 0.0 / 0.0 | 0.020 |  | – |
 | TIC230478637.01 | T | 0.6677 | 582.6 | 0.8 | timing+astrometry+rv | -521.5 | -529.2 / 0.0 / 0.0 | 0.020 | e_grid_edge | – |
-| TIC198313291.01 | T | 0.3067 | 556.8 | 0.6 | timing+astrometry+rv | -511.7 | -517.7 / 0.0 / 0.0 | 0.020 | gaia_acceleration | – |
+| TIC198313291.01 | T | 0.3067 | 556.8 | 0.6 | timing+astrometry+rv | -511.7 | -517.7 / 0.0 / 0.0 | 0.020 |  | – |
 | TIC140757590.01 | T | 0.4184 | 588.3 | 0.1 | timing+astrometry+rv | -508.2 | -516.0 / 0.0 / 0.0 | 0.020 |  | – |
 | TIC159510983.01 | T | 0.3243 | 350.4 | 0.5 | timing+astrometry+rv | -506.4 | -513.7 / 0.0 / 0.0 | 0.020 |  | – |
 | TIC417118871.01 | T | 0.2822 | 1184.5 | 0.3 | timing+astrometry+rv | -483.0 | -489.5 / 0.0 / 0.0 | 0.020 |  | – |
@@ -808,7 +806,7 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC146879345.01 | T | 3.0135 | 71.3 | 0.2 | timing+rv | -451.7 | -451.2 / – / -1.1 | 0.020 |  | – |
 | TIC382266319.01 | T | 0.3443 | 2007.9 | 0.7 | timing+astrometry+rv | -416.7 | -424.4 / 0.0 / 0.0 | 0.020 | beyond_gaia_baseline | – |
 | TIC164782264.01 | T | 0.4440 | 1128.4 | 0.8 | timing+astrometry+rv | -403.3 | -410.3 / 0.0 / 0.0 | 0.020 | e_grid_edge | – |
-| TIC280033934.01 | T | 0.2788 | 586.3 | 0.6 | timing+astrometry+rv | -392.8 | -400.9 / 0.0 / 0.0 | 0.020 | gaia_acceleration | – |
+| TIC280033934.01 | T | 0.2788 | 586.3 | 0.6 | timing+astrometry+rv | -392.8 | -400.9 / 0.0 / 0.0 | 0.020 |  | – |
 | TIC167338355.01 | T | 0.2884 | 1387.0 | 0.8 | timing+rv | -386.0 | -388.0 / – / 0.0 | 0.020 | e_grid_edge | – |
 | TIC310169616.01 | T | 0.4117 | 138.6 | 0.2 | timing+astrometry+rv | -385.8 | -392.9 / 0.0 / 0.0 | 0.020 |  | – |
 | TIC272841995.01 | T | 0.4453 | 1399.3 | 0.5 | timing+rv | -385.5 | -386.3 / – / -0.0 | 0.020 |  | – |
@@ -835,7 +833,7 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC293081694.01 | T | 1.2561 | 352.5 | 0.7 | timing+astrometry+rv | -259.9 | -262.0 / 0.0 / -0.8 | 0.020 | alias_ambiguous | – |
 | TIC394006752.01 | T | 0.4549 | 574.0 | 0.8 | timing+astrometry+rv | -248.6 | -255.2 / 0.0 / 0.0 | 0.020 | e_grid_edge | – |
 | TIC389916225.01 | T | 0.5509 | 1500.8 | 0.7 | timing+astrometry+rv | -248.1 | -253.2 / 0.0 / 0.0 | 0.020 |  | – |
-| TIC193553960.01 | T | 0.4141 | 71.3 | 0.5 | timing+astrometry+rv | -247.4 | -254.0 / 0.0 / 0.0 | 0.020 | gaia_acceleration;alias_ambiguous | – |
+| TIC193553960.01 | T | 0.4141 | 71.3 | 0.5 | timing+astrometry+rv | -247.4 | -254.0 / 0.0 / 0.0 | 0.020 | alias_ambiguous | – |
 | TIC224607716.01 | T | 0.5108 | 7.4 | 0.1 | timing+astrometry+rv | -247.2 | -250.6 / 0.0 / -0.0 | 0.020 |  | 73.6 |
 | TIC312160410.01 | T | 0.3023 | 156.7 | 0.2 | timing+astrometry+rv | -245.2 | -250.8 / 0.0 / 0.0 | 0.020 |  | – |
 | TIC229676244.01 | T | 0.1060 | 1.0 | 0.1 | timing+astrometry+rv | -241.7 | -248.9 / 0.0 / 0.0 | 0.020 |  | – |
@@ -852,7 +850,7 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC193770329.01 | T | 0.3163 | 341.2 | 0.8 | timing+astrometry+rv | -190.8 | -197.7 / 0.0 / 0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC158218818.01 | T | 0.4239 | 946.5 | 0.8 | timing+astrometry+rv | -190.0 | -196.5 / 0.0 / 0.0 | 0.020 | e_grid_edge | – |
 | TIC281498280.01 | T | 0.7506 | 360.3 | 0.8 | timing+astrometry+rv | -186.5 | -191.4 / 0.0 / 0.0 | 0.020 | e_grid_edge | – |
-| TIC243319567.01 | T | 0.4393 | 1157.4 | 0.8 | timing+astrometry+rv | -182.7 | -186.9 / 0.0 / -0.0 | 0.020 | e_grid_edge;gaia_acceleration | – |
+| TIC243319567.01 | T | 0.4393 | 1157.4 | 0.8 | timing+astrometry+rv | -182.7 | -186.9 / 0.0 / -0.0 | 0.020 | e_grid_edge | – |
 | TIC165184400.01 | T | 0.6650 | 240.4 | 0.3 | timing+astrometry+rv | -179.3 | -186.0 / 0.0 / 0.0 | 0.020 |  | – |
 | TIC355635441.01 | T | 0.3926 | 251.0 | 0.8 | timing+rv | -176.8 | -178.2 / – / 0.0 | 0.020 | e_grid_edge | – |
 | TIC231809798.01 | T | 0.9057 | 1410.3 | 0.8 | timing+astrometry+rv | -174.9 | -180.1 / 0.0 / 0.0 | 0.020 | e_grid_edge | – |
@@ -865,7 +863,7 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC263078276.01 | T | 0.2840 | 226.0 | 0.6 | timing+astrometry+rv | -159.6 | -164.6 / 0.0 / 0.0 | 0.020 | alias_ambiguous | – |
 | TIC167694820.01 | T | 0.5222 | 205.8 | 0.7 | timing+astrometry+rv | -151.0 | -156.4 / 0.0 / 0.0 | 0.020 |  | – |
 | TIC202490797.01 | T | 3.3926 | 595.1 | 0.6 | timing+astrometry+rv | -150.8 | -153.3 / -0.2 / -0.0 | 0.020 |  | 3283.1 |
-| TIC137975907.01 | T | 1.7033 | 499.5 | 0.8 | timing+astrometry+rv | -138.8 | -142.2 / 0.0 / -0.0 | 0.020 | e_grid_edge;gaia_acceleration;alias_ambiguous | – |
+| TIC137975907.01 | T | 1.7033 | 499.5 | 0.8 | timing+astrometry+rv | -138.8 | -142.2 / 0.0 / -0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC232634196.01 | T | 1.2511 | 570.7 | 0.4 | timing+astrometry+rv | -138.7 | -144.9 / 0.0 / 0.0 | 0.039 |  | – |
 | TIC359677968.01 | T | 0.6175 | 1274.9 | 0.6 | timing+astrometry+rv | -138.4 | -144.0 / 0.0 / 0.0 | 0.020 |  | – |
 | TIC180724703.01 | T | 1.1226 | 2349.1 | 0.8 | timing+astrometry+rv | -135.8 | -137.5 / -1.1 / 0.0 | 0.020 | e_grid_edge;beyond_gaia_baseline | – |
@@ -878,17 +876,17 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC388129029.01 | T | 0.2973 | 564.1 | 0.8 | timing+astrometry+rv | -128.0 | -133.7 / 0.0 / 0.0 | 0.039 | e_grid_edge;alias_ambiguous | – |
 | TIC418532689.01 | T | 0.3804 | 790.6 | 0.8 | timing+astrometry | -127.0 | -128.2 / -0.0 / – | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC243352373.01 | T | 0.3343 | 371.2 | 0.8 | timing+astrometry+rv | -126.7 | -131.8 / 0.0 / 0.0 | 0.020 | e_grid_edge | – |
-| TIC382512330.01 | T | 0.8911 | 590.6 | 0.8 | timing+astrometry+rv | -126.1 | -129.1 / -0.1 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration | – |
+| TIC382512330.01 | T | 0.8911 | 590.6 | 0.8 | timing+astrometry+rv | -126.1 | -129.1 / -0.1 / 0.0 | 0.020 | e_grid_edge | – |
 | TIC116484192.01 | T | 0.2765 | 333.9 | 0.5 | timing+astrometry+rv | -123.5 | -128.9 / 0.0 / 0.0 | 0.020 |  | – |
 | TIC157175641.01 | T | 0.3702 | 271.2 | 0.7 | timing+astrometry+rv | -123.0 | -128.0 / 0.0 / 0.0 | 0.020 | alias_ambiguous | – |
 | TIC308451526.01 | T | 0.7897 | 2294.9 | 0.8 | timing+astrometry+rv | -122.5 | -127.3 / 0.0 / 0.0 | 0.039 | e_grid_edge;beyond_gaia_baseline;alias_ambiguous | – |
 | TIC396486931.01 | T | 1.0238 | 579.6 | 0.5 | timing+rv | -121.0 | -120.2 / – / -0.5 | 0.020 | alias_ambiguous | – |
 | TIC274676647.01 | T | 0.3543 | 61.9 | 0.5 | timing+astrometry+rv | -119.7 | -125.6 / 0.0 / 0.0 | 0.020 | alias_ambiguous | – |
 | TIC239290086.01 | T | 0.3682 | 68.9 | 0.2 | timing+astrometry+rv | -119.4 | -123.3 / -0.0 / 0.0 | 0.020 |  | – |
-| TIC445181450.01 | T | 5.9625 | 551.2 | 0.8 | timing+astrometry+rv | -116.8 | -120.2 / -0.0 / -0.0 | 0.020 | e_grid_edge;gaia_acceleration;alias_ambiguous | – |
+| TIC445181450.01 | T | 5.9625 | 551.2 | 0.8 | timing+astrometry+rv | -116.8 | -120.2 / -0.0 / -0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC241578867.01 | T | 0.3441 | 42.7 | 0.2 | timing+astrometry+rv | -116.3 | -118.6 / 0.0 / -0.4 | 0.020 | alias_ambiguous | – |
 | TIC272622914.01 | T | 1.3157 | 424.8 | 0.8 | timing+astrometry+rv | -115.7 | -118.7 / -0.0 / 0.0 | 0.039 | e_grid_edge | – |
-| TIC188594653.01 | T | 0.3741 | 110.5 | 0.7 | timing+astrometry+rv | -115.6 | -120.7 / 0.0 / 0.0 | 0.039 | gaia_acceleration;alias_ambiguous | – |
+| TIC188594653.01 | T | 0.3741 | 110.5 | 0.7 | timing+astrometry+rv | -115.6 | -120.7 / 0.0 / 0.0 | 0.039 | alias_ambiguous | – |
 | TIC160492551.01 | T | 0.6075 | 162.0 | 0.8 | timing+astrometry+rv | -113.9 | -118.2 / 0.0 / -0.0 | 0.020 | e_grid_edge | – |
 | TIC394596952.01 | T | 0.2838 | 143.7 | 0.6 | timing+astrometry+rv | -113.5 | -119.0 / 0.0 / 0.0 | 0.020 | alias_ambiguous | – |
 | TIC263968694.01 | T | 1.5324 | 483.6 | 0.8 | timing+astrometry+rv | -110.0 | -116.1 / 0.0 / 0.0 | 0.020 | e_grid_edge | – |
@@ -925,9 +923,9 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC229461186.01 | T | 0.4027 | 1562.2 | 0.8 | timing+astrometry+rv | -69.2 | -74.2 / 0.0 / 0.0 | 0.020 | e_grid_edge | – |
 | TIC142409400.01 | T | 1.3869 | 1832.8 | 0.8 | timing+astrometry+rv | -68.3 | -72.6 / 0.0 / 0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC143234741.01 | T | 1.9180 | 3000.0 | 0.8 | timing+astrometry+rv | -67.9 | -72.8 / 0.0 / 0.0 | 0.020 | e_grid_edge;beyond_gaia_baseline;alias_ambiguous | – |
-| TIC288391801.01 | T | 0.3906 | 421.2 | 0.8 | timing+astrometry+rv | -67.7 | -72.5 / 0.0 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration | – |
+| TIC288391801.01 | T | 0.3906 | 421.2 | 0.8 | timing+astrometry+rv | -67.7 | -72.5 / 0.0 / 0.0 | 0.020 | e_grid_edge | – |
 | TIC352954787.01 | T | 0.7386 | 320.9 | 0.8 | timing+astrometry+rv | -67.4 | -72.3 / 0.0 / 0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
-| TIC402065927.01 | T | 0.6315 | 559.3 | 0.6 | timing+astrometry+rv | -66.2 | -71.2 / 0.0 / 0.0 | 0.020 | gaia_acceleration;alias_ambiguous | – |
+| TIC402065927.01 | T | 0.6315 | 559.3 | 0.6 | timing+astrometry+rv | -66.2 | -71.2 / 0.0 / 0.0 | 0.020 | alias_ambiguous | – |
 | TIC340782794.01 | T | 0.3799 | 1378.7 | 0.2 | timing+astrometry+rv | -65.3 | -69.8 / 0.0 / 0.0 | 0.020 |  | – |
 | TIC117515123.01 | T | 0.2595 | 118.1 | 0.8 | timing+rv | -65.2 | -67.2 / – / 0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC353939279.01 | T | 4.5267 | 655.8 | 0.6 | timing+astrometry+rv | -60.3 | -65.1 / 0.0 / 0.0 | 0.020 |  | – |
@@ -952,7 +950,7 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC421110675.01 | T | 0.3189 | 162.7 | 0.8 | timing+astrometry+rv | -47.3 | -49.7 / 0.0 / -0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC166606391.01 | T | 0.7672 | 76.9 | 0.2 | timing+astrometry | -46.5 | -47.9 / -0.0 / – | 0.020 | alias_ambiguous | – |
 | TIC164883253.01 | T | 0.3152 | 115.9 | 0.6 | timing+rv | -46.2 | -48.1 / – / 0.0 | 0.020 | alias_ambiguous | – |
-| TIC198457457.01 | T | 0.4035 | 532.0 | 0.1 | timing+astrometry+rv | -45.4 | -50.2 / 0.0 / 0.0 | 0.020 | gaia_acceleration | – |
+| TIC198457457.01 | T | 0.4035 | 532.0 | 0.1 | timing+astrometry+rv | -45.4 | -50.2 / 0.0 / 0.0 | 0.020 |  | – |
 | TIC158329676.01 | T | 3.0673 | 146.9 | 0.7 | timing+rv | -45.4 | -46.0 / – / -0.0 | 0.020 |  | – |
 | TIC380117288.01 | T | 1.4177 | 144.2 | 0.4 | timing+astrometry+rv | -43.7 | -46.4 / 0.0 / -0.0 | 0.039 | alias_ambiguous | 98.3 |
 | TIC309528896.01 | T | 1.8957 | 244.4 | 0.8 | timing+rv | -43.6 | -44.1 / – / -0.0 | 0.039 | e_grid_edge | – |
@@ -975,7 +973,7 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC233731070.01 | T | 1.1072 | 1246.2 | 0.6 | timing+astrometry+rv | -35.8 | -37.8 / -0.0 / 0.0 | 0.020 |  | – |
 | TIC25195864.01 | T | 0.7436 | 6.4 | 0.3 | timing+astrometry+rv | -35.3 | -39.2 / 0.0 / 0.0 | 0.020 |  | – |
 | TIC230386284.01 | T | 0.3415 | 721.2 | 0.8 | timing+rv | -33.2 | -34.5 / – / 0.0 | 0.039 | e_grid_edge | – |
-| TIC140066660.01 | T | 1.6643 | 16.4 | 0.2 | timing+astrometry+rv | -33.2 | -36.3 / 0.0 / 0.0 | 0.020 | gaia_acceleration;alias_ambiguous | – |
+| TIC140066660.01 | T | 1.6643 | 16.4 | 0.2 | timing+astrometry+rv | -33.2 | -36.3 / 0.0 / 0.0 | 0.020 | alias_ambiguous | – |
 | TIC207384197.01 | T | 0.5353 | 100.7 | 0.8 | timing+astrometry+rv | -33.0 | -35.5 / 0.0 / -0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC204327008.01 | T | 0.3232 | 158.1 | 0.5 | timing+astrometry+rv | -32.4 | -34.5 / 0.0 / -0.0 | 0.020 | alias_ambiguous | – |
 | TIC199574208.01 | T | 1.2684 | 622.2 | 0.8 | timing+astrometry+rv | -32.4 | -36.9 / 0.0 / 0.0 | 0.020 | e_grid_edge | – |
@@ -1004,7 +1002,7 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC287174076.01 | T | 0.3247 | 192.2 | 0.1 | timing+rv | -25.0 | -23.9 / – / -0.0 | 0.020 | alias_ambiguous | – |
 | TIC13135572.01 | T | 0.3984 | 43.1 | 0.5 | timing+astrometry+rv | -24.1 | -26.7 / 0.0 / 0.0 | 0.020 | alias_ambiguous | – |
 | TIC193635719.01 | T | 0.4866 | 5.1 | 0.4 | timing+astrometry+rv | -24.1 | -28.0 / 0.0 / 0.0 | 0.020 | alias_ambiguous | – |
-| TIC233233639.01 | T | 0.4403 | 699.4 | 0.7 | timing+astrometry+rv | -24.0 | -28.2 / 0.0 / 0.0 | 0.020 | gaia_acceleration | – |
+| TIC233233639.01 | T | 0.4403 | 699.4 | 0.7 | timing+astrometry+rv | -24.0 | -28.2 / 0.0 / 0.0 | 0.020 |  | – |
 | TIC270665642.01 | T | 1.5745 | 209.4 | 0.6 | timing+astrometry+rv | -23.9 | -27.4 / 0.0 / 0.0 | 0.020 |  | – |
 | TIC365034219.01 | T | 0.3777 | 316.4 | 0.3 | timing+astrometry+rv | -23.5 | -23.1 / 0.0 / -0.0 | 0.020 |  | – |
 | TIC308457026.01 | T | 0.6439 | 24.2 | 0.5 | timing+astrometry+rv | -23.2 | -25.6 / 0.0 / -0.0 | 0.039 | alias_ambiguous | – |
@@ -1028,7 +1026,7 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC167692491.01 | T | 0.4209 | 2409.1 | 0.8 | timing+astrometry+rv | -17.8 | -21.3 / 0.0 / 0.0 | 0.020 | e_grid_edge;beyond_gaia_baseline | – |
 | TIC353894978.01 | T | 3.3418 | 313.6 | 0.8 | timing+astrometry+rv | -17.7 | -19.4 / -0.0 / 0.0 | 0.020 | e_grid_edge | – |
 | TIC66355834.01 | T | 10.3692 | 737.7 | 0.4 | timing+astrometry+rv | -17.6 | -17.7 / -0.0 / -0.7 | 0.020 | alias_ambiguous | – |
-| TIC258923466.01 | T | 4.8741 | 540.3 | 0.8 | timing+astrometry+rv | -17.3 | -19.7 / -0.0 / 0.0 | 0.020 | e_grid_edge;gaia_acceleration | – |
+| TIC258923466.01 | T | 4.8741 | 540.3 | 0.8 | timing+astrometry+rv | -17.3 | -19.7 / -0.0 / 0.0 | 0.020 | e_grid_edge | – |
 | TIC382069441.01 | T | 5.4787 | 1084.8 | 0.6 | timing+astrometry+rv | -17.0 | -20.8 / 0.0 / 0.0 | 0.020 |  | – |
 | TIC388196465.01 | T | 1.7430 | 311.6 | 0.2 | timing+astrometry+rv | -17.0 | -19.1 / 0.0 / -0.0 | 0.020 | alias_ambiguous | – |
 | TIC429021446.01 | T | 0.1943 | 4.2 | 0.7 | timing+astrometry | -16.9 | -17.1 / -0.0 / – | 0.020 | alias_ambiguous | – |
@@ -1070,7 +1068,7 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC278826516.01 | T | 14.0837 | 2508.0 | 0.8 | timing+astrometry+rv | -6.3 | -8.9 / 0.0 / -0.0 | 0.020 | e_grid_edge;beyond_gaia_baseline;alias_ambiguous | – |
 | TIC61285257.01 | T | 0.2345 | 15.6 | 0.4 | timing+astrometry | -6.3 | -5.1 / -0.0 / – | 0.039 | alias_ambiguous | – |
 | TIC229687624.01 | T | 0.6176 | 497.3 | 0.8 | timing+astrometry+rv | -6.2 | -8.9 / 0.0 / 0.0 | 0.020 | e_grid_edge | – |
-| TIC141622065.01 | T | 2.9279 | 36.0 | 0.8 | timing+astrometry+rv | -6.1 | -8.0 / -0.0 / 0.0 | 0.039 | e_grid_edge;gaia_acceleration;alias_ambiguous | – |
+| TIC141622065.01 | T | 2.9279 | 36.0 | 0.8 | timing+astrometry+rv | -6.1 | -8.0 / -0.0 / 0.0 | 0.039 | e_grid_edge;alias_ambiguous | – |
 | TIC151300352.01 | T | 0.6214 | 84.4 | 0.8 | timing+astrometry+rv | -6.0 | -4.0 / -0.0 / -0.4 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC231833204.01 | T | 0.2090 | 578.0 | 0.8 | timing+astrometry+rv | -5.9 | -8.9 / 0.0 / 0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC406336313.01 | T | 2.0316 | 91.5 | 0.8 | timing+astrometry+rv | -5.9 | -5.5 / -0.1 / 0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
@@ -1085,9 +1083,9 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 | TIC63451547.01 | T | 0.9792 | 5.0 | 0.1 | timing+astrometry+rv | -5.2 | -5.1 / 0.0 / -0.0 | 0.020 | alias_ambiguous | – |
 | TIC153742549.01 | T | 6.0705 | 286.8 | 0.7 | timing+astrometry+rv | -5.2 | -3.9 / -0.0 / -0.4 | 0.020 | alias_ambiguous | – |
 | TIC402107145.01 | T | 0.2923 | 6.0 | 0.6 | timing+rv | -4.9 | -4.4 / – / -0.0 | 0.020 | alias_ambiguous | – |
-| TIC279918206.01 | T | 1.0837 | 1998.9 | 0.2 | timing+astrometry+rv | -4.8 | -4.6 / -0.1 / 0.0 | 0.020 | beyond_gaia_baseline;gaia_acceleration | – |
+| TIC279918206.01 | T | 1.0837 | 1998.9 | 0.2 | timing+astrometry+rv | -4.8 | -4.6 / -0.1 / 0.0 | 0.020 | beyond_gaia_baseline | – |
 | TIC415783540.01 | T | 0.4338 | 466.6 | 0.8 | timing+astrometry+rv | -4.8 | -2.2 / -1.3 / 0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
-| TIC161840630.01 | T | 2.1298 | 533.6 | 0.7 | timing+astrometry+rv | -4.6 | -3.4 / -0.2 / -0.0 | 0.020 | gaia_acceleration;alias_ambiguous | – |
+| TIC161840630.01 | T | 2.1298 | 533.6 | 0.7 | timing+astrometry+rv | -4.6 | -3.4 / -0.2 / -0.0 | 0.020 | alias_ambiguous | – |
 | TIC367683204.01 | T | 0.2207 | 1001.1 | 0.3 | timing+astrometry+rv | -4.5 | -5.9 / 0.0 / 0.0 | 0.020 | alias_ambiguous | – |
 | TIC93000166.01 | T | 2.8571 | 191.1 | 0.8 | timing+astrometry+rv | -4.5 | -5.1 / 0.0 / -0.0 | 0.020 | e_grid_edge;alias_ambiguous | – |
 | TIC233169434.01 | T | 0.1758 | 6.0 | 0.7 | timing+astrometry+rv | -4.5 | -7.1 / 0.0 / 0.0 | 0.020 | alias_ambiguous | – |
@@ -1098,7 +1096,7 @@ Candidates (fitted tiers): 1060 EBs. 'Alone' is each data set's own false-alarm 
 
 Found only jointly (no data set alone reaches log10 FAP -3): 16: TIC57297550.01, TIC286169068.01, TIC415783540.01, TIC117978580.01, TIC34236395.01, TIC343667351.01, TIC357358259.01, TIC146344020.01, TIC441422527.01, TIC9209932.01, TIC317839169.01, TIC408618999.01, TIC311062274.01, TIC186942457.01, TIC401926767.01, TIC252914221.01
 
-Significant peaks with flags (blocking ones are not fitted): e_grid_edge 424; alias_ambiguous 416; beyond_gaia_baseline 116; gaia_acceleration 189; tess_systematics 11; p1_harmonic 21; gaia_scan_alias 214; longer_than_data 18
+Significant peaks with flags (blocking ones are not fitted): e_grid_edge 424; alias_ambiguous 416; beyond_gaia_baseline 116; gaia_acceleration 17; tess_systematics 11; p1_harmonic 21; gaia_scan_alias 214; longer_than_data 18
 
 ### Gaia outer orbits (step 13) in the search
 
@@ -1123,7 +1121,7 @@ Two models (`--model auto`): the physical one (one orbit, M3 and the light share
 
 | model | fits | converged (>= 20 tau, >= 400 effective samples) | Delta BIC < 10 | M3 > 5 Msun | M3 prior-dominated | i prior-dominated |
 |---|---|---|---|---|---|---|
-| physical | 355 | 204 | 5 | 18 | 2 | 24 |
+| physical | 355 | 246 | 5 | 19 | 2 | 27 |
 | Keplerian | 936 | 612 | 59 | – | – | – |
 
 By tier: A 401; B 320; T 339; G 231.
@@ -1132,9 +1130,9 @@ Clean orbits (`fit_quality`: converged, Delta BIC > 10, e < 0.85 and not at the 
 
 | model | tier | fits | clean | clean, EB without a Gaia outer orbit | most common reasons not clean |
 |---|---|---|---|---|---|
-| physical | A | 266 | 146 | 25 | not_converged 109, M3>=5 16, e_at_limit 10, dBIC<=10 3 |
+| physical | A | 266 | 170 | 37 | not_converged 80, M3>=5 17, e_at_limit 11, dBIC<=10 3 |
 | physical | T | 1 | 0 | 0 | not_converged 1, dBIC<=10 1 |
-| physical | G | 88 | 46 | 0 | not_converged 41, e_at_limit 3, M3>=5 2, dBIC<=10 1 |
+| physical | G | 88 | 57 | 0 | not_converged 28, e_at_limit 3, M3>=5 2, dBIC<=10 1 |
 | Keplerian | A | 135 | 81 | 19 | e_at_limit 37, one_group 29, not_converged 24, dBIC<=10 8 |
 | Keplerian | B | 320 | 110 | 37 | e_at_limit 191, not_converged 139, dBIC<=10 42, one_group 29 |
 | Keplerian | T | 338 | 71 | 69 | e_at_limit 190, one_group 128, not_converged 110, dBIC<=10 16 |
@@ -1147,106 +1145,106 @@ Clean orbits (`fit_quality`: converged, Delta BIC > 10, e < 0.85 and not at the 
 | fit | tier | P2 (d) | e | i (°) | Omega (°) | node resolved | M3 (Msun) | beta | follows third | light time (s) | a0 (mas) | K12 (km/s) | ΔBIC | Δχ² timing / astrometry / RV | i_m (°) | prior-dominated | flags | ESS | converged | quality |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | TIC294206429.01_pg | A | 1183.3 [1182.9, 1183.8] | 0.41 [0.41, 0.42] | 81 [79, 82] | 334 [333, 335] | 1.00 | 3.24 [3.00, 3.63] | 0.06 [0.05, 0.07] | 0.00 | 660 [659, 661] | 2.21 [2.16, 2.25] | 13.4 [13.4, 13.4] | 12675 | 1190605 / 2068 / 10 | – |  |  | 1061 | True | clean |
-| TIC141975903.01_pg | A | 1823.5 [1820.3, 1826.8] | 0.66 [0.66, 0.67] | 25 [20, 35] | 339 [333, 343] | 1.00 | 0.97 [0.70, 1.46] | 0.19 [0.07, 0.63] | 0.32 | 325 [323, 327] | 4.39 [4.11, 4.81] | 5.2 [5.2, 5.3] | 9950 | 63207 / 573 / 2 | – |  |  | 328 | False | not_converged |
+| TIC141975903.01_pg | A | 1823.0 [1820.2, 1826.2] | 0.66 [0.66, 0.67] | 22 [18, 32] | 338 [333, 342] | 1.00 | 1.16 [0.77, 1.55] | 0.27 [0.10, 0.65] | 0.43 | 325 [323, 327] | 4.37 [4.08, 4.78] | 5.2 [5.2, 5.3] | 9951 | 63216 / 584 / 2 | – |  |  | 361 | False | not_converged |
 | TIC258351350.01_pg | A | 384.0 [383.9, 384.2] | 0.29 [0.29, 0.30] | 111 [109, 113] | 306 [304, 307] | 1.00 | 1.65 [1.41, 1.98] | 0.23 [0.21, 0.48] | 0.18 | 269 [268, 270] | 1.01 [0.97, 1.04] | 16.7 [16.6, 16.7] | 9042 | 94162 / 1342 / 1728 | – |  |  | 1382 | True | clean |
 | TIC424461577.01_pg | A | 1008.5 [1007.6, 1009.2] | 0.46 [0.46, 0.47] | 95 [94, 96] | 349 [348, 350] | 1.00 | 1.08 [0.88, 1.29] | 0.22 [0.20, 0.24] | 0.10 | 463 [460, 466] | 0.77 [0.76, 0.79] | 11.6 [11.6, 11.7] | 8987 | 112080 / 2378 / 1 | – |  |  | 1401 | True | clean |
-| TIC229751802.01_pg | A | 217.2 [217.2, 217.3] | 0.48 [0.47, 0.49] | 102 [100, 104] | 11 [10, 13] | 1.00 | 1.56 [1.17, 1.69] | 0.86 [0.06, 0.90] | 0.57 | 223 [222, 225] | 1.63 [1.60, 1.77] | 28.8 [28.4, 29.3] | 8486 | 32814 / 11335 / 1110 | – |  |  | 478 | False | not_converged |
-| TIC377296926.01_gaia | G | 2600.9 [2508.8, 2680.9] | 0.42 [0.41, 0.43] | 94 [93, 95] | 356 [354, 357] | 1.00 | 0.62 [0.52, 0.74] | 0.01 [0.00, 0.03] | 0.00 | 552 [526, 582] | 1.44 [1.35, 1.52] | 5.2 [5.0, 5.4] | 7913 | 103690 / 1563 / 1 | – |  | e_grid_edge | 904 | True | clean |
-| TIC219176881.01_gaia | G | 5486.5 [4792.8, 5990.8] | 0.26 [0.22, 0.29] | 158 [152, 163] | 119 [110, 129] | 1.00 | 5.20 [3.06, 8.22] | 0.99 [0.92, 1.00] | 1.00 | 1494 [1216, 1709] | 7.54 [6.15, 8.58] | 6.2 [5.7, 6.7] | 7190 | 34629 / 1505 / 4 | – |  |  | 314 | False | not_converged;M3>=5 |
+| TIC229751802.01_pg | A | 217.2 [217.2, 217.3] | 0.48 [0.47, 0.49] | 101 [99, 104] | 12 [10, 13] | 1.00 | 1.22 [1.17, 1.67] | 0.07 [0.06, 0.89] | 0.45 | 223 [222, 225] | 1.74 [1.61, 1.77] | 28.8 [28.4, 29.2] | 8487 | 32826 / 11122 / 1084 | – |  |  | 668 | True | clean |
+| TIC377296926.01_gaia | G | 2604.8 [2519.2, 2694.1] | 0.42 [0.41, 0.44] | 94 [93, 95] | 356 [354, 357] | 1.00 | 0.62 [0.52, 0.73] | 0.02 [0.01, 0.03] | 0.00 | 557 [528, 587] | 1.43 [1.34, 1.52] | 5.2 [5.0, 5.4] | 7913 | 103691 / 1556 / 1 | – |  | e_grid_edge | 1336 | True | clean |
+| TIC219176881.01_gaia | G | 5360.4 [4770.8, 5974.7] | 0.25 [0.22, 0.30] | 159 [153, 164] | 119 [108, 127] | 1.00 | 5.61 [3.43, 8.96] | 0.99 [0.93, 1.00] | 1.00 | 1446 [1217, 1678] | 7.25 [5.88, 8.51] | 6.2 [5.8, 6.7] | 7190 | 34619 / 1535 / 4 | – |  |  | 393 | False | not_converged;M3>=5 |
 | TIC198280388.01_pg | A | 627.7 [627.3, 628.0] | 0.15 [0.14, 0.16] | 83 [81, 85] | 306 [305, 308] | 1.00 | 0.59 [0.51, 0.71] | 0.01 [0.00, 0.01] | 0.00 | 216 [215, 217] | 0.85 [0.84, 0.86] | 7.7 [7.7, 7.7] | 6434 | 97902 / 2528 / 4 | – |  |  | 1257 | True | clean |
 | TIC359676320.01_pg | A | 1695.7 [1693.5, 1697.7] | 0.36 [0.36, 0.36] | 107 [107, 107] | 74 [74, 74] | 1.00 | 1.08 [0.94, 1.23] | 0.09 [0.08, 0.09] | 0.01 | 754 [747, 762] | 15.54 [15.53, 15.56] | 10.7 [10.6, 10.8] | 5346 | 11300 / 1297837 / – | – |  |  | 944 | True | clean |
-| TIC237130278.01_pg | A | 519.2 [518.4, 519.9] | 0.35 [0.32, 0.37] | 45 [37, 56] | 262 [254, 272] | 1.00 | 1.66 [1.34, 2.40] | 0.52 [0.23, 0.58] | 0.66 | 285 [282, 287] | 0.55 [0.47, 0.64] | 13.2 [13.0, 13.6] | 5118 | 19181 / 58 / 1 | – |  |  | 527 | False | not_converged |
-| TIC394452884.01_pg | A | 494.0 [492.9, 495.2] | 0.39 [0.37, 0.40] | 78 [73, 83] | 128 [124, 131] | 1.00 | 1.33 [1.21, 1.50] | 0.79 [0.15, 0.85] | 0.76 | 380 [378, 383] | 3.27 [3.05, 3.43] | 19.2 [18.9, 19.6] | 4898 | 587608 / 295 / 84 | – |  |  | 466 | False | not_converged |
+| TIC237130278.01_pg | A | 519.2 [518.5, 519.9] | 0.35 [0.32, 0.37] | 46 [39, 56] | 264 [253, 271] | 1.00 | 1.63 [1.28, 2.26] | 0.52 [0.23, 0.58] | 0.64 | 285 [282, 287] | 0.55 [0.47, 0.65] | 13.2 [13.0, 13.5] | 5118 | 19185 / 57 / 1 | – |  |  | 512 | False | not_converged |
+| TIC394452884.01_pg | A | 494.2 [493.0, 495.5] | 0.39 [0.38, 0.40] | 77 [73, 82] | 128 [124, 132] | 1.00 | 1.34 [1.21, 1.53] | 0.79 [0.16, 0.84] | 0.77 | 381 [378, 383] | 3.24 [3.03, 3.41] | 19.3 [19.0, 19.7] | 4898 | 587608 / 295 / 84 | – |  |  | 605 | False | not_converged |
 | TIC260161144.01_gaia | G | 2125.0 [2120.6, 2128.9] | 0.75 [0.74, 0.76] | 101 [100, 101] | 164 [163, 165] | 1.00 | 1.05 [0.86, 1.28] | 0.24 [0.22, 0.46] | 0.18 | 774 [768, 780] | 1.90 [1.87, 1.94] | 12.1 [11.8, 12.3] | 4759 | 164091 / 5518 / 13 | – |  | beyond_gaia_baseline | 1088 | True | clean |
 | TIC260161144.01_pg | A | 2124.7 [2121.0, 2128.8] | 0.75 [0.74, 0.75] | 101 [100, 101] | 164 [163, 165] | 1.00 | 1.01 [0.85, 1.28] | 0.25 [0.22, 0.46] | 0.21 | 775 [769, 780] | 1.90 [1.87, 1.93] | 12.1 [11.8, 12.3] | 4759 | 164088 / 5474 / 13 | – |  | beyond_gaia_baseline | 1407 | True | clean |
-| TIC154067797.01_pg | A | 1627.1 [1533.7, 1699.4] | 0.53 [0.46, 0.61] | 126 [112, 136] | 337 [318, 358] | 1.00 | 0.87 [0.65, 1.14] | 0.22 [0.17, 0.35] | 0.16 | 470 [445, 502] | 2.69 [2.23, 3.28] | 7.5 [6.7, 9.1] | 4373 | 147884 / 49 / 27 | – |  |  | 342 | False | not_converged |
-| TIC219900027.01_gaia | G | 1936.2 [1923.2, 1949.1] | 0.61 [0.60, 0.62] | 33 [30, 35] | 358 [355, 2] | 1.00 | 0.42 [0.34, 0.52] | 0.02 [0.01, 0.04] | 0.00 | 172 [171, 175] | 1.11 [1.09, 1.14] | 2.5 [2.5, 2.6] | 4178 | 8637 / 4661 / 0 | – |  |  | 1228 | True | clean |
-| TIC219900027.01_pg | A | 1473.0 [1461.0, 1478.1] | 0.58 [0.56, 0.59] | 30 [23, 37] | 110 [104, 116] | 1.00 | 0.41 [0.31, 0.59] | 0.03 [0.01, 0.08] | 0.00 | 133 [131, 134] | 0.79 [0.71, 0.86] | 2.5 [2.5, 2.6] | 4065 | 8565 / 126 / 2 | – |  |  | 409 | False | not_converged |
-| TIC278861826.01_pg | A | 2458.6 [2397.0, 2614.8] | 0.61 [0.56, 0.68] | 69 [61, 80] | 325 [316, 332] | 1.00 | 1.10 [0.87, 1.41] | 0.35 [0.30, 0.39] | 0.39 | 735 [709, 780] | 0.51 [0.44, 0.60] | 9.2 [8.3, 11.3] | 3953 | 14916 / 127 / 2 | – |  | beyond_gaia_baseline | 404 | False | not_converged |
+| TIC154067797.01_pg | A | 1646.2 [1552.2, 1714.7] | 0.53 [0.46, 0.66] | 134 [120, 146] | 343 [323, 6] | 1.00 | 1.06 [0.78, 1.48] | 0.30 [0.21, 0.48] | 0.32 | 475 [449, 526] | 2.58 [2.14, 3.27] | 7.5 [6.6, 9.9] | 4374 | 147763 / 50 / 29 | – |  |  | 361 | False | not_converged |
+| TIC219900027.01_gaia | G | 1937.4 [1925.6, 1948.6] | 0.61 [0.60, 0.62] | 33 [30, 35] | 358 [355, 1] | 1.00 | 0.42 [0.34, 0.52] | 0.02 [0.01, 0.04] | 0.00 | 173 [171, 175] | 1.11 [1.09, 1.14] | 2.6 [2.5, 2.6] | 4178 | 8637 / 4661 / 0 | – |  |  | 1817 | True | clean |
+| TIC219900027.01_pg | A | 1471.5 [1459.4, 1477.1] | 0.57 [0.56, 0.59] | 30 [22, 37] | 109 [103, 114] | 1.00 | 0.42 [0.32, 0.63] | 0.03 [0.01, 0.08] | 0.00 | 133 [131, 134] | 0.80 [0.72, 0.87] | 2.5 [2.5, 2.6] | 4066 | 8565 / 127 / 2 | – |  |  | 448 | False | not_converged |
+| TIC278861826.01_pg | A | 2456.8 [2405.4, 2592.2] | 0.61 [0.55, 0.68] | 72 [62, 83] | 324 [317, 332] | 1.00 | 1.08 [0.86, 1.36] | 0.34 [0.29, 0.39] | 0.41 | 736 [708, 779] | 0.50 [0.44, 0.59] | 9.4 [8.3, 10.9] | 3953 | 14916 / 127 / 2 | – |  | beyond_gaia_baseline | 501 | False | not_converged |
 | TIC233574062.01_pg | A | 347.6 [347.2, 348.0] | 0.20 [0.18, 0.23] | 112 [110, 114] | 300 [297, 303] | 1.00 | 0.79 [0.65, 0.94] | 0.20 [0.18, 0.22] | 0.05 | 190 [188, 193] | 0.69 [0.66, 0.71] | 12.3 [12.0, 12.4] | 3904 | 6491 / 1909 / 0 | – |  |  | 1525 | True | clean |
 | TIC263930790.01_pg | A | 1719.5 [1711.3, 1727.7] | 0.54 [0.53, 0.55] | 96 [94, 98] | 69 [67, 71] | 1.00 | 1.03 [0.85, 1.22] | 0.14 [0.13, 0.16] | 0.00 | 571 [562, 579] | 1.00 [0.97, 1.02] | 9.4 [9.2, 9.6] | 3504 | 41403 / 1753 / 3 | – |  | beyond_gaia_baseline | 1566 | True | clean |
 | TIC159723646.01_pg | A | 1490.2 [1477.0, 1498.8] | 0.81 [0.78, 0.83] | 110 [109, 111] | 310 [308, 312] | 1.00 | 0.69 [0.56, 0.81] | 0.01 [0.00, 0.02] | 0.00 | 387 [372, 399] | 0.89 [0.85, 0.93] | 9.7 [8.9, 10.6] | 3138 | 287879 / 3710 / 0 | – |  | e_grid_edge | 1107 | True | clean |
 | TIC356150515.01_pg | A | 1966.8 [1950.2, 1984.7] | 0.55 [0.53, 0.57] | 97 [93, 101] | 122 [119, 125] | 1.00 | 0.43 [0.36, 0.51] | 0.00 [0.00, 0.00] | 0.00 | 345 [339, 351] | 0.95 [0.92, 0.98] | 4.6 [4.5, 4.8] | 3043 | 39705 / 1219 / 0 | – |  |  | 1060 | True | clean |
 | TIC356150515.01_gaia | G | 1965.9 [1949.5, 1986.5] | 0.55 [0.53, 0.57] | 97 [92, 101] | 122 [119, 125] | 1.00 | 0.43 [0.36, 0.51] | 0.00 [0.00, 0.00] | 0.00 | 345 [339, 351] | 0.95 [0.92, 0.98] | 4.6 [4.5, 4.8] | 3042 | 39674 / 1217 / 0 | – |  |  | 1098 | True | clean |
-| TIC150361911.01_gaia | G | 2471.1 [2465.4, 2476.8] | 0.42 [0.42, 0.43] | 22 [22, 23] | 149 [148, 149] | 1.00 | 1.09 [0.98, 1.19] | 0.01 [0.00, 0.03] | 0.00 | 347 [345, 349] | 2.24 [2.23, 2.25] | 3.6 [3.6, 3.6] | 3026 | 33731 / 112078 / 1 | – |  |  | 1205 | True | clean |
-| TIC31655792.01_gaia | G | 3058.9 [3021.1, 3099.9] | 0.22 [0.19, 0.26] | 72 [71, 74] | 127 [125, 128] | 1.00 | 0.45 [0.36, 0.53] | 0.07 [0.05, 0.08] | 0.00 | 469 [444, 496] | 4.25 [4.09, 4.40] | 3.5 [3.4, 3.6] | 2959 | 46921 / 9903 / 2 | – |  |  | 1402 | True | clean |
+| TIC150361911.01_gaia | G | 2471.0 [2465.3, 2476.0] | 0.42 [0.42, 0.43] | 22 [22, 23] | 149 [148, 149] | 1.00 | 1.08 [0.95, 1.19] | 0.01 [0.00, 0.03] | 0.00 | 347 [344, 349] | 2.24 [2.23, 2.25] | 3.6 [3.6, 3.6] | 3026 | 33731 / 112078 / 1 | – |  |  | 1898 | True | clean |
+| TIC31655792.01_gaia | G | 3056.7 [3021.2, 3092.2] | 0.23 [0.20, 0.26] | 72 [71, 74] | 127 [126, 128] | 1.00 | 0.45 [0.36, 0.53] | 0.07 [0.05, 0.08] | 0.00 | 470 [445, 493] | 4.24 [4.08, 4.41] | 3.5 [3.4, 3.6] | 2959 | 46921 / 9903 / 2 | – |  |  | 2260 | True | clean |
 | TIC38699825.01_pg | A | 1471.0 [1469.2, 1472.7] | 0.64 [0.63, 0.65] | 127 [126, 128] | 344 [343, 345] | 1.00 | 0.73 [0.69, 0.77] | 0.01 [0.01, 0.02] | 0.00 | 237 [234, 239] | 2.46 [2.42, 2.50] | 5.7 [5.6, 5.8] | 2950 | 17432 / 10320 / 1 | – |  |  | 1625 | True | clean |
-| TIC31655792.01_pg | A | 697.7 [696.4, 699.3] | 0.35 [0.33, 0.36] | 87 [76, 98] | 108 [60, 163] | 0.86 | 2.30 [2.08, 2.69] | 0.49 [0.43, 0.55] | 0.89 | 551 [548, 554] | 0.99 [0.35, 1.65] | 19.2 [18.9, 19.5] | 2811 | 46795 / 3 / 1 | – |  |  | 427 | False | not_converged |
+| TIC31655792.01_pg | A | 698.0 [696.5, 699.4] | 0.34 [0.33, 0.36] | 89 [79, 100] | 144 [24, 256] | 0.55 | 2.31 [2.00, 2.66] | 0.49 [0.43, 0.55] | 0.84 | 551 [548, 554] | 0.91 [0.37, 1.49] | 19.2 [18.9, 19.5] | 2811 | 46825 / 3 / 1 | – |  |  | 453 | False | not_converged |
 | TIC55369219.01_pg | A | 621.5 [620.6, 622.4] | 0.32 [0.31, 0.34] | 82 [80, 85] | 209 [208, 211] | 1.00 | 0.94 [0.79, 1.13] | 0.11 [0.10, 0.12] | 0.00 | 293 [290, 296] | 1.23 [1.19, 1.27] | 10.9 [10.8, 11.0] | 2732 | 14847 / 1130 / 4 | – |  |  | 1409 | True | clean |
-| TIC198076334.01_pg | A | 604.0 [602.6, 605.3] | 0.12 [0.09, 0.14] | 41 [31, 57] | 265 [240, 298] | 0.96 | 1.11 [0.74, 1.55] | 0.28 [0.14, 0.56] | 0.36 | 241 [238, 245] | 1.36 [0.65, 2.00] | 8.8 [8.7, 8.9] | 2666 | 9077 / 6 / 1 | – |  |  | 335 | False | not_converged |
-| TIC279323859.01_pg | A | 567.0 [565.3, 569.2] | 0.34 [0.31, 0.37] | 109 [81, 126] | 335 [292, 14] | 0.89 | 1.48 [1.21, 1.83] | 0.36 [0.25, 0.50] | 0.45 | 345 [340, 350] | 0.18 [0.07, 0.29] | 14.8 [14.3, 15.2] | 2523 | 5427 / 6 / 3 | – | i |  | 488 | False | not_converged |
-| TIC377296926.01_pg | A | 595.5 [594.3, 596.5] | 0.94 [0.93, 0.94] | 88 [61, 120] | 185 [88, 280] | 0.65 | 1.31 [1.00, 1.74] | 0.36 [0.27, 0.44] | 0.43 | 140 [137, 142] | 0.11 [0.03, 0.21] | 38.0 [34.0, 39.9] | 2519 | 5320 / 1 / 2 | – | i | e_grid_edge | 453 | False | not_converged;e_at_limit |
-| TIC377251803.01_gaia | G | 1309.3 [1306.9, 1312.2] | 0.23 [0.22, 0.23] | 12 [11, 13] | 186 [185, 187] | 1.00 | 1.19 [1.03, 1.30] | 0.03 [0.01, 0.07] | 0.09 | 124 [122, 126] | 3.72 [3.71, 3.73] | 2.1 [2.1, 2.2] | 2434 | 3517 / 190920 / 2 | – |  |  | 501 | False | not_converged |
-| TIC377251803.01_pg | A | 1309.5 [1307.0, 1311.8] | 0.23 [0.22, 0.23] | 12 [11, 13] | 186 [185, 187] | 1.00 | 1.15 [0.99, 1.27] | 0.03 [0.01, 0.06] | 0.01 | 124 [122, 126] | 3.72 [3.71, 3.73] | 2.1 [2.1, 2.2] | 2434 | 3516 / 194850 / 2 | – |  |  | 672 | True | clean |
+| TIC198076334.01_pg | A | 604.1 [602.6, 605.6] | 0.12 [0.09, 0.14] | 49 [32, 70] | 256 [152, 344] | 0.68 | 0.89 [0.61, 1.46] | 0.24 [0.12, 0.53] | 0.30 | 241 [238, 244] | 1.21 [0.54, 1.90] | 8.8 [8.7, 8.9] | 2666 | 9077 / 6 / 1 | – |  |  | 349 | False | not_converged |
+| TIC279323859.01_pg | A | 567.3 [565.3, 569.0] | 0.33 [0.30, 0.36] | 109 [76, 125] | 192 [72, 304] | 0.55 | 1.54 [1.25, 1.92] | 0.36 [0.27, 0.47] | 0.46 | 345 [339, 350] | 0.14 [0.04, 0.26] | 14.7 [14.2, 15.1] | 2523 | 5427 / 6 / 3 | – | i |  | 500 | False | not_converged |
+| TIC377296926.01_pg | A | 595.4 [594.3, 596.7] | 0.94 [0.94, 0.94] | 97 [62, 126] | 248 [128, 353] | 0.54 | 1.30 [1.04, 1.68] | 0.37 [0.30, 0.44] | 0.46 | 139 [137, 142] | 0.08 [0.02, 0.18] | 38.2 [34.7, 40.1] | 2520 | 5320 / 1 / 2 | – | i | e_grid_edge | 518 | False | not_converged;e_at_limit |
+| TIC377251803.01_gaia | G | 1309.6 [1307.2, 1312.0] | 0.23 [0.22, 0.23] | 12 [9, 13] | 186 [185, 187] | 1.00 | 1.20 [1.04, 1.56] | 0.04 [0.01, 0.71] | 0.19 | 124 [122, 127] | 3.72 [3.70, 3.73] | 2.1 [2.1, 2.2] | 2434 | 3517 / 190920 / 2 | – |  |  | 448 | False | not_converged |
+| TIC377251803.01_pg | A | 1309.3 [1306.7, 1312.3] | 0.23 [0.22, 0.23] | 12 [11, 13] | 186 [185, 187] | 1.00 | 1.18 [1.02, 1.30] | 0.04 [0.01, 0.08] | 0.10 | 124 [122, 127] | 3.72 [3.70, 3.73] | 2.1 [2.1, 2.2] | 2434 | 3516 / 194850 / 2 | – |  |  | 529 | False | not_converged |
 | TIC373844472.01_pg | A | 175.7 [175.7, 175.8] | 0.62 [0.60, 0.64] | 94 [90, 100] | 80 [74, 84] | 1.00 | 8.68 [8.21, 9.26] | 1.00 [0.99, 1.00] | 1.00 | 430 [426, 434] | 2.13 [2.01, 2.27] | 83.4 [80.7, 86.8] | 2382 | 9986 / 157 / 162 | – |  |  | 1235 | True | M3>=5 |
 | TIC229910746.01_pg | A | 1788.2 [1778.9, 1797.0] | 0.28 [0.27, 0.28] | 25 [24, 25] | 254 [252, 256] | 1.00 | 0.57 [0.55, 0.60] | 0.01 [0.01, 0.02] | 0.00 | 177 [175, 179] | 3.23 [3.20, 3.24] | 2.2 [2.2, 2.3] | 2360 | 10599 / 181558 / 1 | – |  |  | 1312 | True | clean |
 | TIC207496306.01_pg | A | 113.1 [113.1, 113.2] | 0.02 [0.01, 0.05] | 102 [99, 106] | 16 [13, 20] | 1.00 | 0.72 [0.61, 0.84] | 0.03 [0.01, 0.05] | 0.00 | 84 [83, 85] | 0.55 [0.52, 0.58] | 16.2 [16.0, 16.4] | 2268 | 6679 / 349 / 3 | – |  |  | 1143 | True | clean |
-| TIC365301387.01_pg | A | 212.0 [211.9, 212.1] | 0.18 [0.18, 0.19] | 91 [85, 98] | 278 [271, 285] | 1.00 | 0.79 [0.75, 0.84] | 0.38 [0.30, 0.49] | 0.49 | 170 [168, 171] | 0.29 [0.22, 0.34] | 17.9 [17.8, 18.1] | 2214 | 34586 / 42 / 859 | – |  | gaia_acceleration | 617 | False | not_converged |
+| TIC365301387.01_pg | A | 212.0 [211.9, 212.1] | 0.18 [0.18, 0.19] | 91 [83, 99] | 277 [270, 285] | 1.00 | 0.78 [0.74, 0.83] | 0.38 [0.30, 0.49] | 0.49 | 169 [168, 171] | 0.28 [0.22, 0.33] | 17.9 [17.7, 18.1] | 2214 | 34586 / 42 / 859 | – |  | gaia_acceleration | 956 | True | clean |
 | TIC237290473.01_pg | A | 1321.2 [1315.1, 1327.1] | 0.19 [0.17, 0.22] | 82 [80, 84] | 215 [213, 216] | 1.00 | 0.54 [0.45, 0.64] | 0.19 [0.17, 0.21] | 0.03 | 442 [434, 451] | 0.97 [0.94, 1.01] | 7.6 [7.4, 7.7] | 2158 | 5007 / 1106 / – | – |  |  | 1445 | True | clean |
 | TIC33862174.01_pg | A | 1739.5 [1725.8, 1752.0] | 0.12 [0.08, 0.15] | 74 [69, 80] | 132 [124, 139] | 1.00 | 0.57 [0.49, 0.66] | 0.05 [0.05, 0.05] | 0.00 | 184 [180, 187] | 0.10 [0.08, 0.11] | 2.3 [2.3, 2.4] | 2136 | 7210 / 32 / 3 | – |  |  | 1157 | True | clean |
 | TIC320536498.01_pg | A | 1082.0 [1080.0, 1083.6] | 0.62 [0.60, 0.64] | 123 [122, 125] | 338 [337, 339] | 1.00 | 0.64 [0.54, 0.77] | 0.01 [0.00, 0.02] | 0.00 | 224 [221, 227] | 5.06 [4.97, 5.13] | 6.9 [6.7, 7.1] | 2074 | 6984 / 15058 / – | – |  |  | 1331 | True | clean |
-| TIC118826280.01_pg | A | 465.6 [465.1, 466.2] | 0.11 [0.08, 0.15] | 83 [64, 96] | 33 [18, 52] | 0.96 | 2.33 [1.79, 2.92] | 0.79 [0.64, 0.93] | 0.97 | 490 [481, 503] | 4.07 [2.47, 4.70] | 23.3 [22.9, 23.8] | 2016 | 41656 / -0 / 3 | – |  |  | 329 | False | not_converged |
-| TIC118826280.01_gaia | G | 1981.2 [1971.7, 1990.1] | 0.55 [0.54, 0.56] | 93 [92, 93] | 176 [175, 176] | 1.00 | 1.32 [1.15, 1.52] | 0.67 [0.19, 0.73] | 0.69 | 878 [861, 893] | 11.13 [10.97, 11.30] | 13.0 [12.6, 13.4] | 1969 | 23965 / 11513 / 710 | – |  |  | 1440 | True | clean |
-| TIC31796120.01_pg | A | 3281.7 [3137.2, 3369.7] | 0.40 [0.37, 0.44] | 93 [85, 101] | 37 [31, 42] | 1.00 | 0.39 [0.32, 0.46] | 0.05 [0.05, 0.05] | 0.00 | 315 [300, 325] | 0.81 [0.73, 0.89] | 2.4 [2.4, 2.5] | 1928 | 15683 / 295 / 2 | – |  | beyond_gaia_baseline;gaia_acceleration | 706 | True | clean |
+| TIC118826280.01_pg | A | 465.6 [465.1, 466.0] | 0.11 [0.08, 0.15] | 82 [64, 95] | 35 [19, 50] | 0.96 | 2.25 [1.63, 2.91] | 0.83 [0.67, 0.94] | 0.97 | 494 [483, 503] | 4.14 [2.41, 4.69] | 23.4 [23.0, 24.0] | 2016 | 41656 / -0 / 3 | – |  |  | 317 | False | not_converged |
+| TIC118826280.01_gaia | G | 1980.2 [1971.3, 1990.1] | 0.55 [0.54, 0.56] | 93 [92, 93] | 176 [175, 176] | 1.00 | 1.30 [1.12, 1.50] | 0.68 [0.19, 0.74] | 0.69 | 877 [863, 895] | 11.11 [10.97, 11.27] | 13.0 [12.6, 13.4] | 1969 | 23965 / 11513 / 710 | – |  |  | 2798 | True | clean |
+| TIC31796120.01_pg | A | 3281.7 [3137.2, 3369.7] | 0.40 [0.37, 0.44] | 93 [85, 101] | 37 [31, 42] | 1.00 | 0.39 [0.32, 0.46] | 0.05 [0.05, 0.05] | 0.00 | 315 [300, 325] | 0.81 [0.73, 0.89] | 2.4 [2.4, 2.5] | 1928 | 15683 / 295 / 2 | – |  | beyond_gaia_baseline | 706 | True | clean |
 | TIC435715608.01_pg | A | 1810.4 [1808.6, 1812.6] | 0.12 [0.12, 0.13] | 91 [91, 91] | 90 [90, 90] | 1.00 | 1.26 [1.23, 1.28] | 0.21 [0.19, 0.23] | 0.00 | 1302 [1270, 1335] | 11.66 [11.65, 11.67] | 15.9 [15.5, 16.3] | 1905 | 1348 / 2768695 / 234290 | – |  |  | 1026 | True | clean |
-| TIC412063998.01_gaia | G | 827.1 [821.3, 833.5] | 0.61 [0.60, 0.62] | 125 [106, 140] | 186 [173, 195] | 1.00 | 0.89 [0.70, 1.35] | 0.21 [0.15, 0.52] | 0.24 | 266 [261, 270] | 0.96 [0.79, 1.12] | 11.1 [11.0, 11.4] | 1898 | 17092 / 47 / 1 | – |  |  | 445 | False | not_converged |
-| TIC412063998.01_pg | A | 825.9 [820.5, 833.6] | 0.61 [0.60, 0.62] | 121 [107, 134] | 183 [172, 197] | 1.00 | 0.88 [0.69, 1.13] | 0.19 [0.14, 0.48] | 0.17 | 265 [261, 270] | 0.98 [0.81, 1.14] | 11.1 [10.9, 11.3] | 1898 | 17084 / 48 / 1 | – |  |  | 364 | False | not_converged |
-| TIC120251815.01_gaia | G | 2133.7 [2118.2, 2150.2] | 0.17 [0.15, 0.19] | 92 [91, 93] | 85 [84, 86] | 1.00 | 1.00 [0.84, 1.19] | 0.13 [0.11, 0.14] | 0.00 | 713 [705, 722] | 1.14 [1.10, 1.18] | 7.5 [7.3, 7.7] | 1877 | 98525 / 2725 / 10 | – |  |  | 1256 | True | clean |
-| TIC233193944.01_gaia | G | 4419.8 [4112.1, 4636.5] | 0.81 [0.78, 0.83] | 141 [124, 158] | 131 [118, 144] | 1.00 | 0.74 [0.51, 1.51] | 0.10 [0.04, 0.36] | 0.16 | 396 [383, 406] | 10.79 [8.36, 13.21] | 4.9 [4.6, 5.2] | 1868 | 17702 / 33 / 63 | – |  | beyond_gaia_baseline | 268 | False | not_converged |
-| TIC92776364.01_pg | A | 1681.1 [1645.1, 1712.5] | 0.66 [0.60, 0.75] | 95 [89, 100] | 325 [320, 330] | 1.00 | 0.57 [0.46, 0.69] | 0.05 [0.05, 0.05] | 0.00 | 205 [202, 209] | 0.25 [0.22, 0.27] | 4.4 [4.0, 5.2] | 1853 | 53114 / 93 / 4 | – |  | gaia_acceleration | 415 | False | not_converged |
-| TIC233193944.01_pg | A | 2263.4 [2215.9, 2311.2] | 0.56 [0.54, 0.58] | 92 [86, 97] | 316 [309, 322] | 1.00 | 0.70 [0.54, 0.89] | 0.05 [0.05, 0.05] | 0.00 | 284 [280, 288] | 3.36 [3.01, 3.67] | 3.9 [3.8, 4.0] | 1842 | 17903 / 31 / 7 | – |  | beyond_gaia_baseline | 763 | True | clean |
-| TIC219176881.01_pg | A | 599.6 [598.5, 601.0] | 0.38 [0.35, 0.42] | 85 [56, 110] | 277 [242, 317] | 0.91 | 0.38 [0.29, 0.49] | 0.04 [0.01, 0.06] | 0.00 | 114 [110, 117] | 0.54 [0.41, 0.65] | 4.8 [4.7, 5.0] | 1797 | 2668 / 2 / 0 | – | i |  | 466 | False | not_converged |
+| TIC412063998.01_gaia | G | 826.6 [820.8, 833.0] | 0.61 [0.60, 0.62] | 127 [112, 142] | 184 [175, 196] | 1.00 | 0.96 [0.73, 1.36] | 0.22 [0.15, 0.56] | 0.29 | 265 [261, 270] | 0.97 [0.83, 1.13] | 11.1 [11.0, 11.3] | 1898 | 17092 / 47 / 1 | – |  |  | 504 | False | not_converged |
+| TIC412063998.01_pg | A | 827.4 [820.3, 834.0] | 0.61 [0.60, 0.62] | 126 [110, 141] | 184 [173, 194] | 1.00 | 0.96 [0.75, 1.37] | 0.22 [0.15, 0.52] | 0.25 | 265 [261, 270] | 0.98 [0.81, 1.13] | 11.1 [11.0, 11.3] | 1898 | 17084 / 48 / 1 | – |  |  | 454 | False | not_converged |
+| TIC120251815.01_gaia | G | 2134.2 [2118.6, 2147.9] | 0.17 [0.15, 0.18] | 92 [91, 93] | 85 [84, 86] | 1.00 | 1.01 [0.86, 1.21] | 0.13 [0.11, 0.14] | 0.00 | 713 [705, 722] | 1.14 [1.11, 1.17] | 7.5 [7.3, 7.7] | 1877 | 98525 / 2725 / 10 | – |  |  | 2459 | True | clean |
+| TIC233193944.01_gaia | G | 4339.6 [4099.4, 4562.9] | 0.80 [0.78, 0.82] | 116 [96, 154] | 138 [124, 155] | 1.00 | 0.51 [0.40, 1.00] | 0.04 [0.01, 0.19] | 0.10 | 393 [382, 403] | 10.17 [8.36, 11.99] | 4.8 [4.6, 5.3] | 1868 | 17702 / 33 / 63 | – | i | beyond_gaia_baseline | 401 | False | not_converged |
+| TIC92776364.01_pg | A | 1678.7 [1632.9, 1709.9] | 0.67 [0.60, 0.76] | 95 [90, 100] | 324 [319, 330] | 1.00 | 0.56 [0.45, 0.69] | 0.05 [0.05, 0.05] | 0.00 | 205 [202, 208] | 0.25 [0.22, 0.27] | 4.5 [4.0, 5.3] | 1853 | 53095 / 93 / 4 | – |  | gaia_acceleration | 478 | False | not_converged |
+| TIC233193944.01_pg | A | 2258.7 [2214.8, 2310.9] | 0.56 [0.54, 0.58] | 92 [86, 98] | 316 [310, 322] | 1.00 | 0.67 [0.48, 0.89] | 0.05 [0.05, 0.06] | 0.00 | 284 [280, 288] | 3.40 [3.03, 3.72] | 3.9 [3.8, 4.0] | 1844 | 17906 / 33 / 7 | – |  | beyond_gaia_baseline | 889 | True | clean |
+| TIC219176881.01_pg | A | 599.7 [598.5, 600.7] | 0.39 [0.36, 0.42] | 81 [51, 111] | 288 [176, 49] | 0.55 | 0.38 [0.30, 0.52] | 0.04 [0.01, 0.06] | 0.01 | 113 [109, 116] | 0.52 [0.42, 0.67] | 4.8 [4.7, 5.0] | 1797 | 2668 / 2 / 0 | – | i |  | 485 | False | not_converged |
 | TIC273872891.01_pg | A | 943.9 [942.4, 945.2] | 0.34 [0.31, 0.38] | 100 [98, 101] | 92 [91, 94] | 1.00 | 1.41 [1.17, 1.66] | 0.18 [0.17, 0.20] | 0.03 | 479 [477, 482] | 0.63 [0.62, 0.65] | 12.0 [11.8, 12.2] | 1788 | 60461 / 1838 / 1 | – |  |  | 1281 | True | clean |
 | TIC427240420.01_pg | A | 322.6 [322.5, 322.7] | 0.28 [0.26, 0.29] | 89 [89, 90] | 161 [161, 162] | 1.00 | 0.18 [0.16, 0.20] | 0.12 [0.11, 0.13] | 0.00 | 95 [93, 96] | 2.10 [2.08, 2.12] | 6.9 [6.8, 7.0] | 1564 | 8120 / 10441 / 28 | – |  |  | 1443 | True | clean |
 | TIC164557531.01_pg | A | 1171.3 [1170.2, 1172.3] | 0.08 [0.07, 0.09] | 113 [113, 113] | 360 [359, 360] | 1.00 | 0.66 [0.56, 0.80] | 0.03 [0.02, 0.03] | 0.00 | 358 [356, 360] | 1.51 [1.50, 1.51] | 6.7 [6.7, 6.7] | 1557 | 47941 / 61094 / 104 | 24 [19, 31] |  |  | 1370 | True | clean |
-| TIC242944454.01_pg | A | 752.7 [749.0, 759.4] | 0.44 [0.39, 0.49] | 90 [84, 98] | 221 [73, 255] | 0.51 | 16.62 [14.19, 18.99] | 1.00 [1.00, 1.00] | 1.00 | 1676 [1554, 1790] | 1.94 [1.60, 2.24] | 59.0 [57.5, 60.7] | 1495 | 10267 / -21 / 60 | – |  | e_grid_edge;gaia_acceleration | 380 | False | not_converged;M3>=5 |
+| TIC242944454.01_pg | A | 753.0 [748.8, 759.2] | 0.43 [0.39, 0.48] | 90 [83, 98] | 218 [70, 256] | 0.52 | 17.01 [14.96, 18.91] | 1.00 [1.00, 1.00] | 1.00 | 1697 [1592, 1783] | 1.91 [1.61, 2.27] | 59.4 [57.9, 60.8] | 1494 | 10269 / -21 / 61 | – |  | e_grid_edge;gaia_acceleration | 418 | False | not_converged;M3>=5 |
 | TIC373915220.01_pg | A | 2435.9 [2424.9, 2444.3] | 0.33 [0.32, 0.34] | 119 [118, 120] | 270 [269, 271] | 1.00 | 1.25 [1.14, 1.31] | 0.11 [0.10, 0.12] | 0.08 | 871 [864, 879] | 3.20 [3.16, 3.24] | 8.7 [8.6, 8.9] | 1483 | 23565 / 11330 / 94 | – |  | beyond_gaia_baseline | 1389 | True | clean |
 | TIC270507305.01_pg | A | 1369.8 [1367.2, 1372.0] | 0.38 [0.38, 0.38] | 84 [83, 84] | 322 [322, 322] | 1.00 | 1.18 [1.15, 1.20] | 0.00 [0.00, 0.01] | 0.00 | 737 [734, 742] | 4.27 [4.26, 4.28] | 13.1 [13.0, 13.2] | 1441 | 3833 / 313578 / 457 | – |  |  | 994 | True | clean |
-| TIC77557473.01_gaia | G | 2153.3 [2089.3, 2246.2] | 0.47 [0.46, 0.49] | 11 [7, 15] | 1 [353, 7] | 1.00 | 0.63 [0.44, 1.10] | 0.12 [0.04, 0.65] | 0.23 | 118 [116, 121] | 7.89 [7.74, 8.16] | 1.5 [1.5, 1.5] | 1435 | 6776 / 36263 / 19 | – |  | e_grid_edge | 360 | False | not_converged |
+| TIC77557473.01_gaia | G | 2154.3 [2097.6, 2246.5] | 0.47 [0.45, 0.48] | 12 [8, 16] | 1 [354, 7] | 1.00 | 0.59 [0.39, 1.05] | 0.11 [0.03, 0.61] | 0.19 | 118 [116, 121] | 7.90 [7.74, 8.19] | 1.5 [1.5, 1.5] | 1435 | 6776 / 36263 / 19 | – |  | e_grid_edge | 384 | False | not_converged |
 | TIC220397947.01_pg | A | 76.8 [76.8, 76.8] | 0.31 [0.30, 0.33] | 91 [89, 93] | 316 [311, 320] | 1.00 | 19.88 [19.79, 19.93] | 0.56 [0.56, 0.57] | 1.00 | 277 [275, 279] | 0.32 [0.30, 0.34] | 86.6 [86.0, 87.3] | 1403 | 8460 / 180 / 1 | – |  |  | 959 | True | M3>=5 |
-| TIC154511165.01_gaia | G | 2882.3 [2862.0, 2916.9] | 0.48 [0.40, 0.55] | 14 [11, 22] | 37 [24, 49] | 1.00 | 1.77 [1.13, 2.64] | 0.67 [0.06, 0.75] | 0.62 | 316 [301, 336] | 1.89 [1.78, 2.01] | 3.0 [2.9, 3.1] | 1394 | 4267 / 4380 / 1 | – |  | beyond_gaia_baseline | 363 | False | not_converged |
-| TIC219373406.01_pg | A | 1792.6 [1783.5, 1800.7] | 0.95 [0.94, 0.95] | 117 [108, 125] | 344 [330, 358] | 1.00 | 0.38 [0.31, 0.47] | 0.04 [0.03, 0.05] | 0.00 | 174 [170, 177] | 0.50 [0.45, 0.55] | 7.8 [6.9, 8.5] | 1373 | 3484 / 98 / 1 | – |  | e_grid_edge | 549 | False | not_converged;e_at_limit |
+| TIC154511165.01_gaia | G | 2883.3 [2861.0, 2927.5] | 0.49 [0.41, 0.56] | 13 [11, 18] | 36 [23, 50] | 1.00 | 2.01 [1.26, 2.85] | 0.71 [0.11, 0.78] | 0.78 | 317 [302, 339] | 1.89 [1.78, 2.07] | 3.0 [2.9, 3.1] | 1393 | 4339 / 3742 / 0 | – |  | beyond_gaia_baseline | 400 | False | not_converged |
+| TIC219373406.01_pg | A | 1793.2 [1784.9, 1801.9] | 0.94 [0.93, 0.95] | 119 [110, 127] | 341 [328, 354] | 1.00 | 0.38 [0.31, 0.47] | 0.04 [0.03, 0.05] | 0.00 | 173 [170, 177] | 0.50 [0.46, 0.55] | 7.7 [6.9, 8.5] | 1373 | 3484 / 98 / 1 | – |  | e_grid_edge | 986 | True | e_at_limit |
 | TIC7849727.01_pg | A | 245.3 [245.1, 245.5] | 0.40 [0.37, 0.43] | 77 [74, 80] | 241 [237, 245] | 1.00 | 0.34 [0.32, 0.35] | 0.01 [0.00, 0.01] | 0.00 | 54 [54, 55] | 0.28 [0.26, 0.29] | 5.7 [5.5, 5.9] | 1340 | 8267 / 441 / 0 | – |  |  | 1251 | True | clean |
-| TIC231922417.01_pg | A | 66.9 [66.8, 66.9] | 0.00 [0.00, 0.01] | 76 [70, 82] | 111 [108, 115] | 1.00 | 2.23 [2.08, 2.41] | 0.72 [0.70, 0.73] | 1.00 | 116 [114, 118] | 0.26 [0.25, 0.28] | 37.7 [37.1, 38.3] | 1309 | 3330 / 323 / 93103 | – |  |  | 628 | False | not_converged |
-| TIC154511165.01_pg | A | 2242.7 [2186.9, 2309.2] | 0.26 [0.24, 0.28] | 48 [46, 50] | 198 [193, 202] | 1.00 | 0.68 [0.56, 0.84] | 0.02 [0.01, 0.04] | 0.00 | 389 [357, 430] | 1.20 [1.14, 1.29] | 4.0 [3.8, 4.3] | 1308 | 3249 / 11432 / 0 | – |  | beyond_gaia_baseline | 1366 | True | clean |
+| TIC231922417.01_pg | A | 66.9 [66.8, 66.9] | 0.00 [0.00, 0.01] | 76 [70, 82] | 112 [108, 116] | 1.00 | 2.23 [2.08, 2.41] | 0.72 [0.71, 0.73] | 1.00 | 116 [114, 118] | 0.26 [0.25, 0.28] | 37.7 [37.1, 38.4] | 1310 | 3328 / 317 / 99891 | – |  |  | 1281 | True | clean |
+| TIC154511165.01_pg | A | 2243.1 [2187.9, 2309.1] | 0.26 [0.25, 0.28] | 48 [46, 50] | 198 [194, 203] | 1.00 | 0.69 [0.59, 0.84] | 0.02 [0.01, 0.04] | 0.00 | 390 [362, 423] | 1.20 [1.14, 1.28] | 4.0 [3.8, 4.3] | 1308 | 3249 / 11432 / 0 | – |  | beyond_gaia_baseline | 2666 | True | clean |
 | TIC193822785.01_pg | A | 545.7 [545.4, 546.0] | 0.34 [0.33, 0.35] | 80 [79, 80] | 228 [228, 229] | 1.00 | 0.91 [0.87, 0.96] | 0.01 [0.00, 0.02] | 0.00 | 346 [341, 352] | 2.61 [2.60, 2.62] | 15.6 [15.4, 15.9] | 1269 | 2366 / 97371 / 899 | – |  |  | 1424 | True | clean |
 | TIC418292424.01_pg | A | 1357.4 [1355.5, 1359.3] | 0.50 [0.49, 0.51] | 87 [86, 87] | 215 [215, 215] | 1.00 | 1.12 [0.94, 1.35] | 0.03 [0.03, 0.04] | 0.00 | 465 [461, 469] | 4.33 [4.31, 4.36] | 8.6 [8.5, 8.8] | 1266 | 23041 / 68102 / 3466 | 6 [3, 11] |  |  | 1464 | True | clean |
 | TIC198416591.01_pg | A | 1115.1 [1107.8, 1123.2] | 0.74 [0.70, 0.79] | 132 [129, 135] | 28 [25, 32] | 1.00 | 0.24 [0.20, 0.30] | 0.01 [0.00, 0.02] | 0.00 | 90 [87, 92] | 3.04 [2.82, 3.28] | 3.3 [2.9, 3.9] | 1261 | 1377 / 1227 / 1 | – |  | e_grid_edge | 818 | True | clean |
-| TIC388602832.01_gaia | G | 2104.4 [2097.9, 2111.3] | 0.87 [0.86, 0.88] | 153 [149, 159] | 279 [276, 282] | 1.00 | 1.16 [0.88, 1.60] | 0.15 [0.10, 0.58] | 0.21 | 347 [341, 355] | 5.25 [5.08, 5.47] | 7.7 [7.3, 8.0] | 1254 | 4532 / 9283 / 13 | – |  | e_grid_edge | 574 | False | not_converged;e_at_limit |
+| TIC388602832.01_gaia | G | 2104.2 [2097.6, 2111.0] | 0.87 [0.86, 0.88] | 153 [149, 157] | 279 [276, 282] | 1.00 | 1.17 [0.91, 1.48] | 0.15 [0.09, 0.23] | 0.15 | 347 [340, 355] | 5.26 [5.08, 5.46] | 7.6 [7.3, 8.0] | 1254 | 4532 / 9283 / 13 | – |  | e_grid_edge | 801 | True | e_at_limit |
 | TIC138971570.01_pg | A | 1359.1 [1356.8, 1361.2] | 0.08 [0.07, 0.10] | 109 [109, 110] | 181 [180, 181] | 1.00 | 1.24 [1.02, 1.40] | 0.11 [0.11, 0.13] | 0.03 | 623 [616, 629] | 1.17 [1.17, 1.18] | 10.0 [9.9, 10.1] | 1236 | 186275 / 41946 / 0 | – |  |  | 1073 | True | clean |
 | TIC353650675.01_pg | A | 1214.1 [1213.1, 1215.2] | 0.40 [0.39, 0.40] | 132 [131, 132] | 203 [203, 204] | 1.00 | 0.50 [0.47, 0.53] | 0.04 [0.04, 0.04] | 0.00 | 273 [270, 275] | 3.61 [3.61, 3.62] | 5.4 [5.4, 5.5] | 1214 | 10958 / 297091 / 2 | – |  |  | 1587 | True | clean |
-| TIC237069277.01_gaia | G | 2316.6 [2287.5, 2349.5] | 0.71 [0.70, 0.72] | 70 [70, 71] | 274 [273, 274] | 1.00 | 1.01 [0.86, 1.23] | 0.02 [0.01, 0.04] | 0.00 | 563 [533, 599] | 2.66 [2.64, 2.69] | 8.7 [8.3, 9.2] | 1211 | 8099 / 36028 / 12 | 39 [35, 43] |  | e_grid_edge | 1096 | True | clean |
+| TIC237069277.01_gaia | G | 2315.0 [2288.5, 2353.1] | 0.71 [0.70, 0.72] | 70 [70, 71] | 274 [273, 274] | 1.00 | 1.02 [0.85, 1.23] | 0.02 [0.01, 0.04] | 0.00 | 560 [531, 602] | 2.66 [2.64, 2.69] | 8.7 [8.2, 9.2] | 1211 | 8099 / 36028 / 12 | 39 [35, 43] |  | e_grid_edge | 1882 | True | clean |
 | TIC237234024.01_pg | A | 172.2 [172.1, 172.3] | 0.25 [0.22, 0.28] | 92 [90, 93] | 38 [36, 39] | 1.00 | 1.00 [0.86, 1.17] | 0.33 [0.27, 0.66] | 0.48 | 174 [171, 178] | 0.36 [0.35, 0.38] | 23.5 [23.0, 24.1] | 1190 | 2986 / 1103 / 3 | – |  |  | 1447 | True | clean |
-| TIC300972613.01_gaia | G | 6638.4 [6159.3, 6983.4] | 0.64 [0.62, 0.66] | 97 [97, 97] | 180 [180, 180] | 1.00 | 1.08 [0.90, 1.19] | 0.05 [0.03, 0.07] | 0.02 | 1813 [1675, 1931] | 27.26 [25.77, 28.22] | 9.1 [8.7, 9.5] | 1169 | 590 / 431912 / 523 | – |  | beyond_gaia_baseline | 489 | False | not_converged |
-| TIC150361911.01_pg | A | 594.1 [591.5, 596.7] | 0.73 [0.64, 0.80] | 68 [47, 101] | 73 [25, 123] | 0.86 | 1.26 [0.95, 1.68] | 0.28 [0.10, 0.57] | 0.32 | 239 [234, 244] | 0.39 [0.15, 0.67] | 17.4 [13.8, 23.4] | 1161 | 3352 / 4 / 1 | – | i |  | 395 | False | not_converged |
+| TIC300972613.01_gaia | G | 6587.6 [6139.0, 6948.2] | 0.64 [0.62, 0.65] | 97 [97, 97] | 180 [180, 180] | 1.00 | 1.07 [0.91, 1.20] | 0.04 [0.03, 0.07] | 0.02 | 1791 [1663, 1914] | 27.09 [25.75, 28.16] | 9.1 [8.7, 9.5] | 1169 | 590 / 431912 / 523 | – |  | beyond_gaia_baseline | 776 | True | clean |
+| TIC150361911.01_pg | A | 593.8 [591.3, 596.1] | 0.74 [0.65, 0.80] | 75 [47, 108] | 80 [8, 152] | 0.75 | 1.17 [0.90, 1.69] | 0.29 [0.10, 0.62] | 0.39 | 239 [234, 244] | 0.41 [0.13, 0.74] | 17.7 [14.0, 22.7] | 1161 | 3352 / 4 / 1 | – | i |  | 426 | False | not_converged |
 | TIC164784457.01_pg | A | 106.9 [106.8, 106.9] | 0.12 [0.09, 0.15] | 80 [78, 82] | 196 [193, 198] | 1.00 | 0.98 [0.82, 1.18] | 0.07 [0.06, 0.08] | 0.00 | 94 [93, 96] | 0.19 [0.18, 0.19] | 19.5 [19.2, 19.8] | 1141 | 3867 / 739 / 51 | – |  |  | 1407 | True | clean |
-| TIC77557473.01_pg | A | 1267.2 [1243.6, 1291.9] | 0.66 [0.56, 0.77] | 16 [11, 23] | 182 [160, 202] | 1.00 | 1.06 [0.59, 2.27] | 0.67 [0.04, 0.98] | 0.51 | 155 [147, 171] | 7.71 [6.39, 9.09] | 4.5 [3.8, 6.2] | 1140 | 6849 / 89 / 0 | – |  | e_grid_edge | 316 | False | not_converged |
-| TIC289166536.01_pg | A | 870.6 [860.5, 879.7] | 0.34 [0.27, 0.44] | 153 [145, 158] | 24 [16, 34] | 1.00 | 1.38 [0.98, 1.93] | 0.23 [0.11, 0.63] | 0.45 | 223 [212, 235] | 1.07 [1.01, 1.15] | 6.3 [5.8, 7.1] | 1133 | 2305 / 695 / – | – |  |  | 526 | False | not_converged |
+| TIC77557473.01_pg | A | 1256.2 [1227.3, 1290.8] | 0.65 [0.52, 0.77] | 17 [11, 26] | 189 [162, 213] | 1.00 | 0.97 [0.58, 1.79] | 0.19 [0.04, 0.95] | 0.45 | 154 [146, 170] | 6.96 [5.93, 8.56] | 4.4 [3.7, 6.1] | 1140 | 6849 / 89 / 0 | – |  | e_grid_edge | 298 | False | not_converged |
+| TIC289166536.01_pg | A | 871.5 [861.1, 880.9] | 0.35 [0.29, 0.44] | 153 [145, 158] | 26 [17, 33] | 1.00 | 1.39 [0.94, 2.00] | 0.22 [0.11, 0.64] | 0.46 | 225 [212, 236] | 1.08 [1.01, 1.15] | 6.4 [5.9, 7.2] | 1133 | 2305 / 695 / – | – |  |  | 842 | True | clean |
 | TIC261746657.01_pg | A | 396.7 [396.5, 396.9] | 0.65 [0.63, 0.67] | 125 [124, 126] | 341 [340, 343] | 1.00 | 0.88 [0.74, 1.06] | 0.06 [0.05, 0.07] | 0.00 | 137 [135, 139] | 0.96 [0.95, 0.98] | 12.4 [11.9, 13.2] | 1122 | 5303 / 12979 / 26 | – |  | e_grid_edge | 1536 | True | clean |
 | TIC383722507.01_gaia | G | 655.6 [654.4, 656.7] | 0.22 [0.19, 0.24] | 116 [115, 117] | 25 [24, 27] | 1.00 | 0.60 [0.51, 0.72] | 0.00 [0.00, 0.01] | 0.00 | 179 [176, 183] | 0.47 [0.47, 0.48] | 6.3 [6.2, 6.4] | 1115 | 5832 / 7262 / 0 | – |  |  | 1530 | True | clean |
-| TIC207174531.01_pg | A | 2855.6 [2634.0, 2976.2] | 0.74 [0.64, 0.83] | 97 [84, 109] | 86 [70, 101] | 1.00 | 0.30 [0.24, 0.39] | 0.04 [0.03, 0.05] | 0.00 | 249 [224, 279] | 0.70 [0.62, 0.82] | 3.3 [2.7, 4.2] | 1112 | 2821 / 146 / 0 | – |  | beyond_gaia_baseline;gaia_acceleration | 473 | False | not_converged |
-| TIC123625970.01_gaia | G | 1719.0 [1716.1, 1722.2] | 0.58 [0.57, 0.58] | 41 [41, 41] | 18 [17, 19] | 1.00 | 2.03 [1.85, 2.33] | 0.89 [0.84, 0.93] | 0.99 | 620 [605, 640] | 7.90 [7.88, 7.92] | 11.4 [11.1, 11.8] | 1072 | 811 / 191112 / 1226 | – |  | beyond_gaia_baseline | 1143 | True | clean |
-| TIC120251815.01_pg | A | 570.3 [567.9, 572.3] | 0.68 [0.62, 0.73] | 92 [64, 113] | 162 [85, 245] | 0.71 | 1.40 [1.15, 1.72] | 0.39 [0.33, 0.45] | 0.50 | 288 [284, 293] | 0.06 [0.02, 0.11] | 19.5 [16.9, 22.5] | 1070 | 13330 / 1 / 1 | 51 [27, 76] | i |  | 390 | False | not_converged |
-| TIC388602832.01_pg | A | 1328.7 [1299.4, 1376.5] | 0.80 [0.77, 0.83] | 134 [123, 146] | 102 [86, 122] | 1.00 | 0.62 [0.49, 0.89] | 0.06 [0.02, 0.14] | 0.01 | 245 [239, 255] | 3.20 [2.82, 3.65] | 7.0 [6.5, 7.8] | 1061 | 4551 / 106 / 2 | – |  | e_grid_edge | 388 | False | not_converged |
-| TIC376963666.01_pg | A | 935.9 [935.1, 936.6] | 0.92 [0.92, 0.92] | 54 [44, 78] | 174 [164, 193] | 1.00 | 1.75 [1.38, 2.33] | 0.49 [0.26, 0.56] | 0.65 | 268 [265, 272] | 0.55 [0.46, 0.62] | 30.0 [29.4, 30.6] | 1029 | 7749 / 75 / 0 | – | i | e_grid_edge | 506 | False | not_converged;e_at_limit |
+| TIC207174531.01_pg | A | 2869.2 [2701.8, 2980.4] | 0.75 [0.65, 0.84] | 94 [79, 107] | 89 [73, 105] | 1.00 | 0.30 [0.24, 0.38] | 0.04 [0.03, 0.05] | 0.00 | 251 [226, 279] | 0.71 [0.62, 0.83] | 3.3 [2.7, 4.3] | 1112 | 2819 / 147 / 0 | – |  | beyond_gaia_baseline;gaia_acceleration | 686 | True | clean |
+| TIC123625970.01_gaia | G | 1718.7 [1715.2, 1721.7] | 0.58 [0.57, 0.58] | 41 [41, 41] | 18 [18, 19] | 1.00 | 2.02 [1.83, 2.32] | 0.89 [0.85, 0.93] | 1.00 | 619 [604, 642] | 7.90 [7.88, 7.92] | 11.4 [11.1, 11.9] | 1072 | 811 / 191112 / 1226 | – |  | beyond_gaia_baseline | 1688 | True | clean |
+| TIC120251815.01_pg | A | 570.1 [568.3, 572.6] | 0.68 [0.63, 0.73] | 89 [63, 113] | 192 [87, 313] | 0.56 | 1.46 [1.21, 1.76] | 0.38 [0.33, 0.44] | 0.51 | 288 [284, 293] | 0.07 [0.02, 0.13] | 19.3 [17.2, 22.4] | 1070 | 13322 / 1 / 1 | 51 [24, 75] | i |  | 629 | False | not_converged |
+| TIC388602832.01_pg | A | 1330.4 [1299.6, 1374.9] | 0.80 [0.77, 0.83] | 132 [122, 146] | 104 [87, 122] | 1.00 | 0.62 [0.49, 0.88] | 0.06 [0.02, 0.15] | 0.04 | 246 [239, 257] | 3.23 [2.74, 3.75] | 7.1 [6.5, 8.0] | 1061 | 4551 / 106 / 2 | – |  | e_grid_edge | 592 | False | not_converged |
+| TIC376963666.01_pg | A | 935.9 [935.2, 936.7] | 0.92 [0.92, 0.92] | 54 [44, 82] | 177 [166, 205] | 1.00 | 1.78 [1.40, 2.37] | 0.48 [0.27, 0.55] | 0.62 | 268 [265, 272] | 0.53 [0.46, 0.60] | 29.9 [29.3, 30.4] | 1029 | 7749 / 75 / 0 | – | i | e_grid_edge | 568 | False | not_converged;e_at_limit |
 | TIC7851729.01_pg | A | 1108.2 [1101.1, 1115.0] | 0.33 [0.27, 0.39] | 90 [86, 94] | 317 [313, 321] | 1.00 | 0.80 [0.66, 0.95] | 0.16 [0.14, 0.18] | 0.00 | 406 [387, 427] | 0.47 [0.43, 0.50] | 8.5 [8.0, 9.2] | 1021 | 5721 / 222 / 2 | – |  |  | 1084 | True | clean |
 | TIC60479151.01_gaia | G | 182.5 [182.5, 182.6] | 0.65 [0.65, 0.66] | 76 [76, 77] | 249 [249, 250] | 1.00 | 1.16 [1.08, 1.20] | 0.03 [0.01, 0.06] | 0.00 | 180 [173, 190] | 1.36 [1.35, 1.37] | 31.7 [30.6, 33.6] | 1007 | 34 / 27196 / 9352 | – |  | gaia_scan_alias | 1071 | True | clean |
 | TIC269762258.01_pg | A | 434.1 [433.8, 434.4] | 0.38 [0.37, 0.40] | 153 [151, 155] | 214 [213, 216] | 1.00 | 0.55 [0.46, 0.66] | 0.25 [0.19, 0.69] | 0.46 | 112 [109, 114] | 2.43 [2.40, 2.46] | 6.5 [6.4, 6.7] | 1002 | 1920 / 21165 / 0 | – |  |  | 1291 | True | clean |
 | TIC139703005.01_pg | A | 761.9 [761.1, 762.7] | 0.19 [0.18, 0.21] | 72 [71, 72] | 243 [243, 244] | 1.00 | 0.82 [0.69, 0.95] | 0.10 [0.09, 0.11] | 0.00 | 322 [312, 330] | 2.64 [2.63, 2.66] | 9.6 [9.3, 9.8] | 996 | 2731 / 63491 / 5 | – |  |  | 1493 | True | clean |
-| TIC247205466.01_gaia | G | 3677.2 [3499.6, 3965.6] | 0.34 [0.33, 0.37] | 101 [101, 102] | 145 [144, 145] | 1.00 | 1.22 [1.10, 2.53] | 0.08 [0.01, 0.93] | 0.47 | 1572 [1353, 2151] | 14.95 [14.30, 16.01] | 10.1 [8.9, 12.7] | 991 | 708 / 349961 / 5132 | – |  | beyond_gaia_baseline | 289 | False | not_converged |
-| TIC247205466.01_pg | A | 3592.9 [3484.2, 3768.9] | 0.34 [0.33, 0.35] | 101 [101, 102] | 144 [144, 145] | 1.00 | 1.18 [1.08, 1.90] | 0.04 [0.01, 0.89] | 0.23 | 1460 [1343, 1865] | 14.64 [14.19, 15.26] | 9.4 [8.9, 11.5] | 991 | 707 / 351186 / 5054 | – |  | beyond_gaia_baseline | 444 | False | not_converged |
+| TIC247205466.01_gaia | G | 3907.4 [3740.5, 4148.3] | 0.36 [0.35, 0.38] | 102 [101, 102] | 145 [144, 145] | 1.00 | 2.27 [1.76, 3.24] | 0.92 [0.85, 0.98] | 0.91 | 2060 [1796, 2541] | 15.82 [15.12, 16.70] | 12.3 [11.1, 14.5] | 991 | 707 / 349068 / 5178 | – |  | beyond_gaia_baseline | 697 | True | clean |
+| TIC247205466.01_pg | A | 3777.5 [3537.0, 3871.6] | 0.35 [0.33, 0.36] | 101 [101, 102] | 145 [144, 145] | 1.00 | 1.88 [1.17, 2.31] | 0.88 [0.03, 0.95] | 0.71 | 1854 [1408, 2036] | 15.26 [14.41, 15.63] | 11.4 [9.2, 12.3] | 991 | 708 / 348857 / 5176 | – |  | beyond_gaia_baseline | 388 | False | not_converged |
 | TIC76989773.01_pg | A | 1195.9 [1195.2, 1196.5] | 0.19 [0.18, 0.19] | 94 [94, 94] | 358 [358, 358] | 1.00 | 0.85 [0.80, 0.88] | 0.03 [0.02, 0.04] | 0.00 | 642 [628, 654] | 11.30 [11.29, 11.31] | 12.1 [11.8, 12.3] | 990 | 3072 / 1572675 / 3836 | – |  |  | 1544 | True | clean |
 | TIC8673277.01_pg | A | 457.3 [456.5, 458.0] | 0.30 [0.27, 0.32] | 106 [105, 108] | 307 [306, 308] | 1.00 | 1.74 [1.48, 2.04] | 0.57 [0.53, 0.62] | 0.92 | 373 [362, 383] | 1.83 [1.79, 1.85] | 19.4 [18.8, 19.9] | 974 | 2115 / 5442 / 14 | – |  |  | 1599 | True | clean |
 | TIC174157888.01_pg | A | 325.1 [324.5, 325.6] | 0.50 [0.48, 0.53] | 82 [81, 83] | 316 [315, 317] | 1.00 | 0.77 [0.63, 0.92] | 0.02 [0.01, 0.04] | 0.00 | 170 [166, 175] | 1.04 [1.01, 1.07] | 13.3 [12.8, 13.8] | 946 | 7883 / 5042 / 1 | – |  |  | 1487 | True | clean |
 | TIC394179296.01_pg | A | 654.3 [653.2, 655.3] | 0.05 [0.02, 0.09] | 77 [76, 78] | 191 [190, 192] | 1.00 | 0.59 [0.48, 0.70] | 0.00 [0.00, 0.01] | 0.00 | 197 [193, 201] | 0.55 [0.54, 0.56] | 6.6 [6.5, 6.7] | 945 | 1757 / 2205 / 0 | – |  |  | 1305 | True | clean |
-| TIC55753802.01_pg | A | 2190.7 [2168.3, 2214.0] | 0.62 [0.61, 0.63] | 18 [16, 21] | 189 [181, 197] | 1.00 | 0.67 [0.52, 0.84] | 0.08 [0.04, 0.12] | 0.00 | 143 [139, 147] | 3.20 [3.16, 3.25] | 2.2 [2.1, 2.3] | 934 | 1484 / 65286 / 1 | – |  | beyond_gaia_baseline | 407 | False | not_converged |
+| TIC55753802.01_pg | A | 2193.5 [2168.9, 2213.0] | 0.62 [0.61, 0.63] | 18 [16, 21] | 188 [181, 196] | 1.00 | 0.68 [0.55, 0.89] | 0.08 [0.05, 0.11] | 0.00 | 143 [139, 149] | 3.21 [3.16, 3.25] | 2.2 [2.2, 2.3] | 934 | 1484 / 65286 / 1 | – |  | beyond_gaia_baseline | 594 | False | not_converged |
 | TIC333127661.01_pg | A | 1972.9 [1957.1, 1987.8] | 0.16 [0.15, 0.17] | 104 [104, 104] | 337 [337, 338] | 1.00 | 0.69 [0.59, 0.83] | 0.02 [0.01, 0.03] | 0.00 | 520 [509, 533] | 3.48 [3.43, 3.52] | 5.8 [5.7, 6.0] | 930 | 2665 / 141667 / 47 | 44 [41, 47] |  | beyond_gaia_baseline | 1423 | True | clean |
 | TIC418720347.01_pg | A | 3300.6 [3227.4, 3347.8] | 0.20 [0.16, 0.26] | 94 [92, 96] | 306 [299, 311] | 1.00 | 0.21 [0.17, 0.26] | 0.03 [0.01, 0.04] | 0.00 | 284 [278, 289] | 1.78 [1.46, 2.22] | 1.9 [1.9, 2.0] | 899 | 16248 / 159 / – | – |  | beyond_gaia_baseline | 795 | True | clean |
 | TIC231010756.01_pg | A | 2286.5 [2277.6, 2294.6] | 0.59 [0.59, 0.60] | 81 [81, 81] | 105 [105, 105] | 1.00 | 0.36 [0.34, 0.39] | 0.01 [0.01, 0.01] | 0.00 | 428 [421, 435] | 17.92 [17.74, 18.12] | 5.1 [5.1, 5.2] | 885 | 20763 / 77187 / 4 | 38 [34, 42] |  | beyond_gaia_baseline | 1453 | True | clean |
 | TIC231010756.01_gaia | G | 2287.9 [2278.3, 2296.0] | 0.59 [0.59, 0.60] | 81 [81, 81] | 105 [105, 105] | 1.00 | 0.37 [0.34, 0.39] | 0.01 [0.01, 0.01] | 0.00 | 427 [421, 434] | 17.94 [17.75, 18.13] | 5.1 [5.1, 5.2] | 885 | 20761 / 77201 / 4 | 39 [35, 43] |  | beyond_gaia_baseline | 1613 | True | clean |
-| TIC219843981.01_pg | A | 636.5 [634.7, 644.0] | 0.72 [0.63, 0.78] | 76 [73, 80] | 83 [81, 85] | 1.00 | 1.30 [0.95, 1.47] | 0.55 [0.33, 0.64] | 0.64 | 421 [381, 442] | 1.46 [1.38, 1.53] | 23.8 [17.4, 27.9] | 874 | 6324 / 2267 / 3 | – |  |  | 435 | False | not_converged |
+| TIC219843981.01_pg | A | 636.8 [634.6, 643.6] | 0.72 [0.62, 0.78] | 76 [73, 79] | 83 [81, 85] | 1.00 | 1.29 [0.96, 1.48] | 0.55 [0.33, 0.65] | 0.61 | 418 [380, 445] | 1.45 [1.36, 1.55] | 23.5 [17.2, 28.6] | 874 | 6306 / 2298 / 4 | – |  |  | 655 | True | clean |
 | TIC332488398.01_pg | A | 1359.9 [1351.5, 1368.4] | 0.51 [0.48, 0.53] | 85 [83, 87] | 181 [180, 183] | 1.00 | 0.50 [0.45, 0.55] | 0.00 [0.00, 0.01] | 0.00 | 519 [500, 539] | 10.72 [10.43, 11.01] | 9.8 [9.3, 10.4] | 873 | 24942 / 1810 / 456 | – |  |  | 1146 | True | clean |
-| TIC371738956.01_pg | A | 1445.8 [1436.5, 1456.3] | 0.86 [0.81, 0.90] | 100 [99, 101] | 270 [269, 271] | 1.00 | 1.67 [1.16, 2.10] | 0.83 [0.03, 0.91] | 0.57 | 609 [567, 627] | 3.66 [3.44, 3.91] | 27.0 [22.4, 32.0] | 841 | 2015 / 12454 / – | – |  |  | 336 | False | not_converged;e_at_limit |
+| TIC371738956.01_pg | A | 1447.0 [1436.2, 1455.8] | 0.85 [0.81, 0.89] | 100 [99, 101] | 270 [269, 271] | 1.00 | 1.77 [1.19, 2.09] | 0.85 [0.04, 0.91] | 0.69 | 614 [574, 629] | 3.63 [3.44, 3.86] | 27.1 [23.0, 30.9] | 841 | 2014 / 12506 / – | – |  |  | 393 | False | not_converged;e_at_limit |
 | TIC99013269.01_pg | A | 603.8 [603.6, 604.0] | 0.47 [0.47, 0.48] | 93 [92, 93] | 268 [268, 269] | 1.00 | 1.31 [1.30, 1.31] | 0.27 [0.27, 0.28] | 0.00 | 723 [721, 725] | 1.20 [1.19, 1.20] | 29.6 [29.5, 29.7] | 837 | 1 / 17742 / 160866 | – |  |  | 1326 | True | clean |
 | TIC265613590.01_pg | A | 793.9 [793.7, 794.2] | 0.24 [0.24, 0.24] | 92 [92, 92] | 106 [106, 106] | 1.00 | 1.09 [0.93, 1.19] | 0.01 [0.00, 0.03] | 0.00 | 416 [405, 436] | 11.49 [11.48, 11.50] | 12.1 [11.7, 12.6] | 836 | 76 / 840307 / 8215 | 8 [6, 10] |  |  | 1032 | True | clean |
 | TIC27654882.01_gaia | G | 2381.2 [2372.9, 2389.3] | 0.39 [0.38, 0.41] | 74 [74, 75] | 342 [342, 343] | 1.00 | 0.83 [0.78, 0.89] | 0.17 [0.16, 0.18] | 0.00 | 702 [691, 713] | 2.37 [2.35, 2.38] | 7.6 [7.5, 7.8] | 822 | 7120 / 32309 / 1 | – |  | beyond_gaia_baseline | 1459 | True | clean |
@@ -1262,24 +1260,24 @@ Clean orbits (`fit_quality`: converged, Delta BIC > 10, e < 0.85 and not at the 
 | TIC229804573.01_pg | A | 723.9 [723.6, 724.1] | 0.20 [0.20, 0.21] | 70 [70, 70] | 299 [298, 299] | 1.00 | 1.08 [0.95, 1.18] | 0.01 [0.00, 0.02] | 0.00 | 383 [375, 396] | 12.46 [12.42, 12.50] | 11.9 [11.6, 12.3] | 778 | 179 / 551258 / 1255 | – |  |  | 1276 | True | clean |
 | TIC166773165.01_pg | A | 2280.2 [2266.4, 2293.6] | 0.06 [0.04, 0.09] | 79 [79, 80] | 23 [22, 23] | 1.00 | 0.45 [0.37, 0.56] | 0.00 [0.00, 0.00] | 0.00 | 277 [272, 284] | 2.38 [2.35, 2.41] | 2.7 [2.6, 2.7] | 766 | 4630 / 14677 / 830 | 35 [31, 39] |  | beyond_gaia_baseline | 1186 | True | clean |
 | TIC140493525.01_gaia | G | 524.3 [523.3, 525.2] | 0.59 [0.55, 0.62] | 97 [94, 101] | 182 [178, 185] | 1.00 | 1.05 [0.89, 1.25] | 0.29 [0.23, 0.58] | 0.45 | 315 [303, 328] | 1.44 [1.36, 1.54] | 18.1 [17.2, 18.9] | 762 | 2347 / 442 / 1 | – |  |  | 1482 | True | clean |
-| TIC123625970.01_pg | A | 2313.0 [2309.0, 2320.8] | 0.19 [0.16, 0.22] | 18 [14, 24] | 355 [342, 0] | 0.96 | 6.85 [1.18, 11.16] | 0.97 [0.01, 0.99] | 0.66 | 690 [500, 827] | 10.63 [10.39, 10.88] | 6.7 [4.9, 8.0] | 755 | 765 / 3118 / 132 | – |  | beyond_gaia_baseline | 473 | False | not_converged;M3>=5 |
-| TIC298246821.01_pg | A | 468.6 [461.5, 474.2] | 0.82 [0.73, 0.87] | 89 [73, 107] | 4 [320, 45] | 0.94 | 0.23 [0.19, 0.28] | 0.05 [0.02, 0.06] | 0.00 | 71 [64, 76] | 0.79 [0.68, 0.97] | 7.2 [5.7, 9.7] | 752 | 7130 / 1 / 0 | – |  | e_grid_edge;gaia_acceleration | 350 | False | not_converged |
-| TIC121048789.01_gaia | G | 2402.8 [2366.7, 2452.9] | 0.20 [0.18, 0.21] | 97 [97, 97] | 313 [313, 313] | 1.00 | 1.48 [1.07, 2.15] | 0.81 [0.01, 0.93] | 0.52 | 1248 [1032, 1447] | 19.79 [19.30, 20.30] | 11.7 [9.5, 13.8] | 708 | 32 / 31127 / 13422 | – |  | alias_ambiguous | 382 | False | not_converged |
+| TIC123625970.01_pg | A | 2312.9 [2308.9, 2324.4] | 0.19 [0.16, 0.22] | 17 [14, 23] | 357 [345, 1] | 0.93 | 7.94 [1.18, 12.05] | 0.98 [0.02, 1.00] | 0.76 | 721 [531, 847] | 10.64 [10.37, 10.93] | 7.1 [5.2, 8.2] | 756 | 763 / 3195 / 137 | – |  | beyond_gaia_baseline | 487 | False | not_converged;M3>=5 |
+| TIC298246821.01_pg | A | 469.4 [463.0, 474.8] | 0.81 [0.72, 0.88] | 89 [65, 107] | 8 [323, 49] | 0.95 | 0.23 [0.19, 0.28] | 0.04 [0.02, 0.05] | 0.00 | 70 [64, 74] | 0.81 [0.64, 1.04] | 6.8 [5.4, 9.5] | 752 | 7134 / 2 / 0 | – | i | e_grid_edge;gaia_acceleration | 354 | False | not_converged |
+| TIC121048789.01_gaia | G | 2405.0 [2367.0, 2464.4] | 0.19 [0.18, 0.21] | 97 [97, 97] | 313 [313, 313] | 1.00 | 1.61 [1.07, 2.15] | 0.83 [0.01, 0.93] | 0.56 | 1278 [1044, 1457] | 19.85 [19.31, 20.38] | 12.1 [9.5, 13.8] | 708 | 32 / 31127 / 13422 | – |  | alias_ambiguous | 409 | False | not_converged |
 | TIC309434176.01_pg | A | 1081.8 [1080.4, 1083.3] | 0.25 [0.24, 0.26] | 95 [95, 96] | 75 [75, 76] | 1.00 | 0.54 [0.45, 0.66] | 0.00 [0.00, 0.00] | 0.00 | 206 [204, 208] | 1.70 [1.68, 1.71] | 4.4 [4.4, 4.5] | 705 | 3636 / 16162 / 123 | 12 [7, 16] |  |  | 1398 | True | clean |
-| TIC357979050.01_pg | A | 2424.5 [2150.7, 2974.9] | 0.43 [0.22, 0.54] | 94 [79, 107] | 155 [147, 163] | 1.00 | 1.42 [1.13, 1.80] | 0.41 [0.35, 0.46] | 0.49 | 978 [881, 1133] | 0.46 [0.36, 0.76] | 10.5 [8.6, 12.6] | 688 | 26761 / 67 / 0 | 14 [6, 24] |  | beyond_gaia_baseline | 319 | False | not_converged |
+| TIC357979050.01_pg | A | 2296.2 [2080.1, 2787.3] | 0.39 [0.22, 0.52] | 99 [85, 109] | 153 [145, 162] | 1.00 | 1.35 [1.12, 1.72] | 0.40 [0.35, 0.45] | 0.50 | 934 [852, 1070] | 0.43 [0.36, 0.66] | 10.2 [8.6, 12.2] | 688 | 26727 / 68 / 0 | 14 [7, 23] |  | beyond_gaia_baseline | 374 | False | not_converged |
 | TIC264508409.01_pg | A | 547.6 [547.0, 548.1] | 0.25 [0.24, 0.26] | 152 [151, 153] | 302 [300, 303] | 1.00 | 1.19 [1.18, 1.20] | 0.00 [0.00, 0.00] | 0.00 | 216 [209, 223] | 1.09 [1.09, 1.10] | 9.1 [8.8, 9.4] | 680 | 415 / 34121 / 1070 | – |  |  | 1009 | True | clean |
-| TIC300972613.01_pg | A | 1785.6 [1778.6, 1792.5] | 0.20 [0.17, 0.22] | 94 [93, 95] | 1 [1, 2] | 1.00 | 0.92 [0.73, 1.10] | 0.00 [0.00, 0.00] | 0.00 | 656 [639, 672] | 10.44 [10.32, 10.55] | 8.3 [8.1, 8.5] | 677 | 415 / 7567 / 135 | – |  | beyond_gaia_baseline | 1191 | True | clean |
+| TIC300972613.01_pg | A | 1784.1 [1776.7, 1792.0] | 0.20 [0.17, 0.23] | 94 [93, 95] | 1 [1, 2] | 1.00 | 0.92 [0.72, 1.11] | 0.00 [0.00, 0.00] | 0.00 | 655 [638, 673] | 10.45 [10.32, 10.55] | 8.3 [8.1, 8.5] | 677 | 415 / 7567 / 135 | – |  | beyond_gaia_baseline | 2226 | True | clean |
 | TIC300560295.01_pg | A | 2226.4 [2205.8, 2246.1] | 0.12 [0.11, 0.12] | 109 [109, 109] | 94 [93, 94] | 1.00 | 1.58 [1.25, 1.74] | 0.86 [0.12, 0.91] | 0.83 | 1143 [1108, 1173] | 7.63 [7.54, 7.72] | 11.3 [11.1, 11.6] | 676 | 979 / 234822 / 127 | – |  | beyond_gaia_baseline | 664 | True | clean |
 | TIC300560295.01_gaia | G | 2226.4 [2206.9, 2247.0] | 0.12 [0.11, 0.12] | 109 [109, 109] | 94 [93, 94] | 1.00 | 1.57 [1.40, 1.72] | 0.87 [0.83, 0.90] | 0.87 | 1142 [1117, 1166] | 7.63 [7.54, 7.72] | 11.3 [11.1, 11.5] | 676 | 976 / 233986 / 127 | – |  | beyond_gaia_baseline | 769 | True | clean |
 | TIC12790306.01_pg | A | 54.7 [54.7, 54.7] | 0.00 [0.00, 0.01] | 75 [73, 77] | 321 [319, 323] | 1.00 | 5.13 [4.63, 5.92] | 0.03 [0.02, 0.04] | 0.00 | 86 [84, 89] | 0.41 [0.39, 0.42] | 34.5 [33.4, 35.5] | 663 | 590 / 951 / 948711 | – |  |  | 1226 | True | M3>=5 |
-| TIC143022688.01_pg | A | 2083.3 [2070.9, 2147.3] | 0.84 [0.81, 0.86] | 65 [59, 71] | 273 [264, 294] | 1.00 | 0.22 [0.18, 0.27] | 0.06 [0.04, 0.10] | 0.01 | 259 [247, 328] | 6.03 [5.19, 7.17] | 5.2 [4.8, 6.2] | 662 | 13007 / 52 / 4 | – |  | beyond_gaia_baseline | 434 | False | not_converged |
-| TIC331947033.01_pg | A | 218.9 [218.8, 219.0] | 0.59 [0.59, 0.60] | 93 [92, 93] | 8 [7, 8] | 0.92 | 1.07 [0.98, 1.14] | 0.02 [0.01, 0.05] | 0.00 | 194 [188, 206] | 2.50 [2.49, 2.53] | 24.1 [23.4, 25.8] | 654 | 2 / 25228 / 5516 | – |  |  | 301 | False | not_converged |
+| TIC143022688.01_pg | A | 2096.0 [2072.1, 2145.4] | 0.84 [0.80, 0.86] | 65 [58, 71] | 275 [263, 293] | 1.00 | 0.22 [0.18, 0.29] | 0.06 [0.03, 0.10] | 0.00 | 274 [248, 325] | 6.09 [5.26, 7.41] | 5.2 [4.8, 6.1] | 662 | 13067 / 52 / 3 | – |  | beyond_gaia_baseline | 493 | False | not_converged |
+| TIC331947033.01_pg | A | 218.9 [218.8, 219.0] | 0.59 [0.59, 0.60] | 93 [92, 93] | 8 [7, 8] | 0.91 | 1.10 [1.00, 1.18] | 0.02 [0.01, 0.06] | 0.03 | 195 [188, 212] | 2.50 [2.48, 2.53] | 24.4 [23.3, 26.2] | 654 | 2 / 25228 / 5516 | – |  |  | 311 | False | not_converged |
 | TIC367106469.01_pg | A | 1580.9 [1574.6, 1587.1] | 0.38 [0.37, 0.40] | 126 [125, 126] | 240 [239, 241] | 1.00 | 0.33 [0.27, 0.39] | 0.00 [0.00, 0.01] | 0.00 | 204 [200, 208] | 2.68 [2.66, 2.70] | 3.2 [3.2, 3.3] | 651 | 3169 / 41019 / – | – |  |  | 1275 | True | clean |
 | TIC387107961.01_pg | A | 447.3 [447.0, 447.7] | 0.54 [0.52, 0.56] | 93 [91, 96] | 5 [3, 7] | 1.00 | 1.66 [1.40, 1.86] | 0.64 [0.60, 0.69] | 0.93 | 326 [322, 330] | 0.80 [0.77, 0.82] | 22.4 [21.8, 23.2] | 645 | 6755 / 897 / 1 | – |  |  | 1492 | True | clean |
-| TIC71612483.01_pg | A | 80.8 [80.8, 80.9] | 0.24 [0.23, 0.25] | 86 [85, 86] | 138 [138, 139] | 1.00 | 1.18 [1.08, 1.98] | 0.05 [0.02, 0.83] | 0.16 | 123 [114, 153] | 0.79 [0.79, 0.80] | 34.7 [32.3, 43.3] | 642 | 213 / 8925 / 4151 | – |  |  | 316 | False | not_converged |
+| TIC71612483.01_pg | A | 80.8 [80.8, 80.8] | 0.24 [0.22, 0.25] | 86 [85, 86] | 139 [138, 139] | 1.00 | 17.00 [1.16, 19.17] | 1.00 [0.04, 1.00] | 0.75 | 388 [120, 407] | 0.79 [0.78, 0.80] | 109.6 [34.0, 115.1] | 642 | 217 / 8858 / 4182 | – |  |  | 736 | True | M3>=5 |
 | TIC93316328.01_pg | A | 422.7 [422.3, 423.0] | 0.32 [0.30, 0.33] | 56 [55, 57] | 162 [161, 163] | 1.00 | 0.31 [0.26, 0.38] | 0.00 [0.00, 0.01] | 0.00 | 100 [98, 103] | 1.44 [1.43, 1.45] | 5.5 [5.4, 5.7] | 640 | 534 / 41787 / 1 | – |  |  | 1424 | True | clean |
-| TIC82580956.01_pg | A | 1228.6 [1221.1, 1235.3] | 0.47 [0.42, 0.51] | 96 [82, 108] | 268 [251, 292] | 1.00 | 5.04 [4.57, 5.72] | 0.47 [0.43, 0.49] | 0.86 | 979 [947, 1010] | 0.55 [0.40, 0.71] | 21.5 [21.0, 22.1] | 635 | 8041 / 16 / 0 | – |  | gaia_acceleration | 606 | False | not_converged;M3>=5 |
-| TIC470208013.01_gaia | G | 2226.2 [2174.7, 2304.0] | 0.37 [0.34, 0.40] | 124 [121, 126] | 77 [74, 81] | 1.00 | 0.34 [0.28, 0.42] | 0.05 [0.05, 0.06] | 0.00 | 222 [217, 228] | 0.95 [0.93, 1.00] | 2.5 [2.4, 2.5] | 634 | 7531 / 5103 / 1 | 40 [35, 46] |  | e_grid_edge | 1153 | True | clean |
+| TIC82580956.01_pg | A | 1227.9 [1220.6, 1234.9] | 0.47 [0.42, 0.51] | 97 [81, 109] | 269 [248, 296] | 1.00 | 5.10 [4.60, 5.89] | 0.47 [0.44, 0.49] | 0.86 | 975 [949, 1011] | 0.54 [0.38, 0.70] | 21.6 [21.1, 22.3] | 635 | 8089 / 14 / 0 | – |  | gaia_acceleration | 632 | False | not_converged;M3>=5 |
+| TIC470208013.01_gaia | G | 2220.1 [2165.3, 2286.9] | 0.37 [0.34, 0.40] | 123 [121, 126] | 77 [74, 80] | 1.00 | 0.35 [0.29, 0.42] | 0.05 [0.05, 0.06] | 0.00 | 221 [217, 227] | 0.95 [0.92, 0.99] | 2.5 [2.4, 2.6] | 633 | 7444 / 5103 / 1 | 40 [33, 45] |  | e_grid_edge | 2104 | True | clean |
 | TIC202490797.01_gaia | G | 2988.0 [2819.6, 3132.8] | 0.63 [0.61, 0.65] | 72 [71, 72] | 321 [321, 322] | 1.00 | 2.47 [1.91, 3.16] | 0.69 [0.64, 0.75] | 0.95 | 1568 [1306, 1794] | 5.98 [5.68, 6.23] | 14.9 [13.0, 16.6] | 626 | 1273 / 17400 / 8 | – |  |  | 704 | True | clean |
 | TIC121945407.01_pg | A | 45.5 [45.5, 45.5] | 0.00 [0.00, 0.00] | 94 [93, 95] | 261 [261, 262] | 1.00 | 2.78 [2.14, 3.47] | 0.97 [0.92, 0.99] | 0.96 | 123 [108, 137] | 0.62 [0.62, 0.63] | 59.1 [51.6, 65.8] | 617 | 69 / 6810 / 815720 | – |  |  | 742 | True | clean |
 | TIC327259175.01_pg | A | 1204.8 [1203.5, 1206.2] | 0.38 [0.37, 0.38] | 58 [58, 59] | 220 [220, 221] | 1.00 | 4.22 [3.66, 5.01] | 0.86 [0.80, 0.92] | 1.00 | 970 [949, 992] | 6.79 [6.77, 6.81] | 19.9 [19.5, 20.4] | 615 | 2231 / 195892 / 425 | – |  |  | 1299 | True | clean |
@@ -1289,75 +1287,75 @@ Clean orbits (`fit_quality`: converged, Delta BIC > 10, e < 0.85 and not at the 
 | TIC291145873.01_gaia | G | 2364.3 [2341.4, 2390.4] | 0.41 [0.40, 0.42] | 47 [46, 49] | 121 [119, 122] | 1.00 | 1.13 [0.91, 1.45] | 0.02 [0.01, 0.07] | 0.00 | 441 [403, 529] | 6.88 [6.72, 7.06] | 4.6 [4.2, 5.6] | 591 | 52 / 92388 / 55 | 63 [58, 68] |  | e_grid_edge | 698 | True | clean |
 | TIC122070918.01_pg | A | 752.9 [750.4, 755.3] | 0.27 [0.24, 0.30] | 104 [104, 105] | 164 [163, 164] | 1.00 | 0.68 [0.56, 0.81] | 0.01 [0.00, 0.01] | 0.00 | 246 [241, 253] | 0.68 [0.67, 0.69] | 7.6 [7.4, 7.8] | 585 | 716 / 8450 / 3 | – |  |  | 1342 | True | clean |
 | TIC364186087.01_pg | A | 1029.3 [1025.3, 1033.6] | 0.06 [0.02, 0.09] | 94 [93, 96] | 351 [350, 353] | 1.00 | 0.38 [0.32, 0.45] | 0.03 [0.03, 0.05] | 0.00 | 304 [294, 314] | 1.07 [1.05, 1.08] | 6.5 [6.2, 6.7] | 583 | 1106 / 3638 / – | – |  |  | 1506 | True | clean |
-| TIC165310952.01_pg | A | 2034.2 [1992.9, 2079.4] | 0.41 [0.37, 0.45] | 45 [41, 48] | 167 [165, 170] | 1.00 | 1.93 [1.59, 2.27] | 0.19 [0.16, 0.22] | 0.10 | 591 [563, 615] | 1.27 [1.23, 1.31] | 7.5 [6.8, 8.0] | 576 | 920 / 5005 / 1 | – |  | beyond_gaia_baseline;gaia_acceleration | 1253 | True | clean |
+| TIC165310952.01_pg | A | 2034.2 [1992.9, 2079.4] | 0.41 [0.37, 0.45] | 45 [41, 48] | 167 [165, 170] | 1.00 | 1.93 [1.59, 2.27] | 0.19 [0.16, 0.22] | 0.10 | 591 [563, 615] | 1.27 [1.23, 1.31] | 7.5 [6.8, 8.0] | 576 | 920 / 5005 / 1 | – |  | beyond_gaia_baseline | 1253 | True | clean |
 | TIC76698707.01_pg | A | 144.4 [144.4, 144.5] | 0.26 [0.25, 0.27] | 86 [86, 87] | 208 [207, 209] | 1.00 | 1.14 [1.06, 1.19] | 0.01 [0.00, 0.03] | 0.00 | 172 [168, 178] | 1.11 [1.10, 1.12] | 27.0 [26.4, 28.0] | 572 | 98 / 12303 / 11676 | – |  |  | 1184 | True | clean |
 | TIC123042728.01_pg | A | 106.0 [106.0, 106.0] | 0.56 [0.53, 0.58] | 77 [76, 79] | 206 [204, 208] | 1.00 | 17.02 [14.83, 18.77] | 0.53 [0.52, 0.53] | 1.00 | 270 [261, 279] | 0.81 [0.78, 0.83] | 80.7 [76.6, 84.4] | 564 | 1090 / 2091 / 11 | – |  |  | 1169 | True | M3>=5 |
-| TIC178938437.01_pg | A | 1981.8 [1954.4, 2018.2] | 0.92 [0.91, 0.94] | 111 [83, 143] | 106 [101, 114] | 1.00 | 0.89 [0.70, 1.40] | 0.11 [0.08, 0.24] | 0.09 | 224 [194, 271] | 2.45 [2.22, 2.67] | 14.6 [13.4, 16.2] | 547 | 2541 / 393 / 0 | – | i | beyond_gaia_baseline | 368 | False | not_converged;e_at_limit |
+| TIC178938437.01_pg | A | 1974.5 [1943.5, 2017.6] | 0.93 [0.91, 0.94] | 114 [90, 137] | 107 [101, 116] | 1.00 | 0.94 [0.75, 1.36] | 0.11 [0.08, 0.19] | 0.05 | 224 [196, 275] | 2.42 [2.23, 2.65] | 14.9 [13.5, 16.5] | 547 | 2541 / 393 / 0 | – | i | beyond_gaia_baseline | 373 | False | not_converged;e_at_limit |
 | TIC438071843.01_pg | A | 1346.0 [1342.5, 1349.5] | 0.07 [0.07, 0.08] | 95 [95, 95] | 303 [303, 304] | 1.00 | 1.11 [1.02, 1.19] | 0.02 [0.01, 0.03] | 0.00 | 676 [655, 700] | 2.65 [2.64, 2.66] | 11.0 [10.6, 11.4] | 537 | 317 / 85093 / 380 | – |  |  | 1474 | True | clean |
 | TIC320268279.01_pg | A | 828.9 [827.2, 830.5] | 0.47 [0.45, 0.49] | 115 [114, 116] | 106 [105, 107] | 1.00 | 0.77 [0.63, 0.95] | 0.01 [0.00, 0.03] | 0.00 | 270 [259, 289] | 0.71 [0.70, 0.72] | 8.1 [7.7, 8.7] | 528 | 444 / 8907 / 0 | – |  |  | 1408 | True | clean |
 | TIC140212820.01_pg | A | 433.9 [433.7, 434.2] | 0.38 [0.37, 0.40] | 97 [96, 97] | 76 [76, 77] | 1.00 | 2.03 [1.95, 2.15] | 0.94 [0.92, 0.95] | 1.00 | 426 [416, 438] | 0.80 [0.79, 0.80] | 25.0 [24.5, 25.9] | 516 | 115 / 13993 / 469 | – |  |  | 1227 | True | clean |
-| TIC424723563.01_pg | A | 2247.1 [2202.8, 2294.5] | 0.63 [0.58, 0.69] | 131 [123, 139] | 84 [75, 91] | 1.00 | 0.25 [0.21, 0.31] | 0.01 [0.00, 0.01] | 0.00 | 176 [154, 205] | 1.09 [1.00, 1.17] | 2.2 [2.0, 2.5] | 507 | 537 / 239 / 102 | – |  | e_grid_edge;beyond_gaia_baseline | 973 | True | clean |
+| TIC424723563.01_pg | A | 2251.0 [2199.5, 2291.2] | 0.64 [0.58, 0.70] | 132 [123, 140] | 84 [75, 91] | 1.00 | 0.25 [0.20, 0.31] | 0.01 [0.00, 0.01] | 0.00 | 174 [152, 208] | 1.10 [1.00, 1.18] | 2.3 [2.0, 2.5] | 507 | 537 / 239 / 102 | – |  | e_grid_edge;beyond_gaia_baseline | 1480 | True | clean |
 | TIC150326668.01_pg | A | 3583.0 [3254.3, 3808.8] | 0.37 [0.34, 0.40] | 93 [92, 93] | 241 [240, 241] | 1.00 | 0.67 [0.54, 0.80] | 0.01 [0.00, 0.04] | 0.00 | 783 [701, 859] | 2.59 [2.36, 2.76] | 5.1 [4.9, 5.5] | 507 | 23 / 56914 / 17 | – |  | beyond_gaia_baseline | 822 | True | clean |
 | TIC255802749.01_pg | A | 173.8 [173.7, 173.9] | 0.23 [0.22, 0.25] | 83 [81, 85] | 285 [284, 287] | 1.00 | 1.01 [0.93, 1.08] | 0.03 [0.02, 0.03] | 0.00 | 103 [100, 106] | 0.41 [0.40, 0.42] | 13.4 [13.0, 13.8] | 506 | 2945 / 1365 / 152 | – |  |  | 1566 | True | clean |
 | TIC337470211.01_pg | A | 1562.9 [1557.1, 1569.1] | 0.25 [0.24, 0.26] | 130 [129, 130] | 157 [157, 158] | 1.00 | 0.53 [0.44, 0.63] | 0.13 [0.10, 0.74] | 0.24 | 462 [427, 492] | 7.79 [7.74, 7.84] | 6.7 [6.1, 7.1] | 501 | 718 / 76699 / 8 | 40 [33, 47] |  |  | 1271 | True | clean |
-| TIC141685465.01_pg | A | 1202.8 [1195.4, 1210.8] | 0.73 [0.69, 0.78] | 70 [55, 99] | 122 [81, 154] | 0.92 | 1.47 [1.22, 1.92] | 0.46 [0.38, 0.54] | 0.60 | 456 [444, 468] | 0.51 [0.21, 0.84] | 17.6 [15.2, 20.8] | 498 | 1840 / 9 / 0 | – | i |  | 386 | False | not_converged |
-| TIC52280468.01_pg | A | 551.5 [551.1, 552.0] | 0.13 [0.12, 0.14] | 174 [171, 176] | 195 [179, 209] | 1.00 | 0.39 [0.22, 0.66] | 0.19 [0.06, 0.56] | 0.20 | 26 [19, 34] | 3.06 [3.04, 3.07] | 1.0 [0.7, 1.4] | 498 | 32 / 57427 / 1 | – |  |  | 334 | False | not_converged |
-| TIC41536849.01_pg | A | 1392.7 [1390.7, 1394.7] | 0.71 [0.70, 0.72] | 87 [86, 87] | 330 [329, 330] | 1.00 | 0.25 [0.19, 0.35] | 0.05 [0.02, 0.10] | 0.00 | 270 [227, 333] | 3.50 [3.45, 3.54] | 6.4 [5.3, 7.8] | 492 | 11 / 32782 / 0 | – |  |  | 635 | False | not_converged |
-| TIC275423476.01_pg | A | 2529.3 [2333.1, 2668.4] | 0.66 [0.55, 0.77] | 87 [78, 93] | 227 [222, 233] | 1.00 | 1.47 [1.20, 1.82] | 0.19 [0.17, 0.61] | 0.30 | 874 [801, 931] | 0.74 [0.68, 0.82] | 11.8 [10.3, 15.4] | 491 | 1349 / 1033 / 2 | – |  | beyond_gaia_baseline | 626 | False | not_converged |
-| TIC67808952.01_pg | A | 81.8 [81.7, 82.0] | 0.33 [0.27, 0.39] | 95 [89, 100] | 46 [29, 71] | 0.95 | 19.46 [18.49, 19.86] | 1.00 [1.00, 1.00] | 1.00 | 422 [408, 432] | 0.38 [0.37, 0.41] | 123.5 [120.4, 127.4] | 491 | 1577 / 4 / 1 | – |  | e_grid_edge;gaia_acceleration | 353 | False | not_converged;M3>=5 |
+| TIC52280468.01_pg | A | 551.6 [551.0, 552.0] | 0.13 [0.12, 0.14] | 174 [171, 175] | 192 [169, 208] | 1.00 | 0.35 [0.22, 0.62] | 0.17 [0.05, 0.56] | 0.21 | 24 [17, 35] | 3.06 [3.04, 3.07] | 1.0 [0.7, 1.4] | 498 | 32 / 57310 / 1 | – |  |  | 363 | False | not_converged |
+| TIC141685465.01_pg | A | 1202.7 [1195.9, 1210.6] | 0.73 [0.68, 0.78] | 68 [53, 97] | 112 [8, 208] | 0.62 | 1.47 [1.26, 1.90] | 0.47 [0.38, 0.55] | 0.64 | 456 [444, 467] | 0.52 [0.21, 0.80] | 17.6 [14.7, 21.2] | 498 | 1840 / 9 / 0 | – | i |  | 544 | False | not_converged |
+| TIC41536849.01_pg | A | 1392.9 [1390.6, 1394.7] | 0.71 [0.70, 0.72] | 87 [86, 87] | 330 [329, 330] | 1.00 | 0.25 [0.19, 0.34] | 0.05 [0.01, 0.10] | 0.01 | 264 [227, 337] | 3.50 [3.46, 3.54] | 6.2 [5.3, 7.8] | 492 | 11 / 32782 / 0 | – |  |  | 1017 | True | clean |
+| TIC275423476.01_pg | A | 2499.2 [2305.3, 2663.0] | 0.66 [0.56, 0.76] | 86 [78, 94] | 227 [221, 233] | 1.00 | 1.47 [1.21, 1.83] | 0.19 [0.16, 0.60] | 0.28 | 866 [802, 923] | 0.74 [0.68, 0.82] | 11.9 [10.2, 15.1] | 491 | 1349 / 1033 / 2 | – |  | beyond_gaia_baseline | 802 | True | clean |
+| TIC67808952.01_pg | A | 81.8 [81.7, 82.0] | 0.34 [0.28, 0.40] | 97 [91, 103] | 51 [33, 75] | 0.98 | 19.40 [18.52, 19.82] | 1.00 [1.00, 1.00] | 1.00 | 420 [405, 431] | 0.38 [0.37, 0.39] | 123.7 [120.7, 127.5] | 491 | 1577 / 4 / 1 | – |  | e_grid_edge;gaia_acceleration | 408 | False | not_converged;M3>=5 |
 | TIC193867475.01_gaia | G | 180.3 [180.2, 180.4] | 0.61 [0.60, 0.63] | 98 [97, 99] | 29 [28, 30] | 1.00 | 2.50 [2.08, 3.03] | 0.94 [0.88, 0.98] | 1.00 | 277 [255, 301] | 0.69 [0.67, 0.70] | 44.5 [40.9, 48.2] | 489 | 124 / 8966 / 2820 | – |  | gaia_scan_alias | 1200 | True | clean |
-| TIC350480660.01_gaia | G | 3617.5 [3456.9, 3886.8] | 0.43 [0.42, 0.45] | 90 [90, 90] | 122 [122, 123] | 1.00 | 0.72 [0.55, 1.15] | 0.05 [0.01, 0.15] | 0.11 | 738 [622, 1110] | 3.83 [3.60, 4.21] | 5.4 [4.7, 7.6] | 480 | 102 / 25998 / 93 | – |  | beyond_gaia_baseline | 477 | False | not_converged |
-| TIC350480660.01_pg | A | 3213.0 [3161.3, 3239.2] | 0.41 [0.40, 0.42] | 90 [90, 90] | 123 [122, 123] | 1.00 | 0.52 [0.44, 0.64] | 0.01 [0.00, 0.02] | 0.00 | 552 [530, 584] | 3.28 [3.20, 3.34] | 4.5 [4.3, 4.7] | 475 | 96 / 25910 / 91 | – |  | beyond_gaia_baseline | 1023 | True | clean |
+| TIC350480660.01_gaia | G | 3582.0 [3445.4, 3824.2] | 0.43 [0.42, 0.44] | 90 [90, 90] | 122 [122, 123] | 1.00 | 0.69 [0.54, 0.98] | 0.04 [0.01, 0.12] | 0.07 | 713 [610, 1012] | 3.79 [3.59, 4.11] | 5.2 [4.6, 7.0] | 480 | 102 / 25960 / 93 | – |  | beyond_gaia_baseline | 557 | False | not_converged |
+| TIC350480660.01_pg | A | 3210.8 [3155.3, 3239.4] | 0.41 [0.40, 0.42] | 90 [90, 90] | 122 [122, 123] | 1.00 | 0.54 [0.44, 0.65] | 0.01 [0.00, 0.03] | 0.00 | 550 [525, 589] | 3.27 [3.19, 3.35] | 4.4 [4.3, 4.8] | 476 | 96 / 25879 / 91 | – |  | beyond_gaia_baseline | 1640 | True | clean |
 | TIC196920546.01_pg | A | 1396.7 [1380.8, 1416.4] | 0.50 [0.48, 0.51] | 59 [58, 59] | 293 [292, 294] | 1.00 | 0.38 [0.31, 0.48] | 0.06 [0.05, 0.08] | 0.00 | 241 [224, 265] | 1.05 [1.04, 1.08] | 4.4 [4.2, 4.9] | 474 | 1075 / 18024 / 0 | – |  |  | 1253 | True | clean |
-| TIC424723563.01_gaia | G | 2521.4 [2500.9, 2565.0] | 0.88 [0.86, 0.90] | 131 [120, 140] | 236 [227, 247] | 0.96 | 0.32 [0.25, 0.42] | 0.04 [0.02, 0.06] | 0.00 | 126 [112, 147] | 1.10 [0.93, 1.24] | 4.5 [3.5, 5.2] | 470 | 539 / 54 / 49 | – |  | e_grid_edge;beyond_gaia_baseline | 584 | False | not_converged;e_at_limit |
+| TIC424723563.01_gaia | G | 2523.4 [2503.4, 2563.8] | 0.88 [0.86, 0.91] | 130 [117, 139] | 236 [227, 246] | 1.00 | 0.32 [0.25, 0.41] | 0.04 [0.02, 0.06] | 0.00 | 126 [111, 148] | 1.09 [0.93, 1.21] | 4.4 [3.7, 5.4] | 470 | 538 / 53 / 57 | – |  | e_grid_edge;beyond_gaia_baseline | 737 | True | e_at_limit |
 | TIC384031569.01_pg | A | 1528.5 [1515.3, 1539.0] | 0.38 [0.37, 0.40] | 90 [89, 90] | 148 [148, 149] | 1.00 | 1.58 [1.33, 1.95] | 0.53 [0.21, 0.58] | 0.54 | 806 [791, 824] | 1.52 [1.50, 1.54] | 12.5 [12.3, 12.8] | 465 | 3742 / 18113 / 1 | – |  |  | 1237 | True | clean |
 | TIC381011161.01_pg | A | 1067.4 [1061.2, 1073.2] | 0.18 [0.14, 0.22] | 44 [41, 47] | 188 [183, 191] | 1.00 | 0.68 [0.57, 0.79] | 0.11 [0.08, 0.13] | 0.00 | 223 [210, 235] | 0.32 [0.31, 0.33] | 4.7 [4.5, 5.0] | 461 | 506 / 2288 / 4 | – |  |  | 1357 | True | clean |
 | TIC435863262.01_pg | A | 904.8 [903.7, 906.2] | 0.34 [0.33, 0.35] | 86 [85, 86] | 197 [196, 197] | 1.00 | 1.57 [1.34, 1.79] | 0.79 [0.74, 0.85] | 0.94 | 614 [600, 627] | 1.88 [1.87, 1.89] | 16.6 [16.2, 17.0] | 455 | 10704 / 43143 / 2622 | – |  |  | 1661 | True | clean |
 | TIC431633352.01_pg | A | 838.7 [836.7, 840.8] | 0.31 [0.29, 0.33] | 81 [80, 81] | 73 [72, 74] | 1.00 | 1.09 [0.96, 1.18] | 0.01 [0.00, 0.02] | 0.00 | 481 [468, 495] | 0.95 [0.94, 0.97] | 13.5 [13.1, 13.9] | 453 | 50 / 8356 / 0 | – |  |  | 1139 | True | clean |
 | TIC441687696.01_pg | A | 1721.0 [1699.2, 1745.8] | 0.50 [0.47, 0.53] | 60 [58, 61] | 140 [139, 142] | 1.00 | 0.28 [0.23, 0.34] | 0.00 [0.00, 0.01] | 0.00 | 183 [175, 192] | 0.54 [0.52, 0.55] | 2.8 [2.6, 3.0] | 444 | 519 / 5580 / 0 | – |  |  | 1231 | True | clean |
-| TIC237944385.01_pg | A | 1227.9 [1221.5, 1233.9] | 0.35 [0.31, 0.39] | 72 [65, 82] | 6 [355, 16] | 1.00 | 1.65 [1.42, 2.04] | 0.45 [0.36, 0.51] | 0.61 | 676 [653, 704] | 1.04 [0.89, 1.22] | 13.6 [13.3, 14.0] | 436 | 6234 / 52 / 0 | – |  | e_grid_edge;gaia_acceleration | 897 | True | clean |
+| TIC237944385.01_pg | A | 1227.9 [1221.5, 1233.9] | 0.35 [0.31, 0.39] | 72 [65, 82] | 6 [355, 16] | 1.00 | 1.65 [1.42, 2.04] | 0.45 [0.36, 0.51] | 0.61 | 676 [653, 704] | 1.04 [0.89, 1.22] | 13.6 [13.3, 14.0] | 436 | 6234 / 52 / 0 | – |  | e_grid_edge | 897 | True | clean |
 | TIC79403459.01_pg | A | 1216.1 [1208.8, 1225.1] | 0.57 [0.53, 0.61] | 46 [44, 48] | 244 [241, 246] | 1.00 | 0.51 [0.42, 0.61] | 0.01 [0.00, 0.02] | 0.00 | 211 [201, 223] | 12.82 [12.54, 13.10] | 5.6 [5.3, 6.0] | 434 | 394 / 4224 / 1 | – |  |  | 1209 | True | clean |
-| TIC333868181.01_gaia | G | 2657.8 [2632.0, 2686.4] | 0.27 [0.26, 0.28] | 72 [72, 72] | 287 [287, 288] | 1.00 | 0.49 [0.38, 0.61] | 0.13 [0.09, 0.16] | 0.01 | 555 [471, 626] | 3.44 [3.38, 3.50] | 4.8 [4.1, 5.5] | 424 | 87 / 36678 / 0 | 26 [19, 33] |  | beyond_gaia_baseline | 706 | True | clean |
+| TIC333868181.01_gaia | G | 2659.0 [2632.1, 2688.9] | 0.27 [0.26, 0.28] | 72 [72, 72] | 288 [287, 288] | 1.00 | 0.48 [0.38, 0.60] | 0.12 [0.09, 0.16] | 0.00 | 543 [469, 621] | 3.44 [3.38, 3.50] | 4.7 [4.0, 5.4] | 424 | 87 / 36678 / 0 | 27 [19, 34] |  | beyond_gaia_baseline | 1123 | True | clean |
+| TIC275537496.01_gaia | G | 537.3 [521.4, 579.3] | 0.15 [0.05, 0.31] | 46 [39, 53] | 146 [128, 201] | 0.91 | 0.33 [0.25, 0.43] | 0.04 [0.02, 0.05] | 0.00 | 67 [56, 80] | 0.19 [0.17, 0.21] | 2.8 [2.3, 3.4] | 423 | 590 / 218 / 0 | – |  |  | 307 | False | not_converged |
+| TIC306272819.01_pg | A | 971.9 [955.9, 977.8] | 0.61 [0.48, 0.88] | 85 [82, 88] | 281 [276, 284] | 1.00 | 0.51 [0.43, 0.65] | 0.04 [0.01, 0.06] | 0.00 | 247 [227, 265] | 0.82 [0.73, 0.94] | 8.3 [6.6, 13.1] | 416 | 2082 / 87 / 3 | – |  |  | 406 | False | not_converged |
+| TIC99931724.01_pg | A | 882.5 [876.9, 888.6] | 0.11 [0.07, 0.16] | 52 [49, 54] | 34 [217, 40] | 0.54 | 1.15 [1.07, 1.19] | 0.01 [0.00, 0.03] | 0.00 | 458 [438, 487] | 0.58 [0.57, 0.59] | 11.4 [10.9, 12.1] | 415 | 0 / 3778 / 1 | – |  |  | 285 | False | not_converged |
 | TIC343757299.01_gaia | G | 2779.2 [2746.7, 2812.1] | 0.66 [0.64, 0.68] | 122 [120, 124] | 317 [316, 319] | 1.00 | 0.28 [0.23, 0.34] | 0.00 [0.00, 0.00] | 0.00 | 149 [140, 157] | 1.30 [1.27, 1.33] | 1.7 [1.6, 1.8] | 414 | 34 / 4627 / 287 | 72 [67, 78] |  |  | 1272 | True | clean |
-| TIC275537496.01_gaia | G | 534.7 [521.4, 540.3] | 0.13 [0.04, 0.34] | 46 [40, 53] | 153 [135, 200] | 0.95 | 0.36 [0.29, 0.46] | 0.04 [0.03, 0.05] | 0.00 | 70 [59, 82] | 0.20 [0.17, 0.22] | 3.0 [2.7, 3.7] | 413 | 566 / 223 / 1 | – |  |  | 602 | False | not_converged |
-| TIC306272819.01_pg | A | 973.6 [968.9, 978.0] | 0.56 [0.44, 0.66] | 84 [81, 87] | 281 [277, 284] | 1.00 | 0.53 [0.42, 0.66] | 0.04 [0.02, 0.06] | 0.00 | 235 [222, 252] | 0.79 [0.71, 0.86] | 7.4 [6.4, 9.3] | 412 | 2016 / 86 / 4 | – |  |  | 399 | False | not_converged |
-| TIC99931724.01_pg | A | 886.7 [882.8, 890.7] | 0.11 [0.07, 0.16] | 51 [49, 53] | 40 [34, 217] | 0.53 | 1.15 [1.10, 1.19] | 0.01 [0.00, 0.01] | 0.00 | 444 [412, 473] | 0.57 [0.56, 0.59] | 11.0 [10.2, 11.7] | 411 | 0 / 3652 / 1 | – |  |  | 289 | False | not_converged |
-| TIC368180294.01_pg | A | 1359.4 [1340.1, 1379.2] | 0.88 [0.83, 0.92] | 98 [96, 100] | 291 [288, 294] | 1.00 | 2.26 [1.81, 2.87] | 0.08 [0.04, 0.13] | 0.00 | 559 [501, 645] | 1.33 [1.15, 1.64] | 18.8 [15.7, 24.2] | 409 | 1821 / 1099 / 0 | – |  | e_grid_edge;gaia_acceleration | 726 | True | e_at_limit |
+| TIC368180294.01_pg | A | 1359.4 [1340.1, 1379.2] | 0.88 [0.83, 0.92] | 98 [96, 100] | 291 [288, 294] | 1.00 | 2.26 [1.81, 2.87] | 0.08 [0.04, 0.13] | 0.00 | 559 [501, 645] | 1.33 [1.15, 1.64] | 18.8 [15.7, 24.2] | 409 | 1821 / 1099 / 0 | – |  | e_grid_edge | 726 | True | e_at_limit |
 | TIC126763885.01_gaia | G | 3737.7 [3325.0, 4407.2] | 0.45 [0.41, 0.50] | 72 [71, 74] | 156 [153, 158] | 1.00 | 0.78 [0.65, 0.95] | 0.06 [0.03, 0.08] | 0.00 | 863 [761, 1007] | 3.00 [2.43, 3.99] | 6.1 [5.7, 6.6] | 398 | 290 / 15855 / 26 | – |  | gaia_scan_alias;e_grid_edge | 782 | True | clean |
 | TIC316660881.01_pg | A | 1359.8 [1348.4, 1371.0] | 0.48 [0.42, 0.53] | 140 [136, 145] | 162 [156, 168] | 1.00 | 1.97 [1.50, 2.45] | 0.46 [0.26, 0.52] | 0.58 | 498 [455, 543] | 0.20 [0.19, 0.22] | 9.1 [8.3, 9.9] | 397 | 502 / 807 / 7 | – |  |  | 1115 | True | clean |
 | TIC167795859.01_pg | A | 1272.3 [1264.6, 1278.7] | 0.26 [0.23, 0.31] | 62 [60, 64] | 88 [85, 90] | 1.00 | 0.54 [0.45, 0.65] | 0.01 [0.00, 0.02] | 0.00 | 313 [302, 326] | 0.84 [0.83, 0.86] | 5.7 [5.4, 5.9] | 397 | 312 / 1918 / 17 | – |  |  | 1404 | True | clean |
 | TIC167795859.01_gaia | G | 1272.5 [1263.8, 1278.6] | 0.27 [0.22, 0.31] | 62 [60, 65] | 87 [85, 90] | 1.00 | 0.54 [0.44, 0.64] | 0.01 [0.00, 0.01] | 0.00 | 313 [303, 324] | 0.85 [0.83, 0.86] | 5.7 [5.5, 5.9] | 397 | 312 / 1924 / 17 | – |  |  | 1349 | True | clean |
-| TIC421285598.01_pg | A | 1320.0 [1251.3, 1341.0] | 0.27 [0.05, 0.76] | 103 [91, 119] | 198 [183, 214] | 1.00 | 1.47 [1.28, 2.21] | 0.46 [0.39, 0.53] | 0.59 | 736 [444, 868] | 0.27 [0.23, 0.30] | 14.0 [12.7, 17.8] | 397 | 3767 / 90 / 0 | – |  |  | 384 | False | not_converged |
-| TIC278956474.01_pg | A | 1215.8 [1209.1, 1223.4] | 0.23 [0.22, 0.25] | 90 [89, 90] | 61 [61, 62] | 1.00 | 1.19 [1.06, 1.75] | 0.06 [0.01, 0.89] | 0.38 | 722 [659, 837] | 1.34 [1.32, 1.35] | 13.4 [12.3, 15.6] | 385 | 145 / 15864 / 4 | – |  |  | 389 | False | not_converged |
-| TIC333868181.01_pg | A | 2262.0 [2173.8, 2425.7] | 0.22 [0.20, 0.24] | 70 [69, 71] | 107 [288, 108] | 0.77 | 0.22 [0.18, 0.27] | 0.01 [0.00, 0.02] | 0.00 | 244 [219, 276] | 2.78 [2.62, 3.03] | 2.4 [2.3, 2.6] | 379 | 10 / 34583 / 0 | 24 [17, 30] |  | beyond_gaia_baseline | 322 | False | not_converged |
+| TIC421285598.01_pg | A | 1315.5 [1258.1, 1338.1] | 0.29 [0.08, 0.72] | 105 [91, 119] | 198 [183, 211] | 1.00 | 1.44 [1.20, 1.80] | 0.46 [0.39, 0.54] | 0.56 | 707 [449, 852] | 0.26 [0.22, 0.30] | 13.7 [12.6, 16.0] | 397 | 3767 / 90 / 0 | – |  |  | 375 | False | not_converged |
+| TIC278956474.01_pg | A | 1214.2 [1208.5, 1222.1] | 0.23 [0.21, 0.25] | 90 [89, 90] | 61 [61, 62] | 1.00 | 1.18 [1.07, 1.63] | 0.04 [0.01, 0.89] | 0.28 | 703 [657, 818] | 1.34 [1.32, 1.35] | 13.1 [12.2, 15.2] | 387 | 147 / 16086 / 4 | – |  |  | 468 | False | not_converged |
+| TIC333868181.01_pg | A | 2276.9 [2215.0, 2425.4] | 0.22 [0.20, 0.24] | 70 [70, 71] | 107 [106, 108] | 0.78 | 0.22 [0.18, 0.28] | 0.01 [0.00, 0.02] | 0.00 | 245 [224, 267] | 2.79 [2.68, 3.02] | 2.4 [2.3, 2.6] | 379 | 10 / 34583 / 0 | 24 [17, 29] |  | beyond_gaia_baseline | 274 | False | not_converged |
 | TIC24606516.01_pg | A | 1652.3 [1643.3, 1661.5] | 0.48 [0.47, 0.50] | 94 [94, 95] | 293 [293, 294] | 1.00 | 1.94 [1.69, 2.21] | 0.89 [0.85, 0.94] | 0.99 | 960 [925, 1007] | 2.75 [2.72, 2.78] | 16.3 [15.7, 17.0] | 376 | 290 / 18658 / 0 | – |  |  | 1401 | True | clean |
 | TIC315937374.01_pg | A | 665.2 [662.7, 667.7] | 0.22 [0.19, 0.26] | 100 [99, 100] | 109 [108, 110] | 1.00 | 1.21 [1.01, 1.46] | 0.04 [0.02, 0.05] | 0.00 | 308 [288, 329] | 1.18 [1.16, 1.20] | 10.5 [9.8, 11.1] | 376 | 300 / 6809 / 5 | – |  |  | 1599 | True | clean |
-| TIC167208380.01_pg | A | 909.3 [907.2, 911.2] | 0.53 [0.52, 0.55] | 116 [115, 116] | 152 [151, 153] | 1.00 | 2.74 [1.83, 3.70] | 0.70 [0.63, 0.73] | 0.86 | 650 [518, 716] | 0.98 [0.97, 0.99] | 20.6 [16.3, 22.7] | 374 | 33 / 20664 / 83 | 27 [21, 34] |  |  | 639 | False | not_converged |
+| TIC167208380.01_pg | A | 908.9 [906.9, 911.1] | 0.53 [0.52, 0.55] | 116 [115, 116] | 152 [151, 153] | 1.00 | 2.74 [1.83, 3.75] | 0.70 [0.64, 0.74] | 0.88 | 650 [548, 722] | 0.98 [0.97, 0.99] | 20.5 [17.2, 22.9] | 374 | 33 / 20684 / 84 | 27 [21, 34] |  |  | 995 | True | clean |
 | TIC322493523.01_pg | A | 1062.9 [1058.4, 1067.3] | 0.71 [0.68, 0.73] | 97 [96, 98] | 25 [24, 26] | 1.00 | 0.60 [0.50, 0.73] | 0.05 [0.04, 0.07] | 0.00 | 250 [235, 268] | 0.88 [0.86, 0.89] | 9.2 [8.3, 10.2] | 373 | 878 / 7504 / 5 | – |  |  | 1444 | True | clean |
 | TIC276162169.01_pg | A | 117.7 [117.7, 117.8] | 0.34 [0.28, 0.39] | 91 [88, 94] | 260 [256, 263] | 1.00 | 3.80 [3.32, 4.42] | 0.61 [0.57, 0.65] | 0.99 | 216 [209, 223] | 0.09 [0.08, 0.10] | 43.0 [41.3, 44.6] | 371 | 999 / 276 / 0 | – |  |  | 1380 | True | clean |
 | TIC126602778.01_gaia | G | 338.3 [337.4, 339.2] | 0.25 [0.18, 0.32] | 71 [64, 79] | 298 [289, 307] | 1.00 | 2.42 [1.92, 3.04] | 0.50 [0.35, 0.54] | 0.83 | 331 [306, 358] | 0.24 [0.22, 0.26] | 22.4 [20.5, 24.4] | 369 | 599 / 187 / 6 | – |  |  | 1140 | True | clean |
-| TIC164776925.01_gaia | G | 2827.7 [2359.8, 3141.9] | 0.63 [0.52, 0.70] | 85 [81, 88] | 347 [341, 354] | 1.00 | 1.39 [1.06, 1.77] | 0.52 [0.27, 0.60] | 0.60 | 1036 [851, 1200] | 2.57 [2.30, 2.87] | 12.4 [10.8, 14.1] | 362 | 730 / 311 / 3 | – |  | alias_ambiguous | 421 | False | not_converged |
+| TIC164776925.01_gaia | G | 2420.8 [2333.8, 3018.5] | 0.59 [0.49, 0.68] | 85 [81, 89] | 348 [342, 355] | 1.00 | 1.31 [0.97, 1.66] | 0.51 [0.26, 0.61] | 0.56 | 994 [798, 1166] | 2.45 [2.24, 2.79] | 12.1 [10.2, 13.7] | 362 | 730 / 311 / 3 | – |  | alias_ambiguous | 455 | False | not_converged |
+| TIC278068108.01_pg | A | 224.7 [223.8, 225.6] | 0.26 [0.12, 0.38] | 61 [53, 73] | 77 [62, 95] | 0.98 | 1.37 [0.85, 1.84] | 0.06 [0.03, 0.10] | 0.09 | 127 [111, 141] | 0.11 [0.08, 0.12] | 12.8 [10.8, 15.3] | 358 | 1650 / 81 / 6 | – |  |  | 280 | False | not_converged |
 | TIC63192395.01_pg | A | 183.2 [182.9, 183.5] | 0.32 [0.24, 0.40] | 83 [81, 86] | 56 [54, 58] | 1.00 | 1.18 [0.96, 1.50] | 0.24 [0.20, 0.53] | 0.29 | 162 [150, 176] | 0.31 [0.30, 0.33] | 21.4 [19.2, 24.2] | 357 | 1055 / 859 / 5 | – |  |  | 1448 | True | clean |
-| TIC278068108.01_pg | A | 225.0 [223.6, 226.3] | 0.22 [0.07, 0.33] | 69 [53, 78] | 77 [59, 95] | 0.96 | 1.34 [0.73, 1.90] | 0.06 [0.03, 0.09] | 0.12 | 123 [87, 135] | 0.10 [0.07, 0.11] | 12.2 [9.4, 14.0] | 356 | 1655 / 78 / 4 | – |  |  | 299 | False | not_converged |
-| TIC237069277.01_pg | A | 615.7 [613.2, 620.3] | 0.84 [0.82, 0.84] | 91 [68, 111] | 101 [0, 208] | 0.61 | 2.16 [1.73, 2.77] | 0.46 [0.35, 0.55] | 0.71 | 269 [259, 279] | 0.33 [0.10, 0.62] | 31.0 [28.1, 33.0] | 352 | 941 / 3 / 1 | – | i | e_grid_edge | 566 | False | not_converged |
+| TIC237069277.01_pg | A | 616.0 [613.4, 620.8] | 0.84 [0.82, 0.84] | 86 [67, 108] | 56 [304, 168] | 0.57 | 2.20 [1.79, 2.72] | 0.45 [0.35, 0.54] | 0.69 | 269 [260, 279] | 0.31 [0.11, 0.58] | 31.1 [28.3, 32.8] | 352 | 941 / 3 / 1 | – | i | e_grid_edge | 683 | True | clean |
 | TIC305386053.01_pg | A | 600.2 [599.1, 601.3] | 0.20 [0.16, 0.23] | 83 [83, 84] | 323 [322, 324] | 1.00 | 0.42 [0.35, 0.51] | 0.01 [0.00, 0.02] | 0.00 | 152 [146, 163] | 0.43 [0.43, 0.44] | 5.7 [5.5, 6.1] | 350 | 117 / 5669 / 1 | – |  |  | 1341 | True | clean |
-| TIC178858648.01_pg | A | 2556.1 [2491.4, 2587.8] | 0.70 [0.66, 0.74] | 87 [84, 90] | 63 [60, 67] | 1.00 | 0.53 [0.49, 0.60] | 0.01 [0.00, 0.03] | 0.00 | 399 [365, 433] | 2.03 [1.82, 2.22] | 5.3 [4.7, 6.0] | 343 | 86 / 3381 / 2 | – |  | beyond_gaia_baseline;gaia_acceleration | 978 | True | clean |
-| TIC211412634.01_gaia | G | 2050.4 [1895.0, 2385.4] | 0.44 [0.36, 0.54] | 106 [101, 112] | 145 [140, 148] | 1.00 | 0.61 [0.48, 0.81] | 0.03 [0.01, 0.06] | 0.00 | 380 [353, 505] | 5.24 [4.72, 6.77] | 5.2 [4.7, 6.0] | 343 | 610 / 11832 / 1 | – |  |  | 472 | False | not_converged |
-| TIC271924412.01_pg | A | 112.8 [112.6, 112.9] | 0.15 [0.08, 0.21] | 84 [81, 88] | 141 [325, 145] | 0.70 | 1.18 [1.13, 1.20] | 0.01 [0.00, 0.03] | 0.00 | 150 [145, 157] | 0.22 [0.21, 0.22] | 29.5 [28.2, 31.0] | 340 | 1 / 910 / 307 | – |  |  | 284 | False | not_converged |
-| TIC310519261.01_pg | A | 97.8 [97.6, 98.0] | 0.35 [0.26, 0.44] | 84 [48, 120] | 29 [263, 144] | 0.54 | 0.25 [0.20, 0.35] | 0.03 [0.01, 0.05] | 0.00 | 27 [26, 28] | 0.09 [0.07, 0.12] | 6.9 [6.4, 7.4] | 334 | 866 / 1 / 2 | – | i |  | 487 | False | not_converged |
-| TIC264592553.01_pg | A | 1308.4 [1286.7, 1330.8] | 0.55 [0.52, 0.57] | 152 [149, 157] | 321 [314, 327] | 1.00 | 10.45 [8.86, 12.28] | 0.09 [0.06, 0.71] | 0.31 | 538 [505, 589] | 4.60 [4.50, 4.70] | 10.8 [10.0, 11.9] | 331 | 415 / 5408 / 8 | – |  |  | 352 | False | not_converged;M3>=5 |
+| TIC178858648.01_pg | A | 2556.1 [2491.4, 2587.8] | 0.70 [0.66, 0.74] | 87 [84, 90] | 63 [60, 67] | 1.00 | 0.53 [0.49, 0.60] | 0.01 [0.00, 0.03] | 0.00 | 399 [365, 433] | 2.03 [1.82, 2.22] | 5.3 [4.7, 6.0] | 343 | 86 / 3381 / 2 | – |  | beyond_gaia_baseline | 978 | True | clean |
+| TIC211412634.01_gaia | G | 2021.9 [1920.2, 2383.1] | 0.44 [0.37, 0.52] | 106 [101, 112] | 145 [141, 148] | 1.00 | 0.61 [0.51, 0.80] | 0.03 [0.01, 0.06] | 0.00 | 376 [354, 502] | 5.23 [4.71, 6.90] | 5.1 [4.7, 5.9] | 343 | 610 / 11832 / 1 | – |  |  | 612 | False | not_converged |
+| TIC271924412.01_pg | A | 112.8 [112.6, 113.0] | 0.17 [0.12, 0.21] | 84 [81, 87] | 141 [138, 318] | 0.68 | 1.17 [1.12, 1.20] | 0.01 [0.00, 0.02] | 0.00 | 153 [146, 161] | 0.22 [0.21, 0.23] | 30.2 [28.6, 31.8] | 343 | 1 / 925 / 310 | – |  |  | 316 | False | not_converged |
+| TIC310519261.01_pg | A | 97.8 [97.6, 98.0] | 0.35 [0.26, 0.46] | 85 [43, 140] | 104 [352, 217] | 0.55 | 0.27 [0.20, 0.51] | 0.03 [0.01, 0.06] | 0.00 | 27 [26, 28] | 0.10 [0.07, 0.15] | 6.9 [6.5, 7.5] | 334 | 866 / 1 / 2 | – | i |  | 438 | False | not_converged |
+| TIC264592553.01_pg | A | 1290.9 [1273.2, 1312.4] | 0.55 [0.52, 0.57] | 156 [153, 159] | 321 [313, 327] | 1.00 | 9.45 [7.36, 12.30] | 0.71 [0.65, 0.77] | 0.94 | 571 [530, 629] | 4.54 [4.46, 4.63] | 11.6 [10.6, 12.9] | 331 | 415 / 5408 / 8 | – |  |  | 936 | True | M3>=5 |
 | TIC390554357.01_pg | A | 1325.0 [1317.2, 1334.4] | 0.35 [0.33, 0.37] | 50 [49, 51] | 226 [225, 227] | 1.00 | 1.17 [0.93, 1.44] | 0.02 [0.01, 0.04] | 0.00 | 324 [305, 356] | 2.05 [2.03, 2.07] | 6.0 [5.7, 6.5] | 329 | 834 / 16204 / 10 | – |  |  | 1303 | True | clean |
-| TIC402130407.01_gaia | G | 4125.1 [3905.2, 4289.7] | 0.38 [0.36, 0.40] | 20 [18, 22] | 211 [202, 219] | 1.00 | 1.46 [1.18, 1.68] | 0.66 [0.37, 0.79] | 0.78 | 627 [571, 685] | 4.78 [4.51, 4.97] | 3.6 [3.4, 3.9] | 326 | 289 / 25072 / 0 | – |  | beyond_gaia_baseline | 658 | True | clean |
+| TIC402130407.01_gaia | G | 4123.3 [3901.1, 4287.5] | 0.38 [0.36, 0.40] | 20 [18, 22] | 209 [199, 221] | 1.00 | 1.42 [1.18, 1.65] | 0.66 [0.36, 0.78] | 0.75 | 632 [557, 687] | 4.78 [4.49, 4.99] | 3.6 [3.3, 3.9] | 326 | 286 / 26199 / 0 | – |  | beyond_gaia_baseline | 875 | True | clean |
 | TIC338071673.01_pg | A | 1394.8 [1391.0, 1399.1] | 0.69 [0.66, 0.71] | 111 [110, 112] | 45 [44, 46] | 1.00 | 0.52 [0.43, 0.62] | 0.00 [0.00, 0.01] | 0.00 | 242 [235, 250] | 1.30 [1.27, 1.33] | 6.2 [5.9, 6.6] | 326 | 66 / 9252 / 130 | – |  |  | 1419 | True | clean |
 | TIC278296621.01_gaia | G | 3693.4 [3487.2, 3972.9] | 0.32 [0.28, 0.35] | 45 [42, 47] | 187 [183, 192] | 1.00 | 0.88 [0.74, 1.07] | 0.01 [0.00, 0.03] | 0.00 | 547 [497, 598] | 4.99 [4.58, 5.48] | 3.5 [3.2, 3.8] | 320 | 85 / 22831 / 25 | – |  | gaia_scan_alias | 733 | True | clean |
-| TIC219310882.01_pg | A | 3416.4 [3342.6, 3501.0] | 0.37 [0.27, 0.52] | 98 [92, 114] | 87 [68, 99] | 1.00 | 1.08 [0.91, 1.37] | 0.12 [0.04, 0.74] | 0.30 | 1181 [1098, 1303] | 2.71 [2.12, 3.23] | 8.4 [7.8, 9.7] | 319 | 931 / 57 / 6 | – |  | beyond_gaia_baseline | 541 | False | not_converged |
-| TIC452575636.01_pg | A | 803.5 [801.8, 805.4] | 0.65 [0.62, 0.68] | 87 [86, 87] | 128 [128, 128] | 1.00 | 1.05 [0.79, 2.06] | 0.05 [0.01, 0.68] | 0.28 | 326 [275, 600] | 2.58 [2.51, 2.67] | 12.9 [10.8, 23.3] | 315 | 13 / 19377 / 2 | – |  |  | 331 | False | not_converged |
+| TIC219310882.01_pg | A | 3424.9 [3352.4, 3538.2] | 0.37 [0.27, 0.51] | 98 [93, 112] | 87 [70, 100] | 0.99 | 1.10 [0.91, 1.42] | 0.10 [0.03, 0.71] | 0.26 | 1166 [1071, 1300] | 2.74 [2.18, 3.18] | 8.4 [7.7, 9.6] | 319 | 931 / 58 / 6 | – |  | beyond_gaia_baseline | 591 | False | not_converged |
+| TIC452575636.01_pg | A | 803.8 [802.2, 805.1] | 0.65 [0.63, 0.68] | 87 [86, 88] | 128 [128, 128] | 1.00 | 1.05 [0.81, 2.20] | 0.07 [0.01, 0.69] | 0.31 | 333 [277, 618] | 2.58 [2.52, 2.65] | 13.4 [10.8, 24.9] | 315 | 13 / 19377 / 2 | – |  |  | 292 | False | not_converged |
 | TIC370678161.01_pg | A | 490.8 [489.3, 492.5] | 0.19 [0.14, 0.26] | 92 [90, 94] | 8 [6, 10] | 1.00 | 1.59 [1.32, 2.36] | 0.61 [0.43, 0.71] | 0.83 | 451 [389, 502] | 1.18 [1.16, 1.21] | 20.7 [17.8, 23.0] | 310 | 41 / 1970 / 29 | 12 [7, 19] |  |  | 865 | True | clean |
 | TIC38215399.01_gaia | G | 868.6 [866.4, 871.1] | 0.61 [0.59, 0.63] | 28 [25, 30] | 124 [120, 128] | 1.00 | 0.69 [0.57, 0.80] | 0.00 [0.00, 0.01] | 0.00 | 111 [99, 122] | 3.66 [3.59, 3.73] | 3.6 [3.2, 4.0] | 308 | 21 / 32567 / 13 | – |  |  | 1262 | True | clean |
 | TIC366557556.01_pg | A | 234.8 [234.8, 234.9] | 0.70 [0.69, 0.71] | 24 [23, 25] | 325 [322, 328] | 1.00 | 1.32 [1.02, 1.62] | 0.05 [0.02, 0.08] | 0.00 | 51 [46, 55] | 2.56 [2.54, 2.58] | 8.9 [8.1, 9.7] | 308 | 125 / 58263 / – | – |  |  | 1022 | True | clean |
 | TIC343757299.01_pg | A | 1676.6 [1665.6, 1690.5] | 0.36 [0.33, 0.39] | 119 [117, 120] | 327 [325, 328] | 1.00 | 0.28 [0.23, 0.35] | 0.00 [0.00, 0.00] | 0.00 | 121 [116, 126] | 0.96 [0.93, 0.98] | 1.7 [1.7, 1.8] | 308 | -3 / 2722 / 118 | 67 [61, 73] |  |  | 1491 | True | clean |
 | TIC417497545.01_pg | A | 925.1 [920.6, 929.5] | 0.14 [0.10, 0.17] | 106 [105, 107] | 289 [287, 290] | 1.00 | 1.18 [1.15, 1.20] | 0.01 [0.00, 0.01] | 0.00 | 696 [676, 714] | 0.69 [0.69, 0.70] | 16.6 [16.1, 17.0] | 307 | 287 / 5231 / 22 | – |  |  | 1111 | True | clean |
-| TIC402130407.01_pg | A | 3148.5 [2642.3, 3278.3] | 0.31 [0.28, 0.33] | 28 [20, 37] | 235 [216, 246] | 1.00 | 0.64 [0.36, 1.06] | 0.12 [0.03, 0.58] | 0.21 | 384 [278, 436] | 3.71 [3.17, 3.89] | 2.8 [2.5, 3.1] | 307 | 289 / 11978 / 0 | – |  | beyond_gaia_baseline | 389 | False | not_converged |
+| TIC402130407.01_pg | A | 3184.5 [2683.0, 3276.5] | 0.31 [0.29, 0.34] | 28 [19, 37] | 233 [215, 246] | 1.00 | 0.66 [0.41, 1.17] | 0.14 [0.03, 0.60] | 0.21 | 391 [288, 441] | 3.73 [3.23, 3.91] | 2.8 [2.5, 3.1] | 307 | 293 / 11414 / 0 | – |  | beyond_gaia_baseline | 425 | False | not_converged |
 | TIC14091704.01_pg | A | 2440.3 [2424.3, 2448.4] | 0.68 [0.66, 0.71] | 10 [9, 11] | 181 [179, 184] | 1.00 | 1.03 [0.87, 1.20] | 0.02 [0.00, 0.05] | 0.02 | 110 [93, 129] | 9.01 [8.86, 9.16] | 1.8 [1.5, 2.2] | 305 | -9 / 5206 / 449 | – |  |  | 881 | True | clean |
 | TIC167656297.01_pg | A | 1353.2 [1345.9, 1360.2] | 0.32 [0.28, 0.35] | 82 [80, 83] | 142 [141, 143] | 1.00 | 0.49 [0.40, 0.60] | 0.03 [0.01, 0.05] | 0.00 | 359 [336, 390] | 0.90 [0.88, 0.92] | 6.2 [5.8, 6.8] | 304 | 153 / 2759 / – | – |  |  | 1360 | True | clean |
 | TIC239309691.01_gaia | G | 3529.2 [3452.7, 3626.4] | 0.28 [0.26, 0.30] | 73 [72, 73] | 137 [136, 138] | 1.00 | 1.18 [1.13, 1.20] | 0.02 [0.00, 0.04] | 0.00 | 1772 [1695, 1842] | 2.57 [2.46, 2.66] | 11.4 [11.1, 11.8] | 303 | 61 / 10735 / 950 | – |  | beyond_gaia_baseline | 1091 | True | clean |
@@ -1365,243 +1363,201 @@ Clean orbits (`fit_quality`: converged, Delta BIC > 10, e < 0.85 and not at the 
 | TIC219222201.01_gaia | G | 2473.8 [2428.6, 2524.6] | 0.58 [0.57, 0.59] | 115 [114, 116] | 111 [110, 111] | 1.00 | 0.74 [0.66, 0.85] | 0.02 [0.01, 0.04] | 0.00 | 467 [433, 533] | 3.52 [3.47, 3.58] | 5.1 [4.8, 5.8] | 298 | 38 / 38086 / 0 | – |  |  | 989 | True | clean |
 | TIC219222201.01_pg | A | 2419.6 [2394.0, 2435.4] | 0.58 [0.57, 0.58] | 115 [114, 115] | 111 [111, 112] | 1.00 | 0.71 [0.65, 0.79] | 0.01 [0.00, 0.03] | 0.00 | 446 [420, 486] | 3.46 [3.42, 3.50] | 5.0 [4.7, 5.4] | 298 | 37 / 38044 / 0 | – |  |  | 1074 | True | clean |
 | TIC5981829.01_pg | A | 1168.9 [1164.2, 1173.5] | 0.60 [0.58, 0.63] | 99 [98, 100] | 235 [235, 236] | 1.00 | 0.80 [0.64, 1.02] | 0.03 [0.01, 0.06] | 0.00 | 350 [321, 394] | 2.97 [2.93, 3.02] | 9.8 [9.0, 10.8] | 294 | 438 / 36375 / 26 | 25 [12, 53] |  | e_grid_edge | 1114 | True | clean |
-| TIC220569051.01_pg | A | 1722.6 [1692.9, 1741.6] | 0.36 [0.28, 0.43] | 107 [105, 110] | 216 [212, 219] | 1.00 | 1.07 [0.77, 1.45] | 0.29 [0.25, 0.41] | 0.31 | 645 [559, 758] | 0.35 [0.33, 0.37] | 8.9 [7.8, 10.6] | 294 | 309 / 1096 / 0 | – |  |  | 1281 | True | clean |
+| TIC220569051.01_pg | A | 1719.3 [1692.5, 1744.5] | 0.36 [0.30, 0.43] | 107 [105, 109] | 216 [213, 219] | 1.00 | 1.04 [0.78, 1.44] | 0.29 [0.25, 0.41] | 0.28 | 636 [552, 757] | 0.35 [0.33, 0.37] | 9.0 [7.9, 10.7] | 294 | 309 / 1096 / 0 | – |  |  | 1908 | True | clean |
+| TIC220569051.01_gaia | G | 1676.0 [1619.9, 1733.7] | 0.38 [0.30, 0.48] | 106 [103, 109] | 218 [214, 222] | 1.00 | 0.71 [0.38, 1.25] | 0.24 [0.05, 0.39] | 0.16 | 520 [198, 705] | 0.34 [0.32, 0.37] | 7.7 [2.9, 10.5] | 293 | 309 / 1079 / 1 | – |  |  | 637 | False | not_converged |
 | TIC191926695.01_pg | A | 1324.7 [1309.7, 1338.5] | 0.52 [0.36, 0.66] | 84 [75, 95] | 115 [107, 125] | 1.00 | 2.29 [1.79, 3.03] | 0.48 [0.33, 0.52] | 0.74 | 769 [644, 913] | 1.00 [0.81, 1.22] | 16.1 [14.1, 19.9] | 292 | 1896 / 46 / 0 | – |  | e_grid_edge | 752 | True | clean |
 | TIC417585921.01_pg | A | 568.0 [566.5, 569.3] | 0.29 [0.25, 0.34] | 106 [105, 108] | 230 [228, 231] | 1.00 | 1.24 [1.06, 1.34] | 0.07 [0.04, 0.11] | 0.07 | 339 [312, 366] | 0.36 [0.35, 0.36] | 14.1 [13.0, 15.3] | 292 | 235 / 2311 / 1 | – |  |  | 1143 | True | clean |
-| TIC262434790.01_pg | A | 1123.9 [1113.5, 1135.2] | 0.46 [0.40, 0.52] | 24 [17, 31] | 52 [44, 59] | 1.00 | 1.14 [0.81, 1.74] | 0.13 [0.03, 0.75] | 0.39 | 237 [216, 258] | 2.07 [1.96, 2.18] | 5.2 [4.7, 5.9] | 291 | 395 / 639 / 0 | – |  |  | 657 | True | clean |
-| TIC426803687.01_gaia | G | 1129.8 [1112.4, 1143.9] | 0.81 [0.77, 0.84] | 157 [150, 162] | 141 [126, 156] | 1.00 | 1.04 [0.83, 1.42] | 0.03 [0.01, 0.09] | 0.02 | 130 [95, 201] | 0.39 [0.37, 0.42] | 5.0 [4.1, 7.6] | 291 | 291 / 1657 / 2 | – |  |  | 370 | False | not_converged |
-| TIC426803687.01_pg | A | 1133.7 [1115.0, 1144.4] | 0.81 [0.77, 0.84] | 158 [152, 162] | 139 [119, 153] | 1.00 | 1.05 [0.85, 1.38] | 0.03 [0.01, 0.07] | 0.00 | 122 [89, 182] | 0.38 [0.37, 0.42] | 4.9 [3.9, 7.1] | 291 | 290 / 1666 / 3 | – |  |  | 462 | False | not_converged |
-| TIC262434790.01_gaia | G | 1119.0 [1099.1, 1132.5] | 0.46 [0.32, 0.54] | 26 [19, 39] | 59 [48, 79] | 1.00 | 0.97 [0.71, 1.51] | 0.07 [0.03, 0.71] | 0.27 | 240 [205, 269] | 2.09 [1.99, 2.46] | 5.3 [4.3, 6.4] | 291 | 398 / 602 / 0 | – |  |  | 386 | False | not_converged |
+| TIC262434790.01_pg | A | 1123.8 [1113.9, 1134.8] | 0.47 [0.41, 0.52] | 25 [18, 31] | 52 [46, 58] | 1.00 | 1.08 [0.79, 1.66] | 0.12 [0.03, 0.75] | 0.38 | 238 [216, 260] | 2.08 [1.96, 2.17] | 5.3 [4.7, 5.8] | 291 | 395 / 639 / 0 | – |  |  | 988 | True | clean |
+| TIC426803687.01_gaia | G | 1132.0 [1111.5, 1143.2] | 0.81 [0.78, 0.84] | 158 [150, 162] | 141 [120, 158] | 1.00 | 1.07 [0.83, 1.52] | 0.03 [0.01, 0.08] | 0.03 | 129 [89, 217] | 0.39 [0.37, 0.42] | 5.1 [4.1, 8.0] | 291 | 291 / 1657 / 2 | – |  |  | 488 | False | not_converged |
+| TIC426803687.01_pg | A | 1132.4 [1116.9, 1143.8] | 0.81 [0.77, 0.84] | 158 [152, 163] | 139 [119, 154] | 1.00 | 1.04 [0.82, 1.38] | 0.03 [0.01, 0.08] | 0.03 | 123 [88, 183] | 0.38 [0.37, 0.41] | 4.7 [3.9, 6.9] | 291 | 290 / 1666 / 3 | – |  |  | 505 | False | not_converged |
+| TIC262434790.01_gaia | G | 1119.3 [1101.2, 1137.4] | 0.46 [0.37, 0.55] | 26 [19, 36] | 56 [47, 78] | 1.00 | 0.98 [0.76, 1.43] | 0.08 [0.02, 0.71] | 0.23 | 238 [210, 271] | 2.11 [2.00, 2.31] | 5.2 [4.5, 6.4] | 291 | 398 / 602 / 0 | – |  |  | 462 | False | not_converged |
 | TIC239309691.01_pg | A | 3035.1 [3004.5, 3065.3] | 0.23 [0.22, 0.25] | 71 [71, 72] | 317 [316, 318] | 1.00 | 1.13 [1.04, 1.19] | 0.02 [0.00, 0.04] | 0.00 | 1365 [1314, 1426] | 1.97 [1.93, 2.04] | 10.1 [9.8, 10.5] | 288 | 45 / 11722 / 743 | – |  | beyond_gaia_baseline | 1138 | True | clean |
-| TIC220569051.01_gaia | G | 1596.3 [1554.8, 1652.6] | 0.57 [0.34, 0.91] | 102 [94, 106] | 224 [220, 233] | 1.00 | 0.52 [0.38, 0.70] | 0.06 [0.05, 0.13] | 0.00 | 256 [198, 409] | 0.37 [0.33, 0.68] | 5.4 [2.9, 12.9] | 286 | 309 / 967 / 0 | 52 [46, 58] |  |  | 389 | False | not_converged |
 | TIC129913061.01_pg | A | 60.4 [60.4, 60.4] | 0.46 [0.44, 0.48] | 79 [78, 81] | 260 [259, 261] | 1.00 | 13.27 [1.27, 15.69] | 0.99 [0.21, 1.00] | 0.83 | 261 [120, 278] | 0.69 [0.67, 0.70] | 117.4 [52.6, 126.1] | 282 | 398 / 3092 / 6995 | – |  |  | 661 | True | M3>=5 |
-| TIC206556127.01_pg | A | 1502.5 [1467.2, 1540.4] | 0.86 [0.78, 0.90] | 99 [91, 109] | 257 [247, 269] | 1.00 | 1.15 [0.92, 1.39] | 0.55 [0.48, 0.62] | 0.50 | 702 [672, 733] | 2.22 [1.61, 2.87] | 24.3 [19.1, 30.5] | 278 | 3031 / 30 / 0 | – |  | e_grid_edge | 469 | False | not_converged;e_at_limit |
-| TIC26432264.01_pg | A | 1382.6 [1372.5, 1392.3] | 0.68 [0.62, 0.74] | 91 [89, 93] | 351 [348, 353] | 1.00 | 2.12 [1.40, 2.61] | 0.09 [0.05, 0.12] | 0.07 | 498 [425, 582] | 3.27 [3.12, 3.45] | 14.8 [13.2, 16.6] | 277 | 437 / 3336 / – | – |  | e_grid_edge | 601 | False | not_converged |
+| TIC206556127.01_pg | A | 1505.3 [1476.3, 1542.4] | 0.85 [0.76, 0.90] | 99 [90, 108] | 255 [245, 267] | 1.00 | 1.10 [0.90, 1.34] | 0.54 [0.48, 0.61] | 0.48 | 699 [675, 727] | 2.27 [1.61, 2.99] | 23.4 [18.0, 29.5] | 278 | 3031 / 30 / 0 | – |  | e_grid_edge | 569 | False | not_converged;e_at_limit |
+| TIC26432264.01_pg | A | 1381.1 [1371.3, 1390.4] | 0.68 [0.63, 0.76] | 91 [89, 92] | 350 [348, 353] | 1.00 | 2.19 [1.49, 2.81] | 0.09 [0.06, 0.57] | 0.16 | 503 [442, 607] | 3.28 [3.13, 3.52] | 15.0 [13.5, 17.7] | 278 | 438 / 3359 / – | – |  | e_grid_edge | 722 | True | clean |
 | TIC455463415.01_pg | A | 2288.3 [2233.0, 2338.4] | 0.24 [0.19, 0.29] | 47 [45, 50] | 284 [280, 290] | 1.00 | 18.93 [17.43, 19.68] | 0.54 [0.53, 0.56] | 0.99 | 1931 [1836, 2029] | 1.20 [1.14, 1.26] | 19.2 [18.2, 20.0] | 276 | 440 / 1539 / – | – |  |  | 1104 | True | M3>=5 |
-| TIC144598282.01_pg | A | 379.5 [378.3, 380.3] | 0.23 [0.20, 0.29] | 91 [91, 92] | 150 [331, 327] | 0.54 | 0.18 [0.16, 0.21] | 0.00 [0.00, 0.01] | 0.00 | 75 [74, 79] | 1.04 [1.02, 1.07] | 4.5 [4.3, 4.7] | 266 | -0 / 6540 / 0 | – |  |  | 295 | False | not_converged |
-| TIC315120782.01_gaia | G | 3600.7 [3428.7, 3706.9] | 0.84 [0.80, 0.87] | 140 [137, 144] | 192 [185, 201] | 1.00 | 0.37 [0.27, 0.49] | 0.27 [0.20, 0.46] | 0.28 | 439 [372, 498] | 4.12 [3.89, 4.41] | 5.8 [5.1, 6.6] | 262 | 125 / 8318 / 2 | – |  |  | 583 | False | not_converged |
+| TIC144598282.01_pg | A | 379.1 [378.0, 380.0] | 0.23 [0.19, 0.27] | 91 [91, 92] | 149 [331, 152] | 0.55 | 0.18 [0.15, 0.23] | 0.01 [0.00, 0.01] | 0.00 | 76 [74, 80] | 1.03 [1.02, 1.05] | 4.5 [4.4, 4.8] | 266 | -0 / 6540 / 0 | – |  |  | 299 | False | not_converged |
+| TIC315120782.01_gaia | G | 3612.2 [3430.2, 3713.4] | 0.83 [0.80, 0.87] | 141 [137, 143] | 192 [186, 201] | 1.00 | 0.38 [0.26, 0.51] | 0.26 [0.19, 0.46] | 0.25 | 434 [377, 503] | 4.10 [3.88, 4.46] | 5.8 [5.1, 6.6] | 262 | 125 / 8318 / 2 | – |  |  | 713 | True | clean |
 | TIC189639080.01_pg | A | 2018.3 [2008.3, 2023.9] | 0.27 [0.15, 0.39] | 82 [77, 87] | 50 [47, 55] | 1.00 | 0.37 [0.30, 0.43] | 0.25 [0.22, 0.46] | 0.23 | 525 [496, 556] | 1.77 [1.68, 1.86] | 6.0 [5.6, 6.6] | 260 | 391 / 422 / – | – |  |  | 1046 | True | clean |
 | TIC229741985.01_pg | A | 2052.8 [1976.1, 2124.2] | 0.23 [0.15, 0.33] | 82 [73, 92] | 241 [231, 250] | 1.00 | 0.16 [0.13, 0.20] | 0.05 [0.04, 0.05] | 0.01 | 115 [102, 130] | 0.12 [0.10, 0.14] | 1.3 [1.2, 1.4] | 260 | 312 / 50 / 0 | – |  | beyond_gaia_baseline | 1159 | True | clean |
-| TIC296449358.01_pg | A | 307.6 [307.5, 307.7] | 0.49 [0.48, 0.50] | 149 [148, 150] | 90 [89, 92] | 1.00 | 0.62 [0.47, 0.82] | 0.09 [0.05, 0.13] | 0.00 | 63 [53, 75] | 3.55 [3.53, 3.56] | 5.8 [4.9, 6.9] | 259 | 38 / 112183 / 0 | – |  |  | 578 | False | not_converged |
-| TIC369218857.01_gaia | G | 2103.3 [1990.6, 2237.5] | 0.20 [0.16, 0.24] | 130 [128, 132] | 144 [142, 147] | 1.00 | 1.17 [0.93, 1.47] | 0.18 [0.12, 0.69] | 0.37 | 695 [619, 785] | 2.83 [2.72, 2.97] | 7.4 [6.5, 8.6] | 253 | 125 / 42862 / 0 | – |  | alias_ambiguous | 578 | False | not_converged |
-| TIC147201138.01_pg | A | 836.2 [827.5, 849.1] | 0.78 [0.48, 0.88] | 96 [93, 99] | 97 [93, 101] | 1.00 | 1.74 [1.02, 2.65] | 0.56 [0.08, 0.69] | 0.52 | 349 [297, 394] | 0.59 [0.50, 0.72] | 23.6 [10.3, 37.9] | 251 | 522 / 585 / 1 | – |  |  | 405 | False | not_converged |
-| TIC115046240.01_pg | A | 771.3 [770.2, 772.3] | 0.42 [0.40, 0.43] | 169 [166, 171] | 234 [221, 250] | 1.00 | 1.97 [1.43, 2.64] | 0.68 [0.62, 0.73] | 0.89 | 112 [84, 140] | 2.26 [2.24, 2.28] | 3.8 [2.8, 4.8] | 247 | 38 / 26276 / 0 | – |  | e_grid_edge;alias_ambiguous | 649 | True | clean |
-| TIC363847487.01_pg | A | 1946.2 [1859.1, 2040.9] | 0.91 [0.87, 0.93] | 54 [40, 67] | 94 [83, 106] | 0.96 | 1.10 [0.70, 1.68] | 0.20 [0.04, 0.50] | 0.24 | 529 [408, 683] | 4.05 [3.09, 6.00] | 14.3 [11.0, 20.5] | 245 | 478 / 749 / 11 | – |  | e_grid_edge | 381 | False | not_converged;e_at_limit |
-| TIC115046240.01_gaia | G | 770.1 [769.1, 771.2] | 0.43 [0.42, 0.45] | 166 [163, 169] | 330 [317, 338] | 0.99 | 0.77 [0.64, 0.94] | 0.03 [0.01, 0.05] | 0.00 | 74 [58, 88] | 2.28 [2.26, 2.30] | 2.3 [1.8, 2.8] | 240 | 8 / 45420 / 0 | – |  | e_grid_edge;alias_ambiguous | 300 | False | not_converged |
+| TIC296449358.01_pg | A | 307.6 [307.5, 307.7] | 0.49 [0.48, 0.50] | 149 [148, 150] | 90 [89, 92] | 1.00 | 0.59 [0.44, 0.80] | 0.09 [0.04, 0.13] | 0.00 | 63 [51, 76] | 3.55 [3.53, 3.56] | 5.8 [4.7, 7.0] | 259 | 38 / 112183 / 0 | – |  |  | 765 | True | clean |
+| TIC369218857.01_gaia | G | 2092.5 [1994.2, 2233.4] | 0.20 [0.17, 0.24] | 130 [128, 132] | 144 [142, 146] | 1.00 | 1.13 [0.92, 1.40] | 0.18 [0.12, 0.69] | 0.36 | 686 [613, 784] | 2.82 [2.72, 2.97] | 7.3 [6.4, 8.6] | 253 | 125 / 42862 / 0 | – |  | alias_ambiguous | 958 | True | clean |
+| TIC147201138.01_pg | A | 837.8 [827.4, 849.0] | 0.81 [0.51, 0.89] | 96 [92, 99] | 97 [93, 101] | 1.00 | 1.92 [1.02, 2.86] | 0.60 [0.08, 0.71] | 0.59 | 354 [300, 399] | 0.61 [0.51, 0.74] | 27.7 [10.6, 41.3] | 251 | 517 / 600 / 1 | – |  |  | 457 | False | not_converged |
+| TIC363847487.01_pg | A | 1965.7 [1892.3, 2070.5] | 0.90 [0.80, 0.92] | 47 [28, 64] | 86 [71, 102] | 0.94 | 1.13 [0.71, 1.71] | 0.22 [0.06, 0.48] | 0.22 | 486 [374, 618] | 3.53 [2.69, 5.71] | 12.8 [7.2, 17.3] | 251 | 564 / 726 / 0 | – | i | e_grid_edge | 430 | False | not_converged;e_at_limit |
+| TIC115046240.01_pg | A | 771.3 [770.3, 772.4] | 0.42 [0.41, 0.43] | 169 [167, 172] | 235 [224, 250] | 1.00 | 2.04 [1.52, 2.75] | 0.69 [0.63, 0.73] | 0.94 | 111 [84, 138] | 2.26 [2.24, 2.28] | 3.8 [2.9, 4.7] | 248 | 37 / 26814 / 0 | – |  | e_grid_edge;alias_ambiguous | 659 | True | clean |
+| TIC115046240.01_gaia | G | 770.2 [769.2, 771.2] | 0.43 [0.42, 0.45] | 165 [162, 169] | 331 [307, 340] | 1.00 | 0.78 [0.61, 0.97] | 0.03 [0.01, 0.05] | 0.00 | 76 [58, 90] | 2.28 [2.26, 2.31] | 2.4 [1.8, 2.9] | 240 | 8 / 45420 / 0 | – |  | e_grid_edge;alias_ambiguous | 284 | False | not_converged |
 | TIC277565268.01_gaia | G | 3386.6 [2874.5, 4092.2] | 0.65 [0.61, 0.70] | 103 [99, 108] | 261 [260, 263] | 1.00 | 1.86 [1.48, 2.42] | 0.29 [0.21, 0.53] | 0.46 | 1227 [1016, 1523] | 1.70 [1.44, 2.15] | 11.5 [10.1, 13.0] | 236 | 205 / 4405 / 1 | – |  | gaia_scan_alias | 753 | True | clean |
 | TIC305536358.01_pg | A | 470.7 [469.8, 471.6] | 0.62 [0.59, 0.65] | 48 [46, 50] | 276 [274, 279] | 1.00 | 1.39 [1.19, 1.50] | 0.76 [0.59, 0.85] | 0.63 | 371 [335, 401] | 2.66 [2.57, 2.75] | 23.1 [20.5, 24.7] | 235 | 56 / 5559 / 8 | – |  |  | 963 | True | clean |
-| TIC161287859.01_gaia | G | 3123.6 [2880.2, 3389.2] | 0.13 [0.08, 0.20] | 167 [162, 170] | 186 [160, 207] | 0.99 | 3.71 [2.47, 5.42] | 0.96 [0.88, 0.99] | 0.97 | 517 [399, 708] | 3.28 [3.04, 3.54] | 3.7 [2.9, 4.9] | 233 | 84 / 7070 / 0 | – |  |  | 376 | False | not_converged |
-| TIC14617089.01_pg | A | 484.8 [479.9, 490.0] | 0.56 [0.36, 0.71] | 136 [128, 146] | 87 [72, 103] | 1.00 | 1.41 [1.06, 1.83] | 0.05 [0.02, 0.09] | 0.01 | 120 [110, 133] | 0.13 [0.11, 0.15] | 7.7 [6.5, 10.4] | 232 | 409 / 122 / – | – |  |  | 551 | False | not_converged |
-| TIC272539879.01_gaia | G | 581.1 [574.2, 586.0] | 0.71 [0.57, 0.78] | 151 [142, 158] | 47 [35, 58] | 1.00 | 4.45 [3.16, 6.53] | 0.83 [0.72, 0.95] | 0.92 | 318 [287, 368] | 0.24 [0.21, 0.26] | 17.8 [13.8, 23.4] | 231 | 344 / 250 / 1 | – |  |  | 558 | False | not_converged |
-| TIC382069435.01_gaia | G | 984.8 [982.7, 987.2] | 0.32 [0.31, 0.34] | 91 [91, 92] | 52 [51, 52] | 1.00 | 0.73 [0.50, 1.07] | 0.13 [0.05, 0.66] | 0.22 | 421 [319, 558] | 1.94 [1.92, 1.95] | 10.4 [7.9, 13.7] | 230 | 22 / 33379 / 1 | 11 [6, 17] |  |  | 502 | False | not_converged |
-| TIC190885165.01_pg | A | 227.0 [226.5, 227.5] | 0.10 [0.04, 0.17] | 94 [93, 96] | 294 [116, 112] | 0.58 | 0.13 [0.09, 0.17] | 0.05 [0.01, 0.09] | 0.00 | 54 [41, 67] | 0.89 [0.86, 0.91] | 5.2 [4.0, 6.5] | 228 | 0 / 1659 / – | – |  |  | 302 | False | not_converged |
-| TIC268404844.01_pg | A | 166.3 [165.9, 166.7] | 0.36 [0.25, 0.47] | 90 [75, 103] | 96 [352, 184] | 0.67 | 3.59 [2.94, 4.42] | 0.51 [0.44, 0.57] | 0.90 | 236 [225, 247] | 0.30 [0.13, 0.49] | 35.6 [32.4, 40.3] | 225 | 571 / 2 / 0 | – |  |  | 598 | False | not_converged |
+| TIC14617089.01_pg | A | 483.8 [479.4, 489.2] | 0.58 [0.43, 0.72] | 139 [130, 149] | 86 [70, 103] | 1.00 | 1.44 [1.11, 2.11] | 0.05 [0.02, 0.11] | 0.01 | 118 [110, 132] | 0.13 [0.12, 0.15] | 8.0 [6.6, 10.3] | 232 | 409 / 122 / – | – |  |  | 676 | True | clean |
+| TIC161287859.01_gaia | G | 3107.5 [2890.9, 3366.4] | 0.13 [0.08, 0.20] | 167 [161, 171] | 190 [163, 210] | 1.00 | 3.95 [2.43, 7.00] | 0.96 [0.87, 0.99] | 1.00 | 525 [400, 721] | 3.26 [3.04, 3.49] | 3.7 [3.0, 4.9] | 232 | 84 / 7018 / 0 | – |  |  | 492 | False | not_converged |
+| TIC272539879.01_gaia | G | 581.8 [576.7, 586.2] | 0.70 [0.57, 0.80] | 153 [145, 159] | 48 [37, 61] | 1.00 | 4.60 [3.39, 6.86] | 0.84 [0.76, 0.96] | 0.97 | 312 [286, 359] | 0.24 [0.21, 0.27] | 17.4 [13.5, 23.2] | 231 | 348 / 246 / 1 | – |  |  | 632 | False | not_converged |
+| TIC382069435.01_gaia | G | 984.7 [982.8, 987.0] | 0.32 [0.31, 0.33] | 91 [91, 92] | 52 [51, 52] | 1.00 | 0.70 [0.50, 1.01] | 0.14 [0.05, 0.66] | 0.22 | 423 [323, 537] | 1.94 [1.93, 1.95] | 10.5 [7.9, 13.2] | 230 | 22 / 33379 / 1 | 11 [6, 16] |  |  | 748 | True | clean |
+| TIC190885165.01_pg | A | 226.9 [226.4, 227.3] | 0.11 [0.05, 0.17] | 94 [92, 95] | 293 [115, 111] | 0.64 | 0.12 [0.09, 0.17] | 0.04 [0.01, 0.10] | 0.00 | 51 [42, 70] | 0.89 [0.86, 0.91] | 4.9 [4.0, 6.9] | 228 | 0 / 1659 / – | – |  |  | 323 | False | not_converged |
+| TIC268404844.01_pg | A | 166.4 [166.0, 166.8] | 0.39 [0.25, 0.49] | 90 [78, 104] | 208 [88, 328] | 0.52 | 3.52 [2.95, 4.44] | 0.51 [0.43, 0.57] | 0.87 | 236 [225, 246] | 0.31 [0.10, 0.47] | 36.1 [32.6, 40.6] | 225 | 571 / 2 / 0 | – |  |  | 1005 | True | clean |
 | TIC416264037.01_pg | A | 705.1 [701.7, 708.4] | 0.29 [0.20, 0.39] | 101 [96, 106] | 203 [200, 207] | 1.00 | 1.05 [0.88, 1.17] | 0.01 [0.00, 0.01] | 0.00 | 314 [293, 342] | 0.26 [0.24, 0.27] | 10.6 [9.6, 11.8] | 225 | 194 / 477 / 4 | – |  |  | 1108 | True | clean |
 | TIC274509791.01_gaia | G | 388.9 [388.1, 389.5] | 0.59 [0.56, 0.63] | 36 [33, 40] | 32 [29, 36] | 1.00 | 1.05 [0.85, 1.35] | 0.03 [0.01, 0.06] | 0.00 | 89 [81, 98] | 1.82 [1.77, 1.88] | 7.6 [6.8, 8.6] | 220 | 116 / 9974 / 1 | – |  |  | 1171 | True | clean |
-| TIC315120782.01_pg | A | 2377.0 [2361.8, 2383.7] | 0.60 [0.56, 0.65] | 138 [135, 142] | 148 [143, 158] | 1.00 | 0.64 [0.26, 1.29] | 0.46 [0.20, 0.66] | 0.37 | 484 [270, 715] | 2.85 [2.77, 2.93] | 6.8 [3.8, 10.1] | 218 | 125 / 2477 / 9 | – |  |  | 313 | False | not_converged |
+| TIC315120782.01_pg | A | 2377.0 [2359.4, 2383.3] | 0.60 [0.55, 0.65] | 138 [135, 142] | 151 [144, 158] | 1.00 | 0.46 [0.25, 1.09] | 0.42 [0.20, 0.60] | 0.34 | 367 [261, 654] | 2.85 [2.77, 2.92] | 5.3 [3.9, 9.1] | 218 | 124 / 2533 / 9 | – |  |  | 443 | False | not_converged |
 | TIC255921197.01_pg | A | 1043.7 [1040.1, 1047.7] | 0.36 [0.34, 0.38] | 87 [86, 87] | 98 [98, 99] | 1.00 | 1.18 [0.91, 1.45] | 0.19 [0.14, 0.51] | 0.18 | 516 [438, 585] | 1.51 [1.49, 1.53] | 11.6 [9.8, 13.2] | 217 | 65 / 11679 / 36 | – |  |  | 1004 | True | clean |
-| TIC178242590.01_pg | A | 1068.4 [1065.7, 1071.4] | 0.51 [0.48, 0.54] | 143 [142, 145] | 307 [301, 123] | 0.67 | 0.45 [0.38, 0.52] | 0.01 [0.00, 0.02] | 0.00 | 124 [114, 136] | 1.08 [1.06, 1.10] | 3.4 [3.2, 3.7] | 215 | 1 / 10166 / 0 | – |  |  | 303 | False | not_converged |
-| TIC441804888.01_pg | A | 625.2 [615.3, 630.0] | 0.76 [0.47, 0.83] | 84 [74, 97] | 206 [178, 225] | 0.99 | 0.21 [0.16, 0.27] | 0.05 [0.04, 0.05] | 0.00 | 59 [55, 63] | 0.10 [0.07, 0.13] | 4.1 [2.6, 5.3] | 212 | 331 / -1 / 4 | – |  | e_grid_edge;gaia_acceleration | 389 | False | not_converged |
+| TIC178242590.01_pg | A | 1068.2 [1065.2, 1071.2] | 0.51 [0.48, 0.53] | 143 [142, 146] | 308 [302, 123] | 0.69 | 0.46 [0.38, 0.57] | 0.01 [0.00, 0.03] | 0.00 | 125 [114, 142] | 1.08 [1.06, 1.10] | 3.4 [3.2, 3.9] | 215 | 1 / 10166 / 0 | – |  |  | 317 | False | not_converged |
+| TIC441804888.01_pg | A | 625.1 [613.2, 629.6] | 0.74 [0.40, 0.83] | 85 [73, 97] | 200 [152, 244] | 0.83 | 0.21 [0.16, 0.29] | 0.05 [0.04, 0.05] | 0.00 | 59 [55, 63] | 0.09 [0.06, 0.13] | 3.8 [2.4, 5.3] | 212 | 331 / -1 / 4 | – |  | e_grid_edge;gaia_acceleration | 407 | False | not_converged |
 | TIC452563490.01_pg | A | 598.4 [596.2, 600.5] | 0.19 [0.11, 0.28] | 86 [84, 87] | 158 [157, 160] | 1.00 | 2.58 [1.95, 3.40] | 0.68 [0.61, 0.73] | 0.92 | 560 [485, 634] | 0.36 [0.34, 0.38] | 21.2 [18.5, 24.3] | 210 | 215 / 622 / 0 | 39 [31, 49] |  |  | 1005 | True | clean |
 | TIC40244907.01_gaia | G | 1386.5 [1346.3, 1446.9] | 0.67 [0.57, 0.74] | 44 [39, 48] | 233 [226, 241] | 1.00 | 0.67 [0.52, 0.92] | 0.03 [0.01, 0.06] | 0.00 | 190 [165, 220] | 0.39 [0.35, 0.43] | 4.3 [3.5, 5.5] | 207 | 101 / 993 / 1 | – |  |  | 855 | True | clean |
 | TIC337094559.01_pg | A | 1219.0 [1216.2, 1222.0] | 0.52 [0.50, 0.54] | 105 [105, 106] | 180 [179, 181] | 1.00 | 0.54 [0.45, 0.65] | 0.01 [0.00, 0.02] | 0.00 | 239 [230, 254] | 1.32 [1.29, 1.35] | 5.5 [5.2, 5.8] | 206 | 29 / 6148 / 25 | – |  |  | 1467 | True | clean |
 | TIC115105140.01_gaia | G | 3737.0 [3364.1, 4271.7] | 0.67 [0.63, 0.72] | 48 [38, 54] | 195 [182, 207] | 1.00 | 0.90 [0.67, 1.14] | 0.06 [0.02, 0.13] | 0.06 | 625 [447, 785] | 18.71 [16.31, 21.66] | 5.6 [4.7, 6.8] | 196 | 268 / 393 / 0 | – |  | e_grid_edge;beyond_gaia_baseline;alias_ambiguous | 654 | True | clean |
 | TIC301072091.01_pg | A | 2730.2 [2593.3, 2856.4] | 0.33 [0.28, 0.39] | 145 [138, 150] | 333 [324, 342] | 1.00 | 4.24 [3.23, 5.66] | 0.67 [0.61, 0.73] | 0.93 | 1022 [851, 1216] | 2.30 [2.17, 2.45] | 8.8 [7.7, 10.3] | 196 | -0 / 636 / 7 | – |  | beyond_gaia_baseline | 693 | True | clean |
-| TIC176983267.01_gaia | G | 3319.6 [3286.4, 3388.6] | 0.18 [0.15, 0.22] | 149 [141, 157] | 143 [136, 151] | 1.00 | 0.33 [0.25, 0.45] | 0.03 [0.01, 0.07] | 0.00 | 215 [176, 249] | 0.63 [0.60, 0.69] | 1.4 [1.2, 1.7] | 193 | 170 / 1905 / 1 | – |  |  | 555 | False | not_converged |
+| TIC176983267.01_gaia | G | 3322.6 [3286.9, 3390.9] | 0.18 [0.14, 0.22] | 147 [140, 156] | 143 [137, 152] | 1.00 | 0.33 [0.26, 0.44] | 0.03 [0.01, 0.07] | 0.01 | 218 [183, 263] | 0.64 [0.60, 0.69] | 1.5 [1.2, 1.7] | 193 | 170 / 1905 / 1 | – |  |  | 697 | True | clean |
 | TIC330234754.01_gaia | G | 403.3 [402.6, 404.1] | 0.79 [0.76, 0.81] | 72 [66, 79] | 331 [326, 337] | 1.00 | 6.41 [5.06, 7.86] | 0.66 [0.61, 0.71] | 0.99 | 360 [335, 390] | 0.20 [0.18, 0.22] | 49.7 [44.7, 54.7] | 193 | 421 / 161 / 4 | – |  | alias_ambiguous | 1267 | True | M3>=5 |
-| TIC167692429.01_pg | A | 329.1 [328.1, 329.9] | 0.54 [0.51, 0.57] | 86 [85, 88] | 216 [215, 217] | 0.97 | 0.87 [0.73, 1.10] | 0.03 [0.01, 0.09] | 0.00 | 145 [127, 173] | 0.49 [0.48, 0.50] | 13.4 [11.9, 16.5] | 191 | 3 / 3174 / 1 | – |  |  | 297 | False | not_converged |
-| TIC345482340.01_pg | A | 44.4 [44.3, 44.4] | 0.37 [0.27, 0.48] | 27 [17, 55] | 144 [125, 163] | 1.00 | 2.15 [0.97, 4.56] | 0.90 [0.05, 0.99] | 0.72 | 48 [44, 52] | 0.33 [0.26, 0.38] | 26.2 [23.2, 29.4] | 189 | 334 / 30 / 0 | – |  | alias_ambiguous | 377 | False | not_converged |
+| TIC167692429.01_pg | A | 329.0 [328.1, 330.0] | 0.53 [0.50, 0.57] | 87 [85, 88] | 216 [215, 218] | 0.98 | 0.86 [0.72, 1.11] | 0.04 [0.01, 0.10] | 0.01 | 145 [129, 186] | 0.48 [0.48, 0.50] | 13.4 [11.8, 16.7] | 191 | 3 / 3174 / 1 | – |  |  | 312 | False | not_converged |
+| TIC345482340.01_pg | A | 44.4 [44.3, 44.4] | 0.38 [0.28, 0.47] | 25 [16, 44] | 147 [126, 162] | 0.97 | 2.53 [1.18, 5.13] | 0.94 [0.26, 0.99] | 0.81 | 48 [44, 52] | 0.33 [0.26, 0.38] | 26.4 [23.6, 29.9] | 188 | 336 / 26 / 0 | – |  | alias_ambiguous | 484 | False | not_converged |
 | TIC245950209.01_pg | A | 541.7 [540.4, 542.8] | 0.26 [0.21, 0.30] | 104 [103, 106] | 229 [228, 230] | 1.00 | 1.10 [0.92, 1.35] | 0.06 [0.04, 0.09] | 0.00 | 294 [269, 319] | 2.86 [2.79, 2.93] | 12.6 [11.5, 13.7] | 185 | 130 / 7910 / 30 | – |  |  | 1493 | True | clean |
 | TIC452955107.01_pg | A | 449.8 [449.1, 450.6] | 0.23 [0.21, 0.25] | 132 [132, 133] | 70 [69, 71] | 1.00 | 8.02 [5.69, 11.04] | 0.99 [0.96, 1.00] | 1.00 | 635 [548, 742] | 2.95 [2.91, 2.98] | 32.4 [28.0, 37.8] | 184 | 47 / 31728 / 631 | – |  |  | 756 | True | M3>=5 |
-| TIC176983267.01_pg | A | 2010.5 [1894.9, 2146.3] | 0.19 [0.07, 0.30] | 159 [155, 164] | 312 [291, 341] | 1.00 | 0.20 [0.16, 0.28] | 0.01 [0.00, 0.04] | 0.00 | 69 [63, 74] | 0.32 [0.30, 0.35] | 0.8 [0.7, 0.8] | 183 | 186 / 488 / 0 | – |  |  | 841 | True | clean |
+| TIC176983267.01_pg | A | 2018.1 [1884.3, 2181.1] | 0.17 [0.06, 0.28] | 160 [155, 164] | 315 [289, 342] | 1.00 | 0.22 [0.17, 0.28] | 0.01 [0.00, 0.04] | 0.00 | 68 [62, 74] | 0.32 [0.30, 0.35] | 0.8 [0.7, 0.8] | 183 | 186 / 488 / 0 | – |  |  | 1426 | True | clean |
 | TIC164646288.01_pg | A | 192.3 [192.0, 192.6] | 0.08 [0.02, 0.16] | 95 [92, 99] | 42 [37, 47] | 1.00 | 0.58 [0.46, 0.72] | 0.05 [0.03, 0.07] | 0.00 | 84 [75, 92] | 0.22 [0.21, 0.24] | 9.6 [8.6, 10.5] | 180 | 105 / 745 / 4 | – |  |  | 1352 | True | clean |
 | TIC121420805.01_gaia | G | 452.4 [451.5, 453.4] | 0.51 [0.39, 0.61] | 98 [95, 101] | 262 [260, 265] | 1.00 | 3.71 [2.82, 4.92] | 0.64 [0.61, 0.67] | 0.99 | 467 [429, 500] | 0.46 [0.43, 0.48] | 30.3 [26.0, 35.7] | 178 | 158 / 605 / 3 | 20 [14, 25] |  |  | 1052 | True | clean |
 | TIC11113164.01_gaia | G | 1451.0 [1433.4, 1471.5] | 0.50 [0.37, 0.62] | 61 [55, 66] | 84 [78, 89] | 1.00 | 1.43 [1.13, 1.89] | 0.02 [0.01, 0.05] | 0.00 | 363 [321, 407] | 0.19 [0.18, 0.21] | 6.8 [5.6, 8.3] | 174 | 117 / 440 / – | – |  |  | 1156 | True | clean |
 | TIC11113164.01_pg | A | 1451.7 [1431.6, 1473.8] | 0.51 [0.38, 0.62] | 61 [55, 66] | 83 [77, 89] | 1.00 | 1.45 [1.12, 1.80] | 0.02 [0.01, 0.04] | 0.00 | 359 [323, 413] | 0.19 [0.18, 0.21] | 6.7 [5.6, 8.3] | 174 | 117 / 440 / – | – |  |  | 1142 | True | clean |
 | TIC65348716.01_gaia | G | 2751.1 [2540.4, 3105.4] | 0.78 [0.74, 0.82] | 88 [87, 89] | 64 [63, 66] | 1.00 | 0.83 [0.60, 1.15] | 0.08 [0.03, 0.13] | 0.02 | 493 [368, 625] | 2.74 [2.51, 3.13] | 9.2 [7.4, 11.6] | 172 | 65 / 2959 / 8 | – |  | e_grid_edge;beyond_gaia_baseline | 760 | True | clean |
 | TIC292013448.01_gaia | G | 1601.9 [1576.6, 1631.3] | 0.71 [0.65, 0.75] | 96 [95, 97] | 294 [293, 296] | 1.00 | 1.11 [0.86, 1.50] | 0.06 [0.02, 0.11] | 0.01 | 403 [341, 497] | 2.44 [2.28, 2.61] | 9.3 [7.3, 12.8] | 169 | 140 / 3062 / 2 | – |  | gaia_scan_alias | 849 | True | clean |
-| TIC441406061.01_pg | A | 2275.2 [2191.9, 2569.8] | 0.69 [0.34, 0.92] | 77 [71, 80] | 224 [222, 226] | 1.00 | 0.47 [0.35, 0.60] | 0.01 [0.00, 0.03] | 0.00 | 262 [177, 309] | 0.94 [0.78, 1.16] | 5.5 [3.3, 9.6] | 165 | 55 / 1392 / 14 | – |  | beyond_gaia_baseline | 349 | False | not_converged |
+| TIC441406061.01_pg | A | 2461.4 [2196.4, 2627.4] | 0.90 [0.35, 0.93] | 74 [69, 79] | 223 [221, 225] | 1.00 | 0.49 [0.38, 0.61] | 0.01 [0.00, 0.03] | 0.00 | 209 [169, 306] | 1.10 [0.78, 1.16] | 8.2 [3.5, 9.7] | 166 | 56 / 1398 / 14 | – |  | beyond_gaia_baseline | 340 | False | not_converged;e_at_limit |
 | TIC39643723.01_pg | A | 281.3 [279.7, 283.0] | 0.17 [0.04, 0.32] | 97 [91, 104] | 17 [10, 24] | 1.00 | 1.24 [0.95, 1.55] | 0.36 [0.30, 0.41] | 0.45 | 221 [201, 249] | 0.14 [0.12, 0.15] | 17.6 [16.0, 20.1] | 163 | 489 / 165 / 0 | – |  |  | 1020 | True | clean |
 | TIC26542657.01_pg | A | 576.1 [575.3, 577.0] | 0.48 [0.42, 0.54] | 88 [81, 96] | 163 [151, 174] | 1.00 | 13.02 [11.20, 14.79] | 1.00 [1.00, 1.00] | 1.00 | 1249 [1173, 1322] | 1.63 [1.54, 1.71] | 61.1 [57.6, 64.8] | 160 | 519 / 131 / 156 | – |  |  | 897 | True | M3>=5 |
 | TIC280055342.01_pg | A | 244.7 [244.4, 245.1] | 0.66 [0.62, 0.72] | 114 [111, 117] | 15 [14, 18] | 1.00 | 1.14 [0.82, 1.59] | 0.19 [0.11, 0.62] | 0.34 | 181 [142, 218] | 1.09 [1.03, 1.17] | 22.8 [16.7, 29.2] | 157 | 57 / 6555 / 0 | 36 [25, 46] |  | e_grid_edge | 646 | True | clean |
 | TIC219423316.01_pg | A | 1472.8 [1453.9, 1492.2] | 0.29 [0.26, 0.32] | 130 [128, 131] | 222 [221, 224] | 1.00 | 2.53 [1.91, 3.54] | 0.62 [0.59, 0.65] | 0.98 | 792 [717, 898] | 3.59 [3.51, 3.69] | 12.4 [11.2, 13.9] | 155 | 57 / 17804 / 4 | – |  |  | 1121 | True | clean |
 | TIC219423316.01_gaia | G | 1476.3 [1456.6, 1492.5] | 0.29 [0.26, 0.32] | 130 [129, 131] | 222 [221, 224] | 1.00 | 2.66 [2.00, 3.60] | 0.62 [0.58, 0.64] | 0.97 | 808 [720, 895] | 3.59 [3.51, 3.69] | 12.6 [11.3, 14.0] | 154 | 57 / 17355 / 4 | – |  |  | 975 | True | clean |
-| TIC335720078.01_pg | A | 992.0 [985.6, 998.4] | 0.29 [0.23, 0.34] | 157 [153, 162] | 187 [176, 194] | 1.00 | 0.83 [0.58, 1.31] | 0.11 [0.04, 0.21] | 0.10 | 141 [116, 171] | 1.34 [1.31, 1.38] | 3.3 [2.7, 4.0] | 147 | 63 / 5265 / 16 | – |  |  | 616 | False | not_converged |
-| TIC175182754.01_gaia | G | 2207.2 [2041.2, 2371.7] | 0.61 [0.47, 0.78] | 106 [99, 116] | 2 [358, 7] | 1.00 | 0.44 [0.33, 0.64] | 0.01 [0.00, 0.03] | 0.00 | 136 [116, 181] | 0.53 [0.44, 0.66] | 2.1 [1.6, 3.2] | 145 | 54 / 455 / 2 | – |  |  | 642 | True | clean |
-| TIC261136311.01_pg | A | 3079.1 [2878.4, 3482.3] | 0.60 [0.43, 0.76] | 43 [22, 63] | 264 [244, 279] | 1.00 | 0.02 [0.01, 0.03] | 0.03 [0.02, 0.04] | 0.90 | 15 [13, 16] | 0.15 [0.11, 0.27] | 0.1 [0.1, 0.2] | 143 | 197 / 77 / 5 | – |  | beyond_gaia_baseline;gaia_acceleration | 421 | False | not_converged |
+| TIC335720078.01_pg | A | 992.8 [986.4, 998.3] | 0.30 [0.24, 0.35] | 158 [153, 163] | 185 [176, 195] | 1.00 | 0.85 [0.62, 1.32] | 0.11 [0.05, 0.24] | 0.14 | 144 [120, 171] | 1.35 [1.31, 1.38] | 3.3 [2.8, 4.0] | 147 | 63 / 5265 / 16 | – |  |  | 894 | True | clean |
+| TIC175182754.01_gaia | G | 2207.6 [2028.4, 2365.8] | 0.62 [0.47, 0.78] | 106 [98, 115] | 2 [357, 7] | 1.00 | 0.45 [0.34, 0.63] | 0.01 [0.00, 0.03] | 0.00 | 140 [117, 180] | 0.52 [0.44, 0.64] | 2.2 [1.7, 3.1] | 145 | 54 / 455 / 2 | – |  |  | 913 | True | clean |
+| TIC166624433.01_pg | A | 174.3 [174.0, 174.9] | 0.59 [0.47, 0.67] | 76 [73, 79] | 332 [327, 336] | 1.00 | 3.93 [3.17, 5.07] | 0.71 [0.61, 1.00] | 1.00 | 311 [267, 384] | 1.97 [1.55, 2.38] | 50.7 [40.5, 61.8] | 144 | 389 / 90 / – | 19 [11, 26] |  |  | 604 | False | not_converged |
+| TIC261136311.01_pg | A | 3089.9 [2828.2, 3477.0] | 0.64 [0.46, 0.79] | 51 [26, 71] | 266 [248, 281] | 1.00 | 0.02 [0.01, 0.03] | 0.03 [0.02, 0.04] | 0.91 | 14 [13, 16] | 0.16 [0.11, 0.28] | 0.1 [0.1, 0.2] | 143 | 197 / 77 / 5 | – |  | beyond_gaia_baseline;gaia_acceleration | 533 | False | not_converged |
 | TIC170937974.01_pg | A | 412.8 [411.3, 414.4] | 0.21 [0.12, 0.30] | 134 [130, 139] | 210 [204, 217] | 1.00 | 0.36 [0.29, 0.46] | 0.03 [0.01, 0.05] | 0.00 | 71 [63, 83] | 0.18 [0.17, 0.19] | 3.9 [3.4, 4.5] | 143 | 116 / 471 / 2 | – |  |  | 1211 | True | clean |
-| TIC166624433.01_pg | A | 174.4 [174.1, 175.0] | 0.59 [0.46, 0.67] | 77 [73, 82] | 332 [327, 336] | 1.00 | 4.11 [3.27, 5.08] | 0.66 [0.61, 0.90] | 1.00 | 292 [261, 332] | 1.92 [1.52, 2.51] | 47.1 [40.3, 55.6] | 143 | 387 / 87 / – | 17 [10, 25] |  |  | 456 | False | not_converged |
-| TIC320228013.01_pg | A | 1202.3 [1190.1, 1213.2] | 0.79 [0.74, 0.82] | 112 [109, 114] | 180 [175, 185] | 1.00 | 2.53 [1.88, 3.79] | 0.96 [0.75, 0.99] | 0.99 | 986 [844, 1201] | 0.33 [0.31, 0.36] | 30.1 [25.1, 36.8] | 143 | 86 / 820 / 2 | – |  | e_grid_edge | 574 | False | not_converged |
-| TIC410359089.01_gaia | G | 4838.4 [4763.2, 4887.6] | 0.42 [0.40, 0.44] | 125 [124, 126] | 329 [326, 144] | 0.72 | 0.65 [0.57, 0.78] | 0.00 [0.00, 0.01] | 0.00 | 610 [565, 656] | 12.04 [11.35, 12.94] | 3.1 [2.9, 3.3] | 140 | 1 / 44781 / 58 | – |  | beyond_gaia_baseline | 279 | False | not_converged |
-| TIC410359089.01_pg | A | 2844.6 [2719.5, 2960.5] | 0.26 [0.25, 0.28] | 135 [133, 137] | 327 [324, 330] | 1.00 | 0.53 [0.39, 0.72] | 0.02 [0.01, 0.06] | 0.00 | 306 [264, 398] | 6.08 [5.62, 6.58] | 2.5 [2.2, 3.1] | 139 | 4 / 39856 / 51 | – |  | beyond_gaia_baseline | 312 | False | not_converged |
+| TIC320228013.01_pg | A | 1200.9 [1188.6, 1213.1] | 0.79 [0.75, 0.82] | 112 [109, 114] | 180 [175, 185] | 1.00 | 2.46 [1.87, 3.51] | 0.97 [0.76, 0.99] | 0.99 | 979 [849, 1199] | 0.34 [0.31, 0.36] | 30.0 [24.2, 36.7] | 143 | 87 / 813 / 2 | – |  | e_grid_edge | 934 | True | clean |
+| TIC410359089.01_gaia | G | 4812.3 [4723.4, 4893.3] | 0.41 [0.39, 0.43] | 125 [124, 126] | 328 [325, 332] | 0.76 | 0.68 [0.59, 0.84] | 0.01 [0.00, 0.02] | 0.00 | 625 [586, 673] | 12.30 [11.52, 13.01] | 3.2 [3.0, 3.4] | 140 | 1 / 44781 / 58 | – |  | beyond_gaia_baseline | 293 | False | not_converged |
+| TIC410359089.01_pg | A | 2882.6 [2657.4, 2974.7] | 0.26 [0.24, 0.28] | 134 [133, 137] | 327 [324, 329] | 1.00 | 0.54 [0.40, 0.70] | 0.03 [0.01, 0.06] | 0.00 | 313 [254, 391] | 6.17 [5.44, 6.63] | 2.5 [2.1, 3.1] | 139 | 4 / 39856 / 51 | – |  | beyond_gaia_baseline | 325 | False | not_converged |
 | TIC258837989.01_gaia | G | 381.6 [380.3, 382.9] | 0.41 [0.35, 0.46] | 109 [105, 113] | 82 [80, 83] | 1.00 | 3.47 [2.71, 4.45] | 0.63 [0.56, 0.68] | 0.89 | 424 [362, 474] | 1.21 [1.13, 1.31] | 26.9 [22.9, 30.3] | 136 | 50 / 2488 / 37 | 20 [13, 28] |  |  | 1207 | True | clean |
 | TIC316250867.01_pg | A | 1242.9 [1220.2, 1266.3] | 0.69 [0.58, 0.79] | 62 [53, 70] | 33 [28, 36] | 1.00 | 2.29 [1.73, 3.02] | 0.57 [0.24, 0.66] | 0.81 | 720 [591, 859] | 0.80 [0.70, 0.95] | 17.5 [12.9, 24.7] | 134 | 140 / 967 / 0 | – |  |  | 736 | True | clean |
-| TIC256640561.01_gaia | G | 5613.9 [4803.7, 6696.7] | 0.51 [0.46, 0.56] | 107 [104, 110] | 177 [174, 179] | 1.00 | 2.70 [1.99, 3.58] | 0.71 [0.64, 0.79] | 0.95 | 2186 [1863, 2577] | 7.81 [6.43, 9.91] | 11.4 [10.1, 12.8] | 132 | 57 / 6950 / 1 | – |  |  | 549 | False | not_converged |
+| TIC256640561.01_gaia | G | 5557.8 [4633.6, 6719.9] | 0.51 [0.45, 0.56] | 107 [104, 110] | 177 [174, 179] | 1.00 | 2.61 [1.93, 3.52] | 0.69 [0.63, 0.76] | 0.92 | 2153 [1726, 2554] | 7.66 [6.36, 9.51] | 11.1 [9.6, 12.6] | 132 | 58 / 6968 / 1 | – |  |  | 681 | True | clean |
 | TIC240873079.01_pg | A | 591.1 [585.8, 596.6] | 0.60 [0.50, 0.68] | 75 [72, 77] | 284 [281, 286] | 1.00 | 0.71 [0.58, 0.91] | 0.01 [0.00, 0.02] | 0.00 | 208 [189, 234] | 0.81 [0.73, 0.90] | 9.8 [8.2, 11.9] | 131 | 127 / 1380 / 1 | – |  |  | 953 | True | clean |
-| TIC85785338.01_pg | A | 2965.0 [2784.5, 3280.9] | 0.93 [0.89, 0.94] | 165 [161, 170] | 44 [40, 49] | 1.00 | 0.27 [0.21, 0.40] | 0.02 [0.00, 0.05] | 0.00 | 35 [31, 38] | 1.62 [1.37, 1.98] | 1.6 [1.1, 2.0] | 130 | 108 / 328 / 14 | – |  | e_grid_edge;beyond_gaia_baseline | 631 | False | not_converged;e_at_limit |
-| TIC71298511.01_gaia | G | 1070.1 [1062.2, 1077.0] | 0.77 [0.57, 0.87] | 89 [85, 92] | 54 [50, 58] | 1.00 | 0.38 [0.28, 0.49] | 0.02 [0.01, 0.03] | 0.00 | 143 [116, 168] | 0.29 [0.24, 0.37] | 4.9 [3.0, 7.3] | 128 | 117 / 152 / 5 | – |  | e_grid_edge;alias_ambiguous | 624 | False | not_converged |
-| TIC408552008.01_gaia | G | 366.4 [364.9, 368.3] | 0.32 [0.10, 0.60] | 98 [91, 102] | 246 [230, 258] | 1.00 | 0.23 [0.16, 0.34] | 0.26 [0.24, 0.37] | 0.15 | 136 [115, 165] | 1.13 [0.94, 1.42] | 8.8 [7.5, 11.8] | 123 | 80 / 971 / 0 | – |  | gaia_scan_alias | 393 | False | not_converged |
+| TIC85785338.01_pg | A | 2956.0 [2784.9, 3260.2] | 0.93 [0.90, 0.94] | 166 [162, 169] | 44 [39, 49] | 1.00 | 0.27 [0.21, 0.38] | 0.02 [0.00, 0.05] | 0.00 | 34 [30, 38] | 1.63 [1.38, 2.00] | 1.5 [1.1, 1.9] | 130 | 108 / 328 / 14 | – |  | e_grid_edge;beyond_gaia_baseline | 1108 | True | e_at_limit |
+| TIC71298511.01_gaia | G | 1071.4 [1062.8, 1078.7] | 0.74 [0.54, 0.87] | 88 [85, 91] | 53 [50, 57] | 1.00 | 0.37 [0.26, 0.50] | 0.02 [0.01, 0.03] | 0.00 | 139 [109, 167] | 0.28 [0.22, 0.38] | 4.6 [2.8, 7.8] | 128 | 117 / 152 / 5 | – |  | e_grid_edge;alias_ambiguous | 1143 | True | clean |
+| TIC408552008.01_gaia | G | 366.1 [364.9, 367.9] | 0.31 [0.10, 0.59] | 97 [88, 101] | 243 [230, 254] | 1.00 | 0.23 [0.16, 0.33] | 0.27 [0.24, 0.38] | 0.17 | 134 [116, 157] | 1.09 [0.94, 1.30] | 8.9 [7.5, 11.7] | 123 | 80 / 971 / 0 | – |  | gaia_scan_alias | 446 | False | not_converged |
 | TIC330234754.01_pg | A | 127.1 [126.9, 127.4] | 0.60 [0.55, 0.64] | 46 [37, 55] | 167 [155, 180] | 1.00 | 5.15 [3.99, 7.04] | 0.68 [0.60, 0.75] | 0.90 | 141 [131, 152] | 0.12 [0.10, 0.13] | 38.1 [33.7, 41.6] | 121 | 269 / 52 / 0 | – |  | alias_ambiguous | 718 | True | M3>=5 |
-| TIC11480287.01_pg | A | 419.7 [416.9, 422.4] | 0.27 [0.11, 0.45] | 24 [15, 32] | 76 [51, 101] | 1.00 | 1.22 [0.91, 1.95] | 0.05 [0.01, 0.13] | 0.09 | 85 [73, 105] | 0.14 [0.12, 0.15] | 4.9 [4.1, 5.8] | 116 | 89 / 269 / 1 | – |  |  | 552 | False | not_converged |
-| TIC468754960.01_pg | A | 918.6 [906.2, 935.8] | 0.11 [0.03, 0.23] | 118 [115, 122] | 291 [284, 297] | 0.97 | 0.10 [0.04, 0.15] | 0.04 [0.02, 0.05] | 0.20 | 51 [21, 67] | 0.08 [0.07, 0.09] | 1.2 [0.5, 1.6] | 113 | 20 / 258 / 30 | 30 [23, 38] |  |  | 306 | False | not_converged |
-| TIC359618989.01_pg | A | 177.8 [175.8, 179.2] | 0.20 [0.07, 0.35] | 100 [30, 133] | 243 [189, 281] | 0.88 | 2.88 [1.95, 6.10] | 0.09 [0.04, 0.81] | 0.24 | 144 [125, 162] | 0.20 [0.12, 0.38] | 18.3 [16.1, 21.0] | 111 | 231 / 17 / 0 | – | i |  | 373 | False | not_converged |
-| TIC470208013.01_pg | A | 204.8 [203.7, 206.0] | 0.40 [0.24, 0.53] | 79 [53, 113] | 198 [89, 296] | 0.63 | 1.19 [0.91, 1.56] | 0.36 [0.29, 0.45] | 0.42 | 158 [149, 166] | 0.10 [0.03, 0.22] | 18.9 [16.9, 21.9] | 110 | 381 / 3 / 0 | – | i | e_grid_edge | 564 | False | not_converged |
-| TIC335499997.01_pg | A | 52.6 [52.6, 52.7] | 0.40 [0.31, 0.47] | 93 [85, 99] | 170 [156, 187] | 1.00 | 19.24 [18.21, 19.78] | 1.00 [1.00, 1.00] | 0.97 | 300 [288, 310] | 0.74 [0.69, 0.82] | 146.3 [139.4, 152.7] | 110 | 236 / 23 / 0 | – |  |  | 611 | False | not_converged;M3>=5 |
-| TIC260502102.01_pg | A | 1605.5 [1598.2, 1608.7] | 0.77 [0.63, 0.83] | 91 [87, 95] | 327 [323, 331] | 1.00 | 0.15 [0.10, 0.21] | 0.04 [0.03, 0.05] | 0.00 | 123 [102, 151] | 0.77 [0.63, 0.92] | 2.8 [2.1, 3.8] | 105 | 25 / 333 / 8 | – |  | e_grid_edge | 608 | False | not_converged |
-| TIC345482340.01_gaia | G | 2014.9 [1887.2, 2136.7] | 0.56 [0.40, 0.71] | 46 [26, 55] | 98 [83, 160] | 0.89 | 1.37 [0.59, 1.56] | 0.56 [0.07, 0.67] | 0.56 | 738 [201, 846] | 1.50 [1.29, 1.71] | 10.5 [2.9, 13.2] | 104 | 100 / 347 / 1 | – |  | alias_ambiguous | 296 | False | not_converged |
-| TIC153166843.01_pg | A | 1780.7 [1726.2, 1829.0] | 0.87 [0.78, 0.92] | 54 [33, 71] | 240 [217, 257] | 1.00 | 0.06 [0.04, 0.08] | 0.03 [0.01, 0.04] | 0.45 | 26 [21, 31] | 0.20 [0.18, 0.23] | 0.9 [0.6, 1.4] | 103 | 39 / 184 / 9 | – |  | e_grid_edge;gaia_acceleration | 455 | False | not_converged;e_at_limit |
+| TIC11480287.01_pg | A | 420.5 [417.4, 423.4] | 0.29 [0.13, 0.45] | 24 [17, 32] | 73 [45, 98] | 1.00 | 1.29 [0.93, 1.87] | 0.04 [0.01, 0.12] | 0.08 | 86 [73, 106] | 0.14 [0.13, 0.15] | 4.9 [4.2, 6.0] | 116 | 89 / 269 / 1 | – |  |  | 728 | True | clean |
+| TIC359618989.01_pg | A | 178.0 [176.0, 179.4] | 0.21 [0.06, 0.44] | 118 [36, 152] | 246 [191, 295] | 0.88 | 4.15 [2.14, 8.83] | 0.23 [0.06, 0.90] | 0.49 | 147 [129, 176] | 0.25 [0.15, 0.46] | 18.8 [16.5, 24.3] | 114 | 227 / 19 / 6 | – | i |  | 299 | False | not_converged |
+| TIC468754960.01_pg | A | 919.5 [904.7, 934.3] | 0.11 [0.03, 0.22] | 118 [114, 124] | 290 [284, 295] | 0.96 | 0.09 [0.04, 0.15] | 0.04 [0.02, 0.05] | 0.27 | 41 [18, 66] | 0.08 [0.07, 0.09] | 1.0 [0.4, 1.6] | 113 | 21 / 256 / 29 | 30 [22, 37] |  |  | 315 | False | not_converged |
+| TIC470208013.01_pg | A | 205.0 [203.8, 206.0] | 0.39 [0.23, 0.54] | 80 [54, 116] | 168 [56, 280] | 0.55 | 1.21 [0.90, 1.55] | 0.36 [0.29, 0.46] | 0.43 | 158 [148, 167] | 0.10 [0.04, 0.22] | 18.9 [16.8, 22.4] | 110 | 381 / 3 / 0 | – | i | e_grid_edge | 737 | True | clean |
+| TIC335499997.01_pg | A | 52.6 [52.6, 52.7] | 0.40 [0.31, 0.47] | 92 [86, 99] | 171 [155, 189] | 1.00 | 19.40 [18.35, 19.82] | 1.00 [1.00, 1.00] | 0.97 | 301 [288, 312] | 0.73 [0.69, 0.81] | 146.7 [141.7, 153.7] | 110 | 236 / 23 / 0 | – |  |  | 762 | True | M3>=5 |
+| TIC260502102.01_pg | A | 1606.0 [1599.2, 1608.8] | 0.74 [0.63, 0.83] | 91 [87, 95] | 326 [322, 331] | 1.00 | 0.15 [0.11, 0.20] | 0.04 [0.03, 0.05] | 0.00 | 121 [98, 145] | 0.73 [0.64, 0.90] | 2.7 [2.1, 3.6] | 105 | 25 / 333 / 8 | – |  | e_grid_edge | 986 | True | clean |
+| TIC345482340.01_gaia | G | 2017.4 [1891.7, 2135.3] | 0.59 [0.37, 0.76] | 48 [28, 58] | 101 [83, 136] | 0.94 | 1.36 [0.72, 1.73] | 0.54 [0.13, 0.69] | 0.57 | 753 [294, 849] | 1.56 [1.35, 1.81] | 11.1 [3.9, 13.9] | 104 | 100 / 347 / 1 | – |  | alias_ambiguous | 291 | False | not_converged |
+| TIC153166843.01_pg | A | 1775.2 [1726.5, 1820.1] | 0.88 [0.79, 0.92] | 56 [35, 73] | 243 [220, 256] | 1.00 | 0.06 [0.04, 0.08] | 0.03 [0.01, 0.04] | 0.41 | 26 [21, 31] | 0.20 [0.18, 0.23] | 0.9 [0.6, 1.3] | 103 | 39 / 184 / 9 | – |  | e_grid_edge;gaia_acceleration | 519 | False | not_converged;e_at_limit |
 | TIC373702832.01_pg | A | 1003.4 [985.9, 1020.2] | 0.53 [0.44, 0.62] | 36 [27, 44] | 314 [295, 331] | 1.00 | 1.51 [1.00, 2.39] | 0.14 [0.07, 0.50] | 0.18 | 249 [200, 299] | 0.16 [0.15, 0.18] | 7.2 [5.6, 8.8] | 102 | 34 / 294 / – | – |  |  | 751 | True | clean |
-| TIC461662516.01_gaia | G | 918.2 [904.4, 934.0] | 0.39 [0.27, 0.49] | 23 [13, 33] | 237 [217, 256] | 1.00 | 0.42 [0.31, 0.79] | 0.06 [0.02, 0.19] | 0.09 | 92 [75, 110] | 2.20 [2.04, 2.40] | 2.4 [2.1, 2.9] | 100 | -26 / 19840 / 2 | – |  |  | 544 | False | not_converged |
-| TIC356896550.01_gaia | G | 2372.6 [2331.9, 2448.9] | 0.69 [0.66, 0.73] | 98 [96, 100] | 282 [280, 284] | 0.96 | 0.37 [0.27, 0.53] | 0.04 [0.01, 0.11] | 0.01 | 347 [284, 472] | 1.04 [0.99, 1.09] | 4.6 [3.9, 6.3] | 99 | 9 / 2387 / 0 | – |  | e_grid_edge | 306 | False | not_converged |
-| TIC167304040.01_pg | A | 1200.4 [1167.3, 1246.5] | 0.41 [0.24, 0.53] | 89 [81, 95] | 245 [230, 255] | 1.00 | 0.35 [0.25, 0.49] | 0.05 [0.05, 0.05] | 0.00 | 121 [107, 137] | 0.11 [0.08, 0.14] | 2.6 [2.2, 3.1] | 99 | 667 / -47 / 1 | – |  | e_grid_edge;gaia_acceleration | 857 | True | clean |
+| TIC461662516.01_gaia | G | 915.5 [901.0, 932.3] | 0.38 [0.28, 0.49] | 20 [11, 31] | 240 [219, 259] | 1.00 | 0.46 [0.32, 0.90] | 0.08 [0.02, 0.23] | 0.10 | 88 [72, 107] | 2.18 [2.03, 2.37] | 2.4 [2.0, 2.8] | 100 | -26 / 19840 / 2 | – |  |  | 699 | True | clean |
+| TIC356896550.01_gaia | G | 2369.6 [2344.8, 2493.9] | 0.69 [0.66, 0.73] | 98 [95, 100] | 282 [280, 284] | 0.96 | 0.37 [0.27, 0.64] | 0.04 [0.01, 0.13] | 0.00 | 341 [287, 551] | 1.04 [0.98, 1.11] | 4.7 [3.6, 7.5] | 99 | 9 / 2387 / 0 | – |  | e_grid_edge | 295 | False | not_converged |
+| TIC167304040.01_pg | A | 1200.4 [1167.3, 1246.5] | 0.41 [0.24, 0.53] | 89 [81, 95] | 245 [230, 255] | 1.00 | 0.35 [0.25, 0.49] | 0.05 [0.05, 0.05] | 0.00 | 121 [107, 137] | 0.11 [0.08, 0.14] | 2.6 [2.2, 3.1] | 99 | 667 / -47 / 1 | – |  | e_grid_edge | 857 | True | clean |
 | TIC356820646.01_gaia | G | 1050.8 [1028.1, 1070.9] | 0.58 [0.44, 0.71] | 149 [139, 158] | 324 [305, 342] | 1.00 | 0.10 [0.07, 0.15] | 0.02 [0.00, 0.03] | 0.02 | 29 [26, 33] | 0.11 [0.10, 0.13] | 0.8 [0.6, 1.0] | 96 | 105 / 152 / 0 | 60 [50, 70] |  |  | 899 | True | clean |
-| TIC417175621.01_pg | A | 545.1 [526.8, 554.6] | 0.44 [0.28, 0.63] | 67 [56, 80] | 82 [63, 121] | 0.85 | 2.24 [1.76, 2.93] | 0.47 [0.28, 0.54] | 0.64 | 393 [363, 423] | 1.37 [0.86, 1.83] | 18.8 [16.7, 22.9] | 96 | 3891 / 26 / 1 | 28 [15, 44] |  | e_grid_edge;alias_ambiguous | 382 | False | not_converged |
-| TIC439519959.01_pg | A | 2337.2 [2242.9, 2485.0] | 0.31 [0.15, 0.47] | 122 [109, 143] | 289 [280, 306] | 1.00 | 0.45 [0.34, 0.64] | 0.01 [0.00, 0.02] | 0.00 | 174 [129, 224] | 0.26 [0.23, 0.31] | 1.8 [1.3, 2.2] | 94 | 52 / 322 / 3 | – |  | beyond_gaia_baseline;gaia_acceleration | 584 | False | not_converged |
-| TIC212344482.01_pg | A | 2084.5 [1878.2, 2302.2] | 0.63 [0.43, 0.78] | 116 [76, 143] | 193 [177, 214] | 0.99 | 0.53 [0.34, 0.92] | 0.05 [0.01, 0.13] | 0.04 | 302 [245, 401] | 2.51 [2.27, 2.84] | 5.0 [3.3, 7.2] | 87 | 41 / 1453 / – | – | i |  | 378 | False | not_converged |
-| TIC255908136.01_pg | A | 848.0 [821.8, 868.2] | 0.82 [0.78, 0.85] | 98 [89, 108] | 48 [38, 57] | 1.00 | 0.20 [0.15, 0.25] | 0.04 [0.02, 0.05] | 0.00 | 87 [77, 107] | 0.30 [0.25, 0.36] | 4.7 [4.1, 5.4] | 86 | 213 / 51 / 7 | – |  | e_grid_edge;gaia_acceleration | 480 | False | not_converged |
-| TIC175182754.01_pg | A | 100.1 [99.9, 100.5] | 0.33 [0.12, 0.48] | 143 [132, 154] | 35 [10, 66] | 0.98 | 4.06 [1.90, 7.06] | 0.22 [0.05, 0.57] | 0.36 | 92 [50, 138] | 0.26 [0.21, 0.31] | 21.7 [11.8, 33.2] | 86 | 0 / 78 / 6 | – |  |  | 378 | False | not_converged |
-| TIC461662516.01_pg | A | 21.6 [21.6, 21.6] | 0.55 [0.43, 0.64] | 39 [13, 111] | 117 [75, 173] | 0.87 | 0.61 [0.34, 2.27] | 0.08 [0.02, 0.95] | 0.35 | 14 [12, 15] | 0.26 [0.15, 0.52] | 18.7 [15.3, 22.2] | 86 | 166 / 10 / 6 | – | i |  | 330 | False | not_converged |
-| TIC231973885.01_pg | A | 100.7 [100.6, 100.9] | 0.46 [0.33, 0.54] | 149 [140, 156] | 318 [302, 334] | 1.00 | 3.66 [2.58, 5.81] | 0.91 [0.77, 0.99] | 1.00 | 111 [92, 128] | 0.22 [0.19, 0.24] | 29.1 [23.7, 35.9] | 85 | -0 / 119 / 0 | – |  | gaia_acceleration | 340 | False | not_converged |
+| TIC417175621.01_pg | A | 543.5 [519.2, 552.7] | 0.46 [0.28, 0.65] | 71 [58, 83] | 83 [62, 123] | 0.88 | 2.36 [1.82, 3.18] | 0.46 [0.28, 0.55] | 0.69 | 395 [370, 430] | 1.41 [0.87, 1.86] | 19.4 [17.1, 23.9] | 96 | 3891 / 26 / 1 | 29 [15, 46] |  | e_grid_edge;alias_ambiguous | 505 | False | not_converged |
+| TIC439519959.01_pg | A | 2336.6 [2232.7, 2463.8] | 0.30 [0.16, 0.45] | 123 [111, 152] | 290 [280, 314] | 0.99 | 0.45 [0.36, 0.60] | 0.01 [0.00, 0.02] | 0.00 | 174 [105, 219] | 0.25 [0.23, 0.29] | 1.7 [1.1, 2.1] | 94 | 52 / 322 / 3 | – |  | beyond_gaia_baseline;gaia_acceleration | 586 | False | not_converged |
+| TIC212344482.01_pg | A | 2044.3 [1848.1, 2261.3] | 0.61 [0.44, 0.78] | 114 [66, 141] | 192 [175, 214] | 1.00 | 0.59 [0.36, 1.01] | 0.05 [0.02, 0.13] | 0.05 | 302 [247, 399] | 2.45 [2.19, 2.82] | 4.7 [3.3, 8.2] | 87 | 41 / 1453 / – | – | i |  | 483 | False | not_converged |
+| TIC255908136.01_pg | A | 845.0 [821.0, 864.6] | 0.83 [0.78, 0.85] | 97 [89, 106] | 46 [36, 57] | 1.00 | 0.20 [0.16, 0.25] | 0.04 [0.02, 0.05] | 0.00 | 91 [79, 110] | 0.30 [0.25, 0.36] | 4.9 [4.2, 5.4] | 86 | 213 / 51 / 7 | – |  | e_grid_edge;gaia_acceleration | 893 | True | clean |
+| TIC175182754.01_pg | A | 100.2 [99.8, 100.6] | 0.28 [0.10, 0.45] | 141 [133, 154] | 32 [7, 64] | 0.96 | 3.09 [1.86, 6.09] | 0.14 [0.04, 0.54] | 0.23 | 77 [44, 124] | 0.27 [0.23, 0.32] | 18.7 [9.9, 29.7] | 86 | 0 / 78 / 6 | – |  |  | 384 | False | not_converged |
+| TIC461662516.01_pg | A | 21.6 [21.6, 21.6] | 0.52 [0.40, 0.63] | 64 [14, 125] | 127 [64, 216] | 0.74 | 0.49 [0.32, 1.98] | 0.06 [0.01, 0.88] | 0.23 | 13 [12, 15] | 0.21 [0.15, 0.50] | 17.5 [14.6, 21.3] | 86 | 165 / 9 / 8 | – | i |  | 367 | False | not_converged |
+| TIC231973885.01_pg | A | 100.7 [100.6, 100.9] | 0.47 [0.34, 0.56] | 149 [139, 159] | 317 [304, 331] | 1.00 | 4.09 [2.60, 7.42] | 0.94 [0.79, 1.00] | 1.00 | 115 [96, 133] | 0.22 [0.19, 0.24] | 30.4 [24.8, 37.4] | 85 | -0 / 119 / 0 | – |  | gaia_acceleration | 359 | False | not_converged |
 | TIC315810194.01_pg | A | 1548.8 [1499.9, 1587.4] | 0.65 [0.48, 0.80] | 96 [93, 99] | 256 [253, 259] | 1.00 | 1.09 [0.76, 1.62] | 0.26 [0.19, 0.50] | 0.29 | 670 [578, 781] | 1.00 [0.82, 1.38] | 12.5 [10.4, 16.8] | 83 | 67 / 213 / – | – |  | e_grid_edge | 662 | True | clean |
 | TIC220082557.01_pg | A | 1407.0 [1378.6, 1425.7] | 0.65 [0.47, 0.81] | 81 [75, 88] | 171 [166, 177] | 1.00 | 3.37 [2.28, 4.67] | 0.57 [0.21, 0.64] | 0.77 | 1011 [804, 1181] | 0.17 [0.15, 0.22] | 21.0 [16.6, 26.4] | 83 | 78 / 166 / – | – |  |  | 662 | True | clean |
-| TIC159803421.01_pg | A | 1783.8 [1747.6, 1822.4] | 0.71 [0.64, 0.84] | 37 [17, 93] | 27 [6, 50] | 0.98 | 0.10 [0.04, 0.20] | 0.02 [0.00, 0.04] | 0.15 | 42 [29, 54] | 3.02 [1.17, 5.63] | 0.9 [0.6, 1.4] | 82 | 26 / 22 / 2421 | – | i |  | 361 | False | not_converged |
-| TIC159803421.01_gaia | G | 1789.4 [1744.7, 1835.6] | 0.72 [0.62, 0.88] | 142 [56, 160] | 37 [18, 57] | 0.99 | 0.12 [0.06, 0.23] | 0.01 [0.00, 0.04] | 0.13 | 46 [32, 58] | 4.23 [2.06, 6.98] | 1.0 [0.6, 2.0] | 81 | 26 / 21 / 2216 | – | i |  | 339 | False | not_converged |
+| TIC159803421.01_pg | A | 1774.2 [1737.6, 1821.5] | 0.69 [0.61, 0.79] | 55 [20, 136] | 29 [8, 54] | 0.98 | 0.10 [0.05, 0.20] | 0.02 [0.00, 0.04] | 0.20 | 42 [29, 56] | 2.90 [1.33, 5.53] | 0.9 [0.5, 1.3] | 82 | 26 / 22 / 2421 | – | i |  | 370 | False | not_converged |
+| TIC283939331.01_pg | A | 100.4 [100.2, 100.5] | 0.32 [0.10, 0.47] | 96 [90, 105] | 288 [277, 299] | 1.00 | 1.53 [1.40, 2.93] | 0.82 [0.62, 1.00] | 0.92 | 178 [159, 235] | 0.22 [0.17, 0.27] | 41.8 [36.7, 57.0] | 81 | 272 / 30 / 1 | – |  |  | 296 | False | not_converged |
+| TIC159803421.01_gaia | G | 1790.8 [1751.2, 1834.1] | 0.75 [0.65, 0.90] | 129 [46, 159] | 37 [13, 58] | 0.97 | 0.12 [0.05, 0.23] | 0.02 [0.00, 0.05] | 0.16 | 46 [29, 58] | 3.75 [1.73, 6.81] | 1.1 [0.6, 2.6] | 81 | 26 / 21 / 2216 | – | i |  | 330 | False | not_converged |
 | TIC158113583.01_pg | A | 469.8 [467.5, 471.9] | 0.61 [0.52, 0.71] | 87 [84, 91] | 307 [303, 311] | 1.00 | 0.15 [0.12, 0.19] | 0.01 [0.00, 0.01] | 0.00 | 47 [42, 54] | 0.14 [0.13, 0.16] | 2.8 [2.4, 3.6] | 78 | 36 / 236 / 8 | – |  | e_grid_edge | 1165 | True | clean |
-| TIC308751185.01_gaia | G | 3261.5 [3061.6, 3433.1] | 0.61 [0.57, 0.69] | 44 [38, 51] | 49 [40, 56] | 1.00 | 3.83 [2.22, 8.75] | 0.96 [0.74, 1.00] | 0.95 | 1702 [1208, 2493] | 2.21 [2.06, 2.48] | 15.6 [10.1, 22.4] | 74 | 31 / 4275 / 3 | – |  | alias_ambiguous | 388 | False | not_converged |
-| TIC158272742.01_gaia | G | 2915.5 [2367.9, 3454.3] | 0.70 [0.63, 0.77] | 132 [126, 140] | 268 [257, 281] | 0.93 | 0.51 [0.32, 1.91] | 0.06 [0.02, 0.43] | 0.18 | 326 [180, 914] | 0.71 [0.61, 0.85] | 3.8 [2.3, 10.2] | 73 | 24 / 654 / 0 | – |  | e_grid_edge;alias_ambiguous | 299 | False | not_converged |
+| TIC158272742.01_gaia | G | 2988.7 [2581.7, 3469.7] | 0.70 [0.63, 0.76] | 133 [127, 142] | 268 [260, 280] | 0.91 | 0.58 [0.35, 1.99] | 0.09 [0.03, 0.47] | 0.20 | 394 [223, 951] | 0.73 [0.62, 0.85] | 5.0 [2.2, 10.3] | 73 | 24 / 654 / 0 | – |  | e_grid_edge;alias_ambiguous | 286 | False | not_converged |
+| TIC308751185.01_gaia | G | 3270.5 [3076.0, 3449.0] | 0.63 [0.58, 0.71] | 45 [38, 51] | 50 [42, 56] | 1.00 | 4.14 [2.48, 9.47] | 0.98 [0.77, 1.00] | 0.98 | 1844 [1315, 2529] | 2.27 [2.05, 2.51] | 16.9 [11.2, 22.2] | 73 | 31 / 4066 / 3 | – |  | alias_ambiguous | 367 | False | not_converged |
 | TIC220318793.01_gaia | G | 122.0 [121.8, 122.3] | 0.49 [0.39, 0.57] | 82 [79, 84] | 239 [235, 244] | 1.00 | 1.31 [0.99, 1.47] | 0.64 [0.44, 0.79] | 0.59 | 163 [134, 182] | 0.37 [0.34, 0.41] | 37.6 [31.3, 42.2] | 73 | 35 / 290 / 0 | – |  | gaia_scan_alias | 1003 | True | clean |
-| TIC180730928.01_pg | A | 238.0 [236.8, 239.1] | 0.74 [0.58, 0.82] | 137 [127, 150] | 9 [336, 40] | 0.99 | 2.07 [1.38, 3.09] | 0.12 [0.06, 0.24] | 0.11 | 120 [100, 144] | 0.20 [0.16, 0.24] | 16.8 [12.8, 22.0] | 70 | 80 / 98 / 4 | – |  | e_grid_edge | 594 | False | not_converged |
+| TIC180730928.01_pg | A | 238.1 [236.8, 239.2] | 0.74 [0.57, 0.82] | 138 [127, 151] | 10 [333, 43] | 0.98 | 2.09 [1.40, 3.67] | 0.14 [0.06, 0.48] | 0.20 | 122 [104, 154] | 0.20 [0.16, 0.24] | 17.2 [13.2, 22.6] | 70 | 80 / 98 / 4 | – |  | e_grid_edge | 771 | True | clean |
 | TIC140659978.01_pg | A | 952.1 [940.6, 965.3] | 0.45 [0.27, 0.59] | 95 [88, 101] | 122 [116, 130] | 1.00 | 0.09 [0.07, 0.13] | 0.05 [0.04, 0.05] | 0.10 | 52 [44, 59] | 0.08 [0.07, 0.09] | 1.5 [1.2, 1.8] | 67 | 53 / 105 / 1 | 13 [6, 21] |  |  | 1276 | True | clean |
-| TIC302771290.01_gaia | G | 358.9 [355.1, 379.6] | 0.17 [0.06, 0.37] | 134 [126, 149] | 166 [146, 192] | 0.98 | 0.20 [0.10, 0.27] | 0.03 [0.02, 0.05] | 0.12 | 30 [14, 40] | 0.62 [0.54, 0.72] | 1.9 [0.9, 2.6] | 66 | 32 / 138 / 1 | – |  | gaia_scan_alias | 332 | False | not_converged |
-| TIC452895993.01_gaia | G | 1595.8 [1522.3, 1686.1] | 0.29 [0.08, 0.63] | 72 [65, 81] | 314 [307, 321] | 1.00 | 1.49 [1.19, 1.95] | 0.41 [0.31, 0.49] | 0.53 | 743 [665, 858] | 0.52 [0.43, 0.69] | 11.3 [9.8, 14.2] | 64 | 201 / 228 / – | – |  |  | 489 | False | not_converged |
-| TIC452895993.01_pg | A | 1595.6 [1528.7, 1674.9] | 0.36 [0.08, 0.87] | 68 [59, 77] | 310 [299, 319] | 0.99 | 1.16 [0.20, 1.64] | 0.29 [0.04, 0.47] | 0.30 | 667 [145, 789] | 0.52 [0.45, 0.69] | 9.7 [2.6, 12.7] | 64 | 188 / 247 / – | 35 [26, 48] |  |  | 309 | False | not_converged |
+| TIC302771290.01_gaia | G | 358.5 [355.3, 373.9] | 0.19 [0.06, 0.40] | 134 [124, 145] | 166 [140, 191] | 0.99 | 0.18 [0.10, 0.28] | 0.04 [0.02, 0.05] | 0.12 | 31 [13, 42] | 0.64 [0.56, 0.75] | 1.9 [0.8, 2.7] | 66 | 32 / 138 / 1 | – |  | gaia_scan_alias | 340 | False | not_converged |
+| TIC452895993.01_pg | A | 1583.4 [1514.0, 1676.2] | 0.41 [0.12, 0.85] | 68 [57, 77] | 313 [300, 320] | 0.99 | 1.23 [0.21, 1.69] | 0.28 [0.04, 0.44] | 0.24 | 652 [140, 768] | 0.52 [0.43, 0.68] | 9.6 [2.6, 12.6] | 65 | 204 / 234 / – | – |  |  | 313 | False | not_converged |
+| TIC452895993.01_gaia | G | 1583.9 [1517.3, 1658.8] | 0.29 [0.08, 0.54] | 72 [65, 79] | 313 [306, 321] | 1.00 | 1.46 [1.13, 1.83] | 0.41 [0.31, 0.48] | 0.53 | 736 [671, 827] | 0.49 [0.43, 0.63] | 11.1 [9.8, 13.2] | 65 | 201 / 235 / – | – |  |  | 1019 | True | clean |
 | TIC377506471.01_pg | A | 467.9 [464.9, 470.3] | 0.69 [0.57, 0.78] | 70 [65, 75] | 354 [349, 358] | 1.00 | 2.42 [1.79, 3.08] | 0.04 [0.01, 0.06] | 0.00 | 199 [162, 247] | 0.37 [0.32, 0.43] | 13.0 [9.6, 18.2] | 62 | 42 / 195 / 0 | – |  | e_grid_edge | 1259 | True | clean |
 | TIC333057755.01_pg | A | 154.4 [153.6, 155.1] | 0.36 [0.20, 0.53] | 31 [26, 39] | 11 [346, 30] | 0.98 | 10.52 [7.42, 14.82] | 0.97 [0.92, 0.99] | 0.98 | 227 [195, 257] | 1.63 [1.43, 1.88] | 36.0 [30.0, 42.6] | 55 | 86 / 54 / 8 | – |  | e_grid_edge;alias_ambiguous | 656 | True | M3>=5 |
-| TIC283939331.01_pg | A | 100.3 [100.1, 100.5] | 0.29 [0.11, 0.45] | 98 [91, 106] | 287 [276, 296] | 1.00 | 1.52 [1.39, 1.92] | 0.76 [0.58, 0.88] | 0.91 | 170 [154, 188] | 0.20 [0.17, 0.24] | 40.1 [35.6, 44.4] | 55 | 121 / 39 / 4 | – |  |  | 477 | False | not_converged |
-| TIC197735761.01_gaia | G | 1870.5 [1754.9, 2028.3] | 0.65 [0.29, 0.84] | 100 [90, 111] | 252 [245, 257] | 1.00 | 0.16 [0.12, 0.23] | 0.02 [0.01, 0.04] | 0.00 | 112 [91, 138] | 0.21 [0.18, 0.26] | 2.0 [1.3, 3.6] | 52 | 52 / 251 / 2 | – |  | alias_ambiguous | 515 | False | not_converged |
+| TIC197735761.01_gaia | G | 1876.3 [1752.0, 2025.1] | 0.62 [0.28, 0.81] | 100 [93, 110] | 252 [245, 258] | 1.00 | 0.16 [0.12, 0.22] | 0.02 [0.01, 0.04] | 0.00 | 109 [89, 137] | 0.20 [0.18, 0.25] | 1.9 [1.3, 3.1] | 52 | 52 / 251 / 2 | – |  | alias_ambiguous | 763 | True | clean |
 | TIC248410138.01_gaia | G | 1287.8 [1199.1, 1384.6] | 0.25 [0.12, 0.42] | 88 [86, 90] | 47 [43, 50] | 1.00 | 0.24 [0.19, 0.31] | 0.03 [0.01, 0.04] | 0.00 | 143 [119, 167] | 0.44 [0.39, 0.49] | 2.6 [2.2, 3.2] | 46 | 42 / 243 / 0 | – |  |  | 1067 | True | clean |
 | TIC248410138.01_pg | A | 1333.1 [1278.2, 1424.1] | 0.25 [0.11, 0.40] | 89 [87, 91] | 47 [44, 50] | 1.00 | 0.23 [0.18, 0.30] | 0.02 [0.01, 0.04] | 0.00 | 141 [121, 169] | 0.45 [0.40, 0.50] | 2.5 [2.1, 2.9] | 46 | 42 / 243 / 0 | – |  |  | 1076 | True | clean |
 | TIC139148071.01_pg | A | 3059.7 [2738.2, 3294.2] | 0.19 [0.06, 0.41] | 122 [106, 144] | 178 [167, 193] | 0.99 | 0.15 [0.10, 0.21] | 0.02 [0.01, 0.04] | 0.00 | 124 [92, 165] | 0.61 [0.46, 0.84] | 1.0 [0.7, 1.4] | 46 | 28 / 143 / 30 | – |  | beyond_gaia_baseline | 675 | True | clean |
-| TIC80059889.01_pg | A | 101.7 [101.5, 102.0] | 0.54 [0.46, 0.59] | 116 [103, 132] | 332 [309, 351] | 0.91 | 0.96 [0.52, 1.80] | 0.11 [0.02, 0.57] | 0.26 | 64 [39, 111] | 0.39 [0.35, 0.43] | 18.6 [10.8, 32.1] | 41 | 10 / 149 / 4 | – |  | e_grid_edge | 310 | False | not_converged |
+| TIC80059889.01_pg | A | 101.8 [101.5, 102.0] | 0.54 [0.45, 0.59] | 116 [105, 132] | 330 [316, 346] | 0.94 | 1.11 [0.51, 2.11] | 0.19 [0.02, 0.63] | 0.38 | 78 [38, 131] | 0.40 [0.35, 0.45] | 22.8 [11.0, 37.7] | 44 | 12 / 155 / 4 | – |  | e_grid_edge | 346 | False | not_converged |
+| TIC103777040.01_pg | A | 16.4 [16.2, 16.5] | 0.35 [0.14, 0.50] | 77 [38, 131] | 152 [48, 276] | 0.57 | 0.01 [0.00, 0.02] | 0.03 [0.01, 0.05] | 0.84 | 0 [0, 1] | 0.03 [0.01, 0.05] | 0.2 [0.1, 0.8] | 42 | -0 / 0 / -0 | – | i;M3 | alias_ambiguous | 311 | False | not_converged;M3_prior |
 | TIC25078120.01_pg | A | 1522.7 [1458.8, 1582.1] | 0.15 [0.05, 0.30] | 166 [161, 170] | 322 [301, 340] | 1.00 | 0.82 [0.58, 1.28] | 0.04 [0.01, 0.13] | 0.10 | 118 [100, 139] | 1.02 [0.95, 1.09] | 1.7 [1.4, 2.1] | 40 | 50 / 186 / 7 | – |  |  | 735 | True | clean |
-| TIC387901176.01_pg | A | 99.9 [99.7, 100.2] | 0.15 [0.05, 0.30] | 36 [21, 44] | 304 [291, 330] | 0.92 | 0.74 [0.54, 1.15] | 0.05 [0.01, 0.14] | 0.07 | 46 [27, 62] | 0.44 [0.37, 0.50] | 10.2 [6.2, 13.8] | 37 | 4 / 172 / 0 | – |  | gaia_acceleration | 311 | False | not_converged |
-| TIC458490358.01_pg | A | 35.1 [35.1, 35.1] | 0.51 [0.33, 0.67] | 33 [21, 46] | 173 [145, 197] | 0.99 | 0.75 [0.53, 1.33] | 0.05 [0.01, 0.21] | 0.14 | 21 [18, 24] | 0.15 [0.12, 0.19] | 15.8 [13.0, 20.0] | 35 | 71 / 32 / 0 | – |  | alias_ambiguous | 582 | False | not_converged |
-| TIC29778064.01_gaia | G | 1898.5 [1731.0, 2458.8] | 0.88 [0.60, 0.94] | 78 [67, 88] | 229 [211, 247] | 1.00 | 0.04 [0.02, 0.09] | 0.03 [0.01, 0.04] | 0.47 | 35 [21, 49] | 0.13 [0.09, 0.17] | 1.0 [0.4, 2.1] | 33 | 75 / 26 / 3 | – |  |  | 314 | False | not_converged;e_at_limit |
-| TIC118271404.01_pg | A | 39.0 [39.0, 39.1] | 0.49 [0.25, 0.68] | 52 [41, 63] | 120 [86, 141] | 0.89 | 1.11 [0.81, 1.48] | 0.40 [0.28, 0.48] | 0.46 | 47 [39, 54] | 0.18 [0.15, 0.23] | 31.1 [24.8, 40.4] | 33 | 53 / 51 / 4 | – |  | e_grid_edge;gaia_acceleration;alias_ambiguous | 541 | False | not_converged |
-| TIC83939434.01_pg | A | 29.1 [29.1, 29.1] | 0.44 [0.22, 0.55] | 106 [96, 116] | 159 [152, 166] | 1.00 | 1.72 [1.30, 2.26] | 0.57 [0.29, 0.62] | 0.78 | 59 [51, 66] | 0.25 [0.21, 0.29] | 50.6 [42.4, 58.9] | 33 | 52 / 180 / 1 | – |  | e_grid_edge;alias_ambiguous | 993 | True | clean |
-| TIC103777040.01_pg | A | 16.4 [16.3, 16.5] | 0.38 [0.13, 0.54] | 104 [29, 159] | 136 [15, 252] | 0.54 | 0.01 [0.00, 0.04] | 0.03 [0.01, 0.05] | 0.86 | 0 [0, 1] | 0.03 [0.01, 0.06] | 0.2 [0.1, 1.0] | 32 | 0 / 1 / 8 | – | i;M3 | alias_ambiguous | 344 | False | not_converged;M3_prior |
-| TIC425077106.01_pg | A | 281.3 [276.6, 284.4] | 0.63 [0.41, 0.75] | 90 [76, 104] | 280 [266, 294] | 1.00 | 1.21 [0.87, 1.63] | 0.36 [0.27, 0.45] | 0.41 | 180 [153, 209] | 0.19 [0.14, 0.25] | 21.7 [16.4, 28.8] | 31 | 60 / 32 / – | – |  | e_grid_edge;gaia_acceleration;alias_ambiguous | 600 | False | not_converged |
-| TIC161563111.01_pg | A | 15.8 [15.8, 15.8] | 0.42 [0.29, 0.48] | 96 [50, 138] | 136 [23, 264] | 0.52 | 0.27 [0.19, 0.47] | 0.02 [0.01, 0.05] | 0.01 | 5 [4, 5] | 0.02 [0.01, 0.04] | 7.5 [6.4, 8.7] | 28 | 92 / 1 / 5 | – | i |  | 424 | False | not_converged |
-| TIC160065970.01_pg | A | 1978.2 [1673.8, 2185.8] | 0.46 [0.21, 0.72] | 47 [19, 81] | 8 [314, 142] | 0.66 | 0.04 [0.01, 0.08] | 0.03 [0.01, 0.04] | 0.52 | 20 [5, 77] | 0.16 [0.13, 0.21] | 0.3 [0.1, 0.9] | 27 | -0 / 43 / 1 | – | i | e_grid_edge;alias_ambiguous | 297 | False | not_converged |
+| TIC387901176.01_pg | A | 100.0 [99.7, 100.3] | 0.16 [0.06, 0.29] | 39 [22, 46] | 304 [288, 324] | 0.94 | 0.76 [0.55, 1.19] | 0.04 [0.01, 0.13] | 0.07 | 46 [26, 62] | 0.42 [0.37, 0.49] | 10.3 [6.0, 14.2] | 37 | 4 / 172 / 0 | – |  | gaia_acceleration | 323 | False | not_converged |
+| TIC458490358.01_pg | A | 35.1 [35.0, 35.1] | 0.49 [0.31, 0.65] | 33 [19, 47] | 172 [137, 198] | 1.00 | 0.76 [0.52, 1.45] | 0.05 [0.01, 0.35] | 0.16 | 21 [18, 24] | 0.15 [0.12, 0.18] | 15.3 [12.5, 19.4] | 35 | 71 / 32 / 0 | – |  | alias_ambiguous | 725 | True | clean |
+| TIC29778064.01_gaia | G | 2352.4 [1744.2, 2498.3] | 0.92 [0.72, 0.94] | 72 [52, 89] | 220 [186, 241] | 0.93 | 0.06 [0.03, 0.12] | 0.04 [0.02, 0.05] | 0.34 | 43 [24, 53] | 0.13 [0.10, 0.17] | 1.6 [0.5, 2.8] | 34 | 73 / 31 / 5 | – |  |  | 350 | False | not_converged;e_at_limit |
+| TIC118271404.01_pg | A | 39.0 [39.0, 39.1] | 0.51 [0.28, 0.69] | 53 [42, 63] | 122 [95, 145] | 0.92 | 1.14 [0.80, 1.49] | 0.40 [0.27, 0.49] | 0.46 | 47 [39, 54] | 0.18 [0.15, 0.23] | 32.1 [24.9, 41.9] | 33 | 53 / 51 / 4 | – |  | e_grid_edge;gaia_acceleration;alias_ambiguous | 717 | True | clean |
+| TIC83939434.01_pg | A | 29.1 [29.1, 29.1] | 0.44 [0.18, 0.55] | 106 [97, 116] | 158 [151, 165] | 1.00 | 1.66 [1.29, 2.25] | 0.56 [0.29, 0.63] | 0.76 | 58 [49, 66] | 0.25 [0.21, 0.29] | 50.4 [41.2, 59.0] | 33 | 52 / 180 / 1 | – |  | e_grid_edge;alias_ambiguous | 1257 | True | clean |
+| TIC425077106.01_pg | A | 281.1 [276.1, 284.1] | 0.61 [0.40, 0.74] | 90 [77, 103] | 281 [265, 294] | 1.00 | 1.16 [0.83, 1.62] | 0.36 [0.28, 0.44] | 0.40 | 180 [156, 210] | 0.19 [0.14, 0.25] | 21.4 [16.1, 28.3] | 31 | 60 / 32 / – | – |  | e_grid_edge;gaia_acceleration;alias_ambiguous | 732 | True | clean |
+| TIC161563111.01_pg | A | 15.8 [15.8, 15.8] | 0.42 [0.28, 0.49] | 90 [44, 139] | 296 [168, 56] | 0.50 | 0.25 [0.19, 0.50] | 0.03 [0.01, 0.05] | 0.05 | 5 [4, 5] | 0.02 [0.01, 0.04] | 7.4 [6.4, 8.6] | 29 | 89 / 4 / 5 | – | i |  | 510 | False | not_converged |
+| TIC160065970.01_pg | A | 2041.2 [1663.7, 2195.0] | 0.52 [0.21, 0.76] | 50 [17, 74] | 5 [257, 68] | 0.70 | 0.04 [0.01, 0.10] | 0.03 [0.01, 0.04] | 0.55 | 24 [3, 69] | 0.18 [0.13, 0.23] | 0.4 [0.1, 0.9] | 27 | -0 / 43 / 1 | – | i | e_grid_edge;alias_ambiguous | 328 | False | not_converged |
 | TIC102929927.01_pg | A | 161.8 [161.0, 162.9] | 0.41 [0.21, 0.52] | 79 [62, 95] | 325 [303, 340] | 0.99 | 3.04 [2.33, 3.98] | 0.94 [0.86, 0.99] | 0.99 | 258 [235, 283] | 2.35 [2.03, 2.79] | 41.3 [35.0, 48.4] | 27 | 128 / 9 / 0 | 43 [33, 64] | i | alias_ambiguous | 678 | True | clean |
-| TIC21442712.01_pg | A | 296.8 [291.5, 301.8] | 0.33 [0.11, 0.61] | 133 [113, 150] | 4 [304, 58] | 0.95 | 0.41 [0.30, 0.76] | 0.41 [0.34, 0.56] | 0.47 | 128 [105, 154] | 0.06 [0.05, 0.08] | 10.3 [8.4, 13.8] | 25 | 62 / 43 / 2 | – |  | alias_ambiguous | 432 | False | not_converged |
-| TIC256640207.01_gaia | G | 1265.2 [1154.9, 1442.8] | 0.38 [0.12, 0.69] | 43 [25, 57] | 147 [84, 217] | 0.94 | 0.03 [0.02, 0.05] | 0.01 [0.01, 0.02] | 0.50 | 12 [9, 15] | 0.05 [0.04, 0.06] | 0.2 [0.2, 0.3] | 17 | 38 / 36 / 3 | – |  |  | 401 | False | not_converged |
-| TIC601366244.01_pg | A | 58.7 [58.3, 59.4] | 0.16 [0.05, 0.30] | 91 [73, 109] | 86 [57, 248] | 0.60 | 0.04 [0.01, 0.18] | 0.03 [0.01, 0.04] | 0.54 | 3 [0, 14] | 0.10 [0.05, 0.12] | 1.2 [0.2, 5.3] | 9 | 21 / 33 / 5 | – | i;M3 | e_grid_edge;alias_ambiguous | 349 | False | not_converged;dBIC<=10;M3_prior |
-| TIC5506314.01_pg | A | 1339.6 [1155.7, 1480.5] | 0.49 [0.15, 0.76] | 74 [61, 91] | 88 [281, 246] | 0.60 | 0.41 [0.26, 0.68] | 0.04 [0.01, 0.05] | 0.02 | 180 [116, 281] | 0.50 [0.38, 0.79] | 3.5 [2.4, 7.3] | 7 | 1 / 319 / – | – | i | e_grid_edge;gaia_acceleration;alias_ambiguous | 301 | False | not_converged;dBIC<=10 |
-| TIC83939434.01_gaia | G | 2135.4 [1814.8, 2378.6] | 0.39 [0.11, 0.82] | 87 [65, 124] | 273 [123, 316] | 0.51 | 0.03 [0.01, 0.08] | 0.02 [0.01, 0.04] | 0.64 | 21 [8, 52] | 0.32 [0.25, 0.45] | 0.3 [0.1, 0.9] | 4 | 0 / 124 / 0 | – | i | e_grid_edge;alias_ambiguous | 305 | False | not_converged;dBIC<=10 |
-| TIC43846099.01_pg | A | 20.0 [19.7, 20.1] | 0.37 [0.17, 0.55] | 76 [15, 116] | 49 [309, 144] | 0.65 | 0.17 [0.11, 0.64] | 0.03 [0.01, 0.05] | 0.11 | 6 [4, 7] | 0.07 [0.03, 0.20] | 7.1 [5.3, 9.9] | 0 | 27 / 11 / 8 | – | i |  | 355 | False | not_converged;dBIC<=10 |
-| TIC415783540.01_pg | T | 467.8 [452.3, 478.6] | 0.46 [0.13, 0.83] | 104 [97, 121] | 333 [317, 344] | 0.86 | 0.37 [0.25, 0.90] | 0.06 [0.02, 0.23] | 0.07 | 119 [86, 203] | 0.66 [0.54, 0.80] | 7.2 [4.9, 16.0] | -6 | 24 / 33 / 9 | – |  | e_grid_edge;alias_ambiguous | 333 | False | not_converged;dBIC<=10 |
+| TIC21442712.01_pg | A | 295.3 [290.5, 300.3] | 0.36 [0.16, 0.63] | 136 [120, 151] | 347 [300, 42] | 0.98 | 0.41 [0.29, 0.76] | 0.41 [0.34, 0.56] | 0.48 | 121 [100, 147] | 0.06 [0.05, 0.08] | 10.0 [8.3, 13.0] | 25 | 62 / 43 / 2 | – |  | alias_ambiguous | 680 | True | clean |
+| TIC256640207.01_gaia | G | 1320.1 [1171.3, 1453.1] | 0.37 [0.13, 0.58] | 40 [24, 57] | 115 [82, 212] | 0.80 | 0.03 [0.02, 0.05] | 0.01 [0.01, 0.02] | 0.46 | 12 [9, 15] | 0.05 [0.04, 0.06] | 0.2 [0.2, 0.3] | 17 | 38 / 36 / 3 | – |  |  | 319 | False | not_converged |
+| TIC601366244.01_pg | A | 58.8 [58.3, 59.4] | 0.20 [0.07, 0.31] | 92 [80, 111] | 82 [50, 251] | 0.56 | 0.02 [0.01, 0.22] | 0.03 [0.02, 0.05] | 0.60 | 1 [0, 15] | 0.10 [0.07, 0.13] | 0.6 [0.1, 6.0] | 9 | 21 / 33 / 5 | – | i;M3 | e_grid_edge;alias_ambiguous | 327 | False | not_converged;dBIC<=10;M3_prior |
+| TIC5506314.01_pg | A | 1319.6 [1120.8, 1510.9] | 0.42 [0.13, 0.68] | 76 [52, 88] | 94 [78, 268] | 0.57 | 0.38 [0.24, 0.65] | 0.03 [0.01, 0.06] | 0.01 | 165 [106, 230] | 0.47 [0.37, 0.66] | 3.2 [2.1, 6.2] | 7 | 1 / 319 / – | – | i | e_grid_edge;gaia_acceleration;alias_ambiguous | 327 | False | not_converged;dBIC<=10 |
+| TIC83939434.01_gaia | G | 2147.1 [1832.8, 2378.7] | 0.56 [0.17, 0.89] | 94 [70, 154] | 351 [303, 134] | 0.51 | 0.02 [0.01, 0.05] | 0.02 [0.01, 0.03] | 0.80 | 10 [3, 31] | 0.35 [0.27, 0.51] | 0.2 [0.1, 0.6] | 4 | 0 / 124 / 0 | – | i | e_grid_edge;alias_ambiguous | 318 | False | not_converged;dBIC<=10 |
+| TIC43846099.01_pg | A | 20.0 [19.7, 20.1] | 0.41 [0.17, 0.60] | 80 [25, 135] | 30 [300, 138] | 0.63 | 0.17 [0.12, 0.43] | 0.04 [0.01, 0.07] | 0.11 | 6 [5, 8] | 0.08 [0.03, 0.16] | 7.6 [5.8, 10.6] | 0 | 27 / 11 / 8 | – | i |  | 358 | False | not_converged;dBIC<=10 |
+| TIC415783540.01_pg | T | 458.7 [424.1, 474.8] | 0.44 [0.16, 0.80] | 109 [100, 128] | 350 [329, 155] | 0.65 | 0.43 [0.23, 0.84] | 0.05 [0.02, 0.22] | 0.08 | 121 [75, 189] | 0.60 [0.47, 0.78] | 7.1 [4.5, 14.1] | -6 | 24 / 33 / 9 | – |  | e_grid_edge;alias_ambiguous | 322 | False | not_converged;dBIC<=10 |
 
 Against Gaia's own outer orbit (where step 13 has one):
 
 | fit | Gaia solution | P2 Gaia / joint (d) | e Gaia / joint | i Gaia / joint (°) | node mod 180 Gaia / joint (°) |
 |---|---|---|---|---|---|
-| TIC118826280.01_pg | OrbitalAlternative | 1831.9 / 465.6 | 0.56 / 0.11 | 93 / 83 | 177 / 33 |
 | TIC229741985.01_pg | Orbital | 47.8 / 2052.8 | 0.20 / 0.23 | 118 / 82 | 89 / 61 |
-| TIC371738956.01_pg | Orbital | 1450.1 / 1445.8 | 0.92 / 0.86 | 100 / 100 | 92 / 90 |
 | TIC356001283.01_pg | OrbitalAlternative | 1034.4 / 1013.9 | 0.26 / 0.29 | 115 / 114 | 93 / 96 |
-| TIC365301387.01_pg | SB1 | 211.6 / 212.0 | 0.04 / 0.18 | nan / 91 | nan / 98 |
-| TIC402130407.01_pg | VIMO | 3347.0 / 3148.5 | 0.29 / 0.31 | 30 / 28 | 87 / 55 |
-| TIC219843981.01_pg | Orbital | 636.6 / 636.5 | 0.40 / 0.72 | 75 / 76 | 81 / 83 |
-| TIC394452884.01_pg | SB1 | 488.3 / 494.0 | 0.30 / 0.39 | nan / 78 | nan / 128 |
-| TIC262434790.01_pg | Orbital | 1042.7 / 1123.9 | 0.12 / 0.46 | 25 / 24 | 139 / 52 |
-| TIC123625970.01_pg | AstroSpectroSB1 | 1722.9 / 2313.0 | 0.57 / 0.19 | 41 / 18 | 199 / 176 |
 | TIC239309691.01_pg | OrbitalPoorlyConstrained | 3496.6 / 3035.1 | 0.28 / 0.23 | 72 / 71 | 137 / 137 |
-| TIC412063998.01_pg | Orbital | 722.3 / 825.9 | 0.34 / 0.61 | 107 / 121 | 13 / 3 |
 | TIC207496306.01_pg | Orbital | 112.7 / 113.1 | 0.04 / 0.02 | 99 / 102 | 9 / 16 |
 | TIC139703005.01_pg | Orbital | 762.6 / 761.9 | 0.19 / 0.19 | 72 / 72 | 63 / 63 |
-| TIC296449358.01_pg | Orbital | 307.4 / 307.6 | 0.48 / 0.49 | 148 / 149 | 89 / 90 |
 | TIC198416591.01_pg | Orbital | 1120.5 / 1115.1 | 0.51 / 0.74 | 128 / 132 | 46 / 28 |
-| TIC115046240.01_pg | Orbital | 769.3 / 771.3 | 0.43 / 0.42 | 160 / 169 | 163 / 54 |
-| TIC345482340.01_pg | Orbital | 2005.6 / 44.4 | 0.23 / 0.37 | 46 / 27 | 5 / 144 |
-| TIC461662516.01_pg | Orbital | 904.2 / 21.6 | 0.47 / 0.55 | 48 / 39 | 7 / 114 |
 | TIC229082842.01_pg | AstroSpectroSB1 | 975.8 / 967.6 | 0.02 / 0.10 | 99 / 98 | 61 / 61 |
-| TIC424723563.01_pg | VIMO | 3213.3 / 2247.1 | 0.80 / 0.63 | 112 / 131 | 85 / 84 |
-| TIC335720078.01_pg | Orbital | 996.4 / 992.0 | 0.34 / 0.29 | 158 / 157 | 16 / 7 |
 | TIC452955107.01_pg | AstroSpectroSB1 | 450.7 / 449.8 | 0.28 / 0.23 | 132 / 132 | 69 / 70 |
-| TIC118271404.01_pg | SB2 | 9.4 / 39.0 | 0.11 / 0.49 | nan / 52 | nan / 125 |
 | TIC24606516.01_pg | Orbital | 1655.3 / 1652.3 | 0.48 / 0.48 | 95 / 94 | 113 / 113 |
 | TIC320536498.01_pg | Orbital | 1083.3 / 1082.0 | 0.68 / 0.62 | 123 / 123 | 161 / 158 |
-| TIC55753802.01_pg | Orbital | 2319.4 / 2190.7 | 0.64 / 0.62 | 22 / 18 | 2 / 9 |
-| TIC31655792.01_pg | OrbitalAlternative | 3077.6 / 697.7 | 0.54 / 0.35 | 77 / 87 | 133 / 111 |
-| TIC237130278.01_pg | Orbital | 509.3 / 519.2 | 0.17 / 0.35 | 76 / 45 | 121 / 82 |
 | TIC8673277.01_pg | OrbitalAlternative | 456.7 / 457.3 | 0.28 / 0.30 | 106 / 106 | 127 / 127 |
-| TIC176983267.01_pg | OrbitalPoorlyConstrained | 4259.3 / 2010.5 | 0.31 / 0.19 | 143 / 159 | 144 / 132 |
 | TIC79403459.01_pg | OrbitalAlternative | 1247.4 / 1216.1 | 0.58 / 0.57 | 41 / 46 | 62 / 64 |
-| TIC377296926.01_pg | Orbital | 2342.8 / 595.5 | 0.45 / 0.94 | 94 / 88 | 175 / 177 |
 | TIC320268279.01_pg | Orbital | 824.6 / 828.9 | 0.44 / 0.47 | 115 / 115 | 106 / 106 |
 | TIC366557556.01_pg | Orbital | 234.9 / 234.8 | 0.69 / 0.70 | 26 / 24 | 142 / 145 |
-| TIC103777040.01_pg | Orbital | 1741.3 / 16.4 | 0.73 / 0.38 | 120 / 104 | 138 / 150 |
-| TIC219176881.01_pg | OrbitalPoorlyConstrained | 4862.7 / 599.6 | 0.35 / 0.38 | 126 / 85 | 60 / 97 |
 | TIC198280388.01_pg | Orbital | 632.0 / 627.7 | 0.08 / 0.15 | 83 / 83 | 125 / 126 |
 | TIC359676320.01_pg | OrbitalAlternative | 1699.4 / 1695.7 | 0.36 / 0.36 | 107 / 107 | 74 / 74 |
 | TIC93316328.01_pg | Orbital | 423.1 / 422.7 | 0.33 / 0.32 | 58 / 56 | 163 / 162 |
-| TIC219900027.01_pg | Orbital | 1976.9 / 1473.0 | 0.51 / 0.58 | 37 / 30 | 10 / 110 |
-| TIC229751802.01_pg | Orbital | 217.0 / 217.2 | 0.53 / 0.48 | 100 / 102 | 12 / 11 |
 | TIC76698707.01_pg | AstroSpectroSB1 | 144.4 / 144.4 | 0.26 / 0.26 | 87 / 86 | 27 / 28 |
 | TIC305536358.01_pg | Orbital | 470.4 / 470.7 | 0.66 / 0.62 | 48 / 48 | 91 / 96 |
-| TIC159803421.01_pg | AstroSpectroSB1 | 1888.8 / 1783.8 | 0.70 / 0.71 | 91 / 37 | 47 / 27 |
-| TIC77557473.01_pg | OrbitalAlternative | 2147.2 / 1267.2 | 0.50 / 0.66 | 28 / 16 | 134 / 2 |
-| TIC377251803.01_pg | Orbital | 1309.0 / 1309.5 | 0.23 / 0.23 | 13 / 12 | 9 / 6 |
 | TIC431633352.01_pg | Orbital | 843.5 / 838.7 | 0.29 / 0.31 | 80 / 81 | 73 / 73 |
 | TIC315937374.01_pg | Orbital | 664.7 / 665.2 | 0.24 / 0.22 | 99 / 100 | 108 / 109 |
 | TIC356150515.01_pg | Orbital | 2086.3 / 1966.8 | 0.35 / 0.55 | 101 / 97 | 130 / 122 |
-| TIC144598282.01_pg | Orbital | 377.6 / 379.5 | 0.22 / 0.23 | 92 / 91 | 151 / 150 |
 | TIC273872891.01_pg | Orbital | 937.9 / 943.9 | 0.22 / 0.34 | 98 / 100 | 89 / 92 |
 | TIC316250867.01_pg | Orbital | 1258.1 / 1242.9 | 0.68 / 0.69 | 70 / 62 | 33 / 33 |
-| TIC231922417.01_pg | AstroSpectroSB1 | 66.8 / 66.9 | 0.00 / 0.00 | 84 / 76 | 294 / 111 |
 | TIC394179296.01_pg | Orbital | 656.6 / 654.3 | 0.07 / 0.05 | 76 / 77 | 12 / 11 |
 | TIC164646288.01_pg | Orbital | 192.6 / 192.3 | 0.14 / 0.08 | 90 / 95 | 34 / 42 |
-| TIC410359089.01_pg | OrbitalPoorlyConstrained | 5129.7 / 2844.6 | 0.43 / 0.26 | 124 / 135 | 149 / 147 |
 | TIC14091704.01_pg | AstroSpectroSB1 | 3833.4 / 2440.3 | 0.73 / 0.68 | 24 / 10 | 3 / 1 |
-| TIC300972613.01_pg | AstroSpectroSB1 | 5474.7 / 1785.6 | 0.60 / 0.20 | 97 / 94 | 360 / 1 |
 | TIC424461577.01_pg | VIMO | 1013.3 / 1008.5 | 0.42 / 0.46 | 96 / 95 | 169 / 169 |
 | TIC140212820.01_pg | AstroSpectroSB1 | 434.0 / 433.9 | 0.37 / 0.38 | 97 / 97 | 256 / 76 |
 | TIC280055342.01_pg | Orbital | 245.6 / 244.7 | 0.53 / 0.66 | 113 / 114 | 15 / 15 |
 | TIC258351350.01_pg | Orbital | 384.7 / 384.0 | 0.25 / 0.29 | 112 / 111 | 125 / 126 |
-| TIC99931724.01_pg | Orbital | 880.4 / 886.7 | 0.10 / 0.11 | 54 / 51 | 35 / 36 |
 | TIC240873079.01_pg | Orbital | 603.5 / 591.1 | 0.58 / 0.60 | 76 / 75 | 105 / 104 |
 | TIC170937974.01_pg | Orbital | 409.9 / 412.8 | 0.35 / 0.21 | 130 / 134 | 27 / 30 |
 | TIC248410138.01_pg | Orbital | 1325.8 / 1333.1 | 0.16 / 0.25 | 89 / 89 | 51 / 47 |
 | TIC237290473.01_pg | Orbital | 1371.5 / 1321.2 | 0.50 / 0.19 | 84 / 82 | 35 / 35 |
-| TIC154511165.01_pg | Orbital | 3708.6 / 2242.7 | 0.00 / 0.26 | 37 / 48 | 9 / 18 |
 | TIC197886566.01_pg | AstroSpectroSB1 | 2377.2 / 2370.1 | 0.19 / 0.19 | 104 / 104 | 24 / 24 |
 | TIC255921197.01_pg | Orbital | 1047.0 / 1043.7 | 0.38 / 0.36 | 87 / 87 | 98 / 98 |
 | TIC121945407.01_pg | Orbital | 45.5 / 45.5 | 0.03 / 0.00 | 94 / 94 | 82 / 81 |
-| TIC83939434.01_pg | Orbital | 1892.0 / 29.1 | 0.35 / 0.44 | 64 / 106 | 102 / 159 |
-| TIC315120782.01_pg | VIMO | 2881.1 / 2377.0 | 0.80 / 0.60 | 144 / 138 | 175 / 148 |
 | TIC264508409.01_pg | AstroSpectroSB1 | 547.7 / 547.6 | 0.25 / 0.25 | 155 / 152 | 119 / 122 |
 | TIC193822785.01_pg | AstroSpectroSB1 | 545.7 / 545.7 | 0.33 / 0.34 | 80 / 80 | 48 / 48 |
 | TIC245950209.01_pg | Orbital | 543.7 / 541.7 | 0.28 / 0.26 | 104 / 104 | 48 / 49 |
 | TIC7849727.01_pg | Orbital | 245.8 / 245.3 | 0.18 / 0.40 | 77 / 77 | 55 / 61 |
-| TIC26432264.01_pg | Orbital | 1384.6 / 1382.6 | 0.72 / 0.68 | 89 / 91 | 174 / 171 |
 | TIC122070918.01_pg | Orbital | 753.9 / 752.9 | 0.29 / 0.27 | 104 / 104 | 162 / 164 |
 | TIC159723646.01_pg | Orbital | 1468.7 / 1490.2 | 0.79 / 0.81 | 111 / 110 | 129 / 130 |
 | TIC294206429.01_pg | Orbital | 1186.9 / 1183.3 | 0.42 / 0.41 | 82 / 81 | 151 / 154 |
 | TIC129913061.01_pg | AstroSpectroSB1 | 60.4 / 60.4 | 0.50 / 0.46 | 78 / 79 | 81 / 80 |
-| TIC52280468.01_pg | Orbital | 551.6 / 551.5 | 0.12 / 0.13 | 171 / 174 | 105 / 15 |
-| TIC247205466.01_pg | AstroSpectroSB1 | 3609.8 / 3592.9 | 0.35 / 0.34 | 101 / 101 | 325 / 144 |
 | TIC416264037.01_pg | Orbital | 691.1 / 705.1 | 0.11 / 0.29 | 96 / 101 | 22 / 23 |
 | TIC469979014.01_pg | Orbital | 2074.9 / 2039.8 | 0.33 / 0.35 | 78 / 78 | 30 / 31 |
 | TIC12790306.01_pg | Orbital | 54.7 / 54.7 | 0.04 / 0.00 | 77 / 75 | 141 / 141 |
-| TIC71612483.01_pg | AstroSpectroSB1 | 80.8 / 80.8 | 0.23 / 0.24 | 85 / 86 | 319 / 138 |
 | TIC219423316.01_pg | Orbital | 1495.4 / 1472.8 | 0.28 / 0.29 | 130 / 130 | 41 / 42 |
 | TIC270507305.01_pg | AstroSpectroSB1 | 1366.5 / 1369.8 | 0.38 / 0.38 | 84 / 84 | 142 / 142 |
 | TIC305386053.01_pg | Orbital | 600.4 / 600.2 | 0.22 / 0.20 | 84 / 83 | 142 / 143 |
 | TIC353650675.01_pg | Orbital | 1214.9 / 1214.1 | 0.40 / 0.40 | 132 / 132 | 23 / 23 |
-| TIC376963666.01_pg | OrbitalPoorlyConstrained | 936.3 / 935.9 | 0.93 / 0.92 | 91 / 54 | 16 / 174 |
 | TIC164784457.01_pg | Orbital | 106.7 / 106.9 | 0.21 / 0.12 | 80 / 80 | 17 / 16 |
-| TIC178242590.01_pg | Orbital | 1069.2 / 1068.4 | 0.48 / 0.51 | 141 / 143 | 128 / 127 |
 | TIC381011161.01_pg | Orbital | 1072.9 / 1067.4 | 0.18 / 0.18 | 46 / 44 | 3 / 8 |
 | TIC123042728.01_pg | Orbital | 106.0 / 106.0 | 0.57 / 0.56 | 76 / 77 | 25 / 26 |
 | TIC337470211.01_pg | OrbitalAlternative | 1547.4 / 1562.9 | 0.23 / 0.25 | 129 / 130 | 158 / 157 |
@@ -1611,174 +1567,216 @@ Against Gaia's own outer orbit (where step 13 has one):
 | TIC427240420.01_pg | Orbital | 322.7 / 322.6 | 0.28 / 0.28 | 89 / 89 | 161 / 161 |
 | TIC367106469.01_pg | Orbital | 1596.9 / 1580.9 | 0.40 / 0.38 | 126 / 126 | 60 / 60 |
 | TIC229804573.01_pg | Orbital | 723.6 / 723.9 | 0.21 / 0.20 | 70 / 70 | 118 / 119 |
-| TIC426803687.01_pg | Orbital | 1131.6 / 1133.7 | 0.83 / 0.81 | 147 / 158 | 6 / 139 |
-| TIC388602832.01_pg | Orbital | 2038.7 / 1328.7 | 0.83 / 0.80 | 152 / 134 | 128 / 102 |
 | TIC138971570.01_pg | Orbital | 1360.9 / 1359.1 | 0.08 / 0.08 | 109 / 109 | 1 / 1 |
-| TIC120251815.01_pg | Orbital | 1938.0 / 570.3 | 0.18 / 0.68 | 93 / 92 | 84 / 147 |
 | TIC322493523.01_pg | Orbital | 1064.2 / 1062.9 | 0.70 / 0.71 | 95 / 97 | 25 / 25 |
 | TIC196920546.01_pg | Orbital | 1358.8 / 1396.7 | 0.47 / 0.50 | 58 / 59 | 110 / 113 |
 | TIC272609309.01_pg | Orbital | 479.5 / 479.4 | 0.13 / 0.14 | 124 / 124 | 24 / 25 |
-| TIC278068108.01_pg | Orbital | 223.8 / 225.0 | 0.73 / 0.22 | 67 / 69 | 66 / 76 |
 | TIC377506471.01_pg | RVS | 466.2 / 467.9 | 0.59 / 0.69 | 73 / 70 | nan / 174 |
 | TIC337094559.01_pg | Orbital | 1220.7 / 1219.0 | 0.55 / 0.52 | 105 / 105 | 0 / 180 |
 | TIC5981829.01_pg | Orbital | 1160.5 / 1168.9 | 0.63 / 0.60 | 100 / 99 | 55 / 55 |
 | TIC373844472.01_pg | AstroSpectroSB1 | 175.5 / 175.7 | 0.51 / 0.62 | 95 / 94 | 267 / 80 |
-| TIC147201138.01_pg | Orbital | 844.5 / 836.2 | 0.78 / 0.78 | 90 / 96 | 93 / 97 |
-| TIC41536849.01_pg | Orbital | 1393.4 / 1392.7 | 0.70 / 0.71 | 87 / 87 | 150 / 150 |
 | TIC237234024.01_pg | Orbital | 171.8 / 172.2 | 0.27 / 0.25 | 92 / 92 | 38 / 38 |
 | TIC239022536.01_pg | OrbitalAlternative | 623.6 / 622.8 | 0.34 / 0.34 | 69 / 68 | 20 / 19 |
 | TIC55369219.01_pg | Orbital | 621.8 / 621.5 | 0.27 / 0.32 | 82 / 82 | 33 / 29 |
-| TIC452575636.01_pg | Orbital | 803.9 / 803.5 | 0.67 / 0.65 | 87 / 87 | 128 / 128 |
 | TIC332488398.01_pg | AstroSpectroSB1 | 1291.6 / 1359.9 | 0.68 / 0.51 | 88 / 85 | 2 / 1 |
 | TIC327259175.01_pg | Orbital | 1205.1 / 1204.8 | 0.38 / 0.38 | 58 / 58 | 40 / 40 |
 | TIC38699825.01_pg | Orbital | 1472.1 / 1471.0 | 0.60 / 0.64 | 126 / 127 | 166 / 164 |
 | TIC441687696.01_pg | Orbital | 1737.2 / 1721.0 | 0.52 / 0.50 | 62 / 60 | 139 / 140 |
 | TIC27654882.01_pg | Orbital | 2569.9 / 2381.4 | 0.44 / 0.39 | 74 / 74 | 162 / 163 |
 | TIC260161144.01_pg | Orbital | 2051.3 / 2124.7 | 0.67 / 0.75 | 101 / 101 | 165 / 164 |
-| TIC11480287.01_pg | Orbital | 424.0 / 419.7 | 0.49 / 0.27 | 33 / 24 | 80 / 76 |
 | TIC219222201.01_pg | Orbital | 2584.8 / 2419.6 | 0.60 / 0.58 | 115 / 115 | 110 / 111 |
 | TIC435715608.01_pg | RVS | 1801.4 / 1810.4 | 0.12 / 0.12 | 91 / 91 | nan / 90 |
 | TIC255802749.01_pg | Orbital | 174.4 / 173.8 | 0.17 / 0.23 | 84 / 83 | 108 / 105 |
 | TIC364186087.01_pg | Orbital | 1019.2 / 1029.3 | 0.16 / 0.06 | 95 / 94 | 173 / 171 |
-| TIC166624433.01_pg | Orbital | 180.4 / 174.4 | 0.06 / 0.59 | 83 / 77 | 147 / 152 |
-| TIC150361911.01_pg | Orbital | 2437.6 / 594.1 | 0.41 / 0.73 | 24 / 68 | 147 / 73 |
 | TIC366972961.01_pg | Orbital | 1445.5 / 1445.6 | 0.21 / 0.21 | 143 / 144 | 93 / 93 |
-| TIC233193944.01_pg | Orbital | 3617.2 / 2263.4 | 0.74 / 0.56 | 94 / 92 | 133 / 136 |
 | TIC229910746.01_pg | Orbital | 1827.1 / 1788.2 | 0.30 / 0.28 | 26 / 25 | 72 / 74 |
-| TIC306272819.01_pg | Orbital | 910.2 / 973.6 | 0.47 / 0.56 | 87 / 84 | 98 / 101 |
 | TIC276162169.01_pg | Orbital | 117.3 / 117.7 | 0.33 / 0.34 | 90 / 91 | 82 / 80 |
 | TIC164557531.01_pg | Orbital | 1176.2 / 1171.3 | 0.09 / 0.08 | 113 / 113 | 179 / 180 |
 | TIC387107961.01_pg | Orbital | 443.1 / 447.3 | 0.30 / 0.54 | 88 / 93 | 1 / 5 |
 | TIC330234754.01_pg | Orbital | 401.5 / 127.1 | 0.50 / 0.60 | 75 / 46 | 149 / 167 |
-| TIC220569051.01_pg | Orbital | 1828.4 / 1722.6 | 0.28 / 0.36 | 108 / 107 | 36 / 36 |
 | TIC11113164.01_pg | Orbital | 1423.0 / 1451.7 | 0.43 / 0.51 | 70 / 61 | 90 / 83 |
-| TIC237069277.01_pg | Orbital | 2270.4 / 615.7 | 0.72 / 0.84 | 71 / 91 | 94 / 87 |
 | TIC150326668.01_pg | Orbital | 2928.0 / 3583.0 | 0.31 / 0.37 | 92 / 93 | 61 / 61 |
-| TIC331947033.01_pg | AstroSpectroSB1 | 218.9 / 218.9 | 0.60 / 0.59 | 93 / 93 | 8 / 8 |
 | TIC63192395.01_pg | Orbital | 182.9 / 183.2 | 0.23 / 0.32 | 86 / 83 | 56 / 56 |
-| TIC190885165.01_pg | OrbitalAlternative | 227.3 / 227.0 | 0.10 / 0.10 | 94 / 94 | 114 / 113 |
-| TIC452895993.01_pg | OrbitalPoorlyConstrained | 1802.8 / 1595.6 | 0.26 / 0.36 | 75 / 68 | 134 / 130 |
 | TIC418292424.01_pg | Orbital | 1347.7 / 1357.4 | 0.50 / 0.50 | 87 / 87 | 35 / 35 |
 | TIC338071673.01_pg | Orbital | 1381.5 / 1394.8 | 0.69 / 0.69 | 110 / 111 | 44 / 45 |
 | TIC76989773.01_pg | AstroSpectroSB1 | 1195.0 / 1195.9 | 0.19 / 0.19 | 94 / 94 | 178 / 178 |
 | TIC220397947.01_pg | Orbital | 76.5 / 76.8 | 0.15 / 0.31 | 98 / 91 | 131 / 136 |
 | TIC390554357.01_pg | Orbital | 1319.2 / 1325.0 | 0.33 / 0.35 | 50 / 50 | 47 / 46 |
 | TIC435863262.01_pg | AstroSpectroSB1 | 902.3 / 904.8 | 0.34 / 0.34 | 86 / 86 | 17 / 17 |
-| TIC175182754.01_pg | Orbital | 1909.0 / 100.1 | 0.53 / 0.33 | 100 / 143 | 179 / 35 |
 | TIC231010756.01_pg | Orbital | 2488.5 / 2286.5 | 0.61 / 0.59 | 81 / 81 | 105 / 105 |
 | TIC309434176.01_pg | Orbital | 1081.1 / 1081.8 | 0.20 / 0.25 | 95 / 95 | 76 / 75 |
 | TIC373702832.01_pg | Orbital | 994.6 / 1003.4 | 0.60 / 0.53 | 46 / 36 | 104 / 134 |
 | TIC24972851.01_pg | Orbital | 1357.2 / 1381.5 | 0.26 / 0.27 | 51 / 51 | 156 / 156 |
-| TIC271924412.01_pg | AstroSpectroSB1 | 112.9 / 112.8 | 0.25 / 0.15 | 84 / 84 | 323 / 141 |
 | TIC452563490.01_pg | Orbital | 598.6 / 598.4 | 0.32 / 0.19 | 84 / 86 | 157 / 158 |
-| TIC350480660.01_pg | OrbitalAlternative | 4069.0 / 3213.0 | 0.46 / 0.41 | 90 / 90 | 122 / 123 |
 | TIC417497545.01_pg | AstroSpectroSB1 | 924.5 / 925.1 | 0.15 / 0.14 | 108 / 106 | 109 / 109 |
 | TIC265613590.01_pg | Orbital | 793.3 / 793.9 | 0.25 / 0.24 | 92 / 92 | 106 / 106 |
 | TIC417585921.01_pg | Orbital | 566.0 / 568.0 | 0.24 / 0.29 | 102 / 106 | 51 / 50 |
 | TIC166773165.01_pg | Orbital | 2527.4 / 2280.2 | 0.05 / 0.06 | 80 / 79 | 23 / 23 |
 | TIC438071843.01_pg | AstroSpectroSB1 | 1348.2 / 1346.0 | 0.08 / 0.07 | 95 / 95 | 123 / 123 |
-| TIC278956474.01_pg | Orbital | 1204.9 / 1215.8 | 0.22 / 0.23 | 89 / 90 | 61 / 61 |
-| TIC470208013.01_pg | Orbital | 2127.4 / 204.8 | 0.41 / 0.40 | 119 / 79 | 76 / 67 |
 | TIC470124714.01_pg | Orbital | 774.5 / 761.9 | 0.14 / 0.14 | 88 / 89 | 155 / 154 |
 | TIC343757299.01_pg | Orbital | 3013.3 / 1676.6 | 0.66 / 0.36 | 119 / 119 | 136 / 147 |
 | TIC167795859.01_pg | Orbital | 1361.8 / 1272.3 | 0.25 / 0.26 | 65 / 62 | 91 / 88 |
 | TIC99013269.01_pg | AstroSpectroSB1 | 603.8 / 603.8 | 0.47 / 0.47 | 93 / 93 | 268 / 88 |
 | TIC370678161.01_pg | OrbitalAlternative | 489.5 / 490.8 | 0.28 / 0.19 | 94 / 92 | 6 / 8 |
 | TIC333127661.01_pg | Orbital | 2024.1 / 1972.9 | 0.13 / 0.16 | 104 / 104 | 158 / 157 |
-| TIC167692429.01_pg | Orbital | 329.1 / 329.1 | 0.59 / 0.54 | 88 / 86 | 36 / 36 |
-| TIC468754960.01_pg | Orbital | 944.7 / 918.6 | 0.30 / 0.11 | 114 / 118 | 116 / 111 |
-| TIC333868181.01_pg | Orbital | 2563.9 / 2262.0 | 0.25 / 0.22 | 72 / 70 | 107 / 107 |
-| TIC167208380.01_pg | Orbital | 903.8 / 909.3 | 0.52 / 0.53 | 116 / 116 | 150 / 152 |
 | TIC384031569.01_pg | Orbital | 1476.5 / 1528.5 | 0.35 / 0.38 | 89 / 90 | 148 / 148 |
 | TIC300560295.01_pg | Orbital | 2071.4 / 2226.4 | 0.10 / 0.12 | 110 / 109 | 93 / 94 |
-| TIC118826280.01_gaia | OrbitalAlternative | 1831.9 / 1981.2 | 0.56 / 0.55 | 93 / 93 | 177 / 176 |
-| TIC402130407.01_gaia | VIMO | 3347.0 / 4125.1 | 0.29 / 0.38 | 30 / 20 | 87 / 31 |
-| TIC262434790.01_gaia | Orbital | 1042.7 / 1119.0 | 0.12 / 0.46 | 25 / 26 | 139 / 59 |
 | TIC140493525.01_gaia | Orbital | 525.6 / 524.3 | 0.20 / 0.59 | 97 / 97 | 3 / 2 |
-| TIC123625970.01_gaia | AstroSpectroSB1 | 1722.9 / 1719.0 | 0.57 / 0.58 | 41 / 41 | 199 / 18 |
 | TIC239309691.01_gaia | OrbitalPoorlyConstrained | 3496.6 / 3529.2 | 0.28 / 0.28 | 72 / 73 | 137 / 137 |
-| TIC412063998.01_gaia | Orbital | 722.3 / 827.1 | 0.34 / 0.61 | 107 / 125 | 13 / 6 |
-| TIC369218857.01_gaia | Orbital | 2039.8 / 2103.3 | 0.19 / 0.20 | 127 / 130 | 145 / 144 |
-| TIC164776925.01_gaia | VIMO | 2775.2 / 2827.7 | 0.54 / 0.63 | 86 / 85 | 168 / 167 |
-| TIC115046240.01_gaia | Orbital | 769.3 / 770.1 | 0.43 / 0.43 | 160 / 166 | 163 / 150 |
-| TIC345482340.01_gaia | Orbital | 2005.6 / 2014.9 | 0.23 / 0.56 | 46 / 46 | 5 / 93 |
-| TIC461662516.01_gaia | Orbital | 904.2 / 918.2 | 0.47 / 0.39 | 48 / 23 | 7 / 57 |
-| TIC424723563.01_gaia | VIMO | 3213.3 / 2521.4 | 0.80 / 0.88 | 112 / 131 | 85 / 55 |
 | TIC115105140.01_gaia | OrbitalAlternative | 3569.2 / 3737.0 | 0.69 / 0.67 | 42 / 48 | 14 / 15 |
-| TIC31655792.01_gaia | OrbitalAlternative | 3077.6 / 3058.9 | 0.54 / 0.22 | 77 / 72 | 133 / 127 |
-| TIC176983267.01_gaia | OrbitalPoorlyConstrained | 4259.3 / 3319.6 | 0.31 / 0.18 | 143 / 149 | 144 / 143 |
-| TIC377296926.01_gaia | Orbital | 2342.8 / 2600.9 | 0.45 / 0.42 | 94 / 94 | 175 / 176 |
-| TIC219176881.01_gaia | OrbitalPoorlyConstrained | 4862.7 / 5486.5 | 0.35 / 0.26 | 126 / 158 | 60 / 119 |
 | TIC65348716.01_gaia | VIMO | 2819.7 / 2751.1 | 0.80 / 0.78 | 88 / 88 | 66 / 64 |
-| TIC29778064.01_gaia | OrbitalPoorlyConstrained | 2190.8 / 1898.5 | 0.84 / 0.88 | 78 / 78 | 42 / 49 |
-| TIC408552008.01_gaia | OrbitalAlternative | 367.9 / 366.4 | 0.29 / 0.32 | 95 / 98 | 48 / 66 |
 | TIC383722507.01_gaia | Orbital | 655.8 / 655.6 | 0.30 / 0.22 | 114 / 116 | 27 / 25 |
-| TIC159803421.01_gaia | AstroSpectroSB1 | 1888.8 / 1789.4 | 0.70 / 0.72 | 91 / 142 | 47 / 37 |
-| TIC219900027.01_gaia | Orbital | 1976.9 / 1936.2 | 0.51 / 0.61 | 37 / 33 | 10 / 178 |
-| TIC161287859.01_gaia | RVS | 3291.6 / 3123.6 | 0.12 / 0.13 | 164 / 167 | nan / 6 |
-| TIC77557473.01_gaia | OrbitalAlternative | 2147.2 / 2153.3 | 0.50 / 0.47 | 28 / 11 | 134 / 1 |
-| TIC377251803.01_gaia | Orbital | 1309.0 / 1309.3 | 0.23 / 0.23 | 13 / 12 | 9 / 6 |
-| TIC197735761.01_gaia | Orbital | 1680.9 / 1870.5 | 0.55 / 0.65 | 108 / 100 | 53 / 72 |
 | TIC356150515.01_gaia | Orbital | 2086.3 / 1965.9 | 0.35 / 0.55 | 101 / 97 | 130 / 122 |
 | TIC126602778.01_gaia | RVS | 348.6 / 338.3 | 0.33 / 0.25 | 74 / 71 | nan / 118 |
-| TIC410359089.01_gaia | OrbitalPoorlyConstrained | 5129.7 / 4838.4 | 0.43 / 0.42 | 124 / 125 | 149 / 149 |
-| TIC211412634.01_gaia | Orbital | 2039.0 / 2050.4 | 0.46 / 0.44 | 101 / 106 | 144 / 145 |
-| TIC300972613.01_gaia | AstroSpectroSB1 | 5474.7 / 6638.4 | 0.60 / 0.64 | 97 / 97 | 360 / 180 |
 | TIC248410138.01_gaia | Orbital | 1325.8 / 1287.8 | 0.16 / 0.25 | 89 / 88 | 51 / 47 |
-| TIC154511165.01_gaia | Orbital | 3708.6 / 2882.3 | 0.00 / 0.48 | 37 / 14 | 9 / 37 |
 | TIC60479151.01_gaia | SB1 | 182.5 / 182.5 | 0.65 / 0.65 | nan / 76 | nan / 69 |
 | TIC356820646.01_gaia | Orbital | 1019.8 / 1050.8 | 0.39 / 0.58 | 128 / 149 | 11 / 144 |
-| TIC275537496.01_gaia | Orbital | 558.3 / 534.7 | 0.42 / 0.13 | 52 / 46 | 113 / 151 |
 | TIC197886566.01_gaia | AstroSpectroSB1 | 2377.2 / 2368.4 | 0.19 / 0.19 | 104 / 104 | 24 / 24 |
 | TIC258837989.01_gaia | Orbital | 384.2 / 381.6 | 0.33 / 0.41 | 117 / 109 | 82 / 82 |
-| TIC83939434.01_gaia | Orbital | 1892.0 / 2135.4 | 0.35 / 0.39 | 64 / 87 | 102 / 127 |
-| TIC315120782.01_gaia | VIMO | 2881.1 / 3600.7 | 0.80 / 0.84 | 144 / 140 | 175 / 12 |
 | TIC277565268.01_gaia | OrbitalPoorlyConstrained | 3516.3 / 3386.6 | 0.67 / 0.65 | 104 / 103 | 79 / 81 |
-| TIC247205466.01_gaia | AstroSpectroSB1 | 3609.8 / 3677.2 | 0.35 / 0.34 | 101 / 101 | 325 / 145 |
 | TIC469979014.01_gaia | Orbital | 2074.9 / 2043.2 | 0.33 / 0.35 | 78 / 78 | 30 / 31 |
-| TIC256640207.01_gaia | Orbital | 1197.1 / 1265.2 | 0.54 / 0.38 | 34 / 43 | 5 / 65 |
-| TIC302771290.01_gaia | Orbital | 355.7 / 358.9 | 0.11 / 0.17 | 142 / 134 | 178 / 165 |
 | TIC219423316.01_gaia | Orbital | 1495.4 / 1476.3 | 0.28 / 0.29 | 130 / 130 | 41 / 42 |
 | TIC274509791.01_gaia | Orbital | 388.6 / 388.9 | 0.61 / 0.59 | 41 / 36 | 30 / 32 |
-| TIC121048789.01_gaia | AstroSpectroSB1 | 2557.7 / 2402.8 | 0.17 / 0.20 | 97 / 97 | 133 / 133 |
-| TIC308751185.01_gaia | Orbital | 2738.8 / 3261.5 | 0.51 / 0.61 | 39 / 44 | 50 / 49 |
-| TIC158272742.01_gaia | Orbital | 2917.2 / 2915.5 | 0.65 / 0.70 | 133 / 132 | 71 / 86 |
-| TIC426803687.01_gaia | Orbital | 1131.6 / 1129.8 | 0.83 / 0.81 | 147 / 157 | 6 / 141 |
-| TIC120251815.01_gaia | Orbital | 1938.0 / 2133.7 | 0.18 / 0.17 | 93 / 92 | 84 / 85 |
-| TIC388602832.01_gaia | Orbital | 2038.7 / 2104.4 | 0.83 / 0.87 | 152 / 153 | 128 / 99 |
-| TIC256640561.01_gaia | OrbitalPoorlyConstrained | 5673.4 / 5613.9 | 0.55 / 0.51 | 108 / 107 | 180 / 177 |
 | TIC121420805.01_gaia | Orbital | 448.4 / 452.4 | 0.08 / 0.51 | 96 / 98 | 80 / 82 |
 | TIC193867475.01_gaia | AstroSpectroSB1 | 180.3 / 180.3 | 0.61 / 0.61 | 99 / 98 | 210 / 29 |
-| TIC356896550.01_gaia | Orbital | 2206.5 / 2372.6 | 0.67 / 0.69 | 97 / 98 | 101 / 102 |
-| TIC272539879.01_gaia | Orbital | 579.1 / 581.1 | 0.38 / 0.71 | 133 / 151 | 18 / 47 |
-| TIC71298511.01_gaia | Orbital | 1002.1 / 1070.1 | 0.28 / 0.77 | 90 / 89 | 53 / 54 |
 | TIC27654882.01_gaia | Orbital | 2569.9 / 2381.2 | 0.44 / 0.39 | 74 / 74 | 162 / 162 |
 | TIC219222201.01_gaia | Orbital | 2584.8 / 2473.8 | 0.60 / 0.58 | 115 / 115 | 110 / 111 |
 | TIC38215399.01_gaia | Orbital | 873.2 / 868.6 | 0.62 / 0.61 | 31 / 28 | 133 / 124 |
 | TIC260161144.01_gaia | Orbital | 2051.3 / 2125.0 | 0.67 / 0.75 | 101 / 101 | 165 / 164 |
 | TIC278296621.01_gaia | OrbitalPoorlyConstrained | 4358.9 / 3693.4 | 0.35 / 0.32 | 53 / 45 | 8 / 7 |
-| TIC150361911.01_gaia | Orbital | 2437.6 / 2471.1 | 0.41 / 0.42 | 24 / 22 | 147 / 149 |
-| TIC233193944.01_gaia | Orbital | 3617.2 / 4419.8 | 0.74 / 0.81 | 94 / 141 | 133 / 131 |
 | TIC330234754.01_gaia | Orbital | 401.5 / 403.3 | 0.50 / 0.79 | 75 / 72 | 149 / 151 |
 | TIC220318793.01_gaia | Orbital | 121.9 / 122.0 | 0.52 / 0.49 | 81 / 82 | 59 / 59 |
-| TIC220569051.01_gaia | Orbital | 1828.4 / 1596.3 | 0.28 / 0.57 | 108 / 102 | 36 / 44 |
 | TIC11113164.01_gaia | Orbital | 1423.0 / 1451.0 | 0.43 / 0.50 | 70 / 61 | 90 / 84 |
-| TIC237069277.01_gaia | Orbital | 2270.4 / 2316.6 | 0.72 / 0.71 | 71 / 70 | 94 / 94 |
-| TIC452895993.01_gaia | OrbitalPoorlyConstrained | 1802.8 / 1595.8 | 0.26 / 0.29 | 75 / 72 | 134 / 134 |
 | TIC291145873.01_gaia | Orbital | 2299.2 / 2364.3 | 0.43 / 0.41 | 48 / 47 | 120 / 121 |
 | TIC40244907.01_gaia | Orbital | 1363.0 / 1386.5 | 0.66 / 0.67 | 42 / 44 | 52 / 53 |
 | TIC202490797.01_gaia | Orbital | 3283.1 / 2988.0 | 0.65 / 0.63 | 72 / 72 | 140 / 141 |
 | TIC231010756.01_gaia | Orbital | 2488.5 / 2287.9 | 0.61 / 0.59 | 81 / 81 | 105 / 105 |
-| TIC175182754.01_gaia | Orbital | 1909.0 / 2207.2 | 0.53 / 0.61 | 100 / 106 | 179 / 2 |
 | TIC292013448.01_gaia | Orbital | 1576.0 / 1601.9 | 0.75 / 0.71 | 96 / 96 | 116 / 114 |
 | TIC126763885.01_gaia | OrbitalAlternative | 4072.1 / 3737.7 | 0.38 / 0.45 | 71 / 72 | 156 / 156 |
-| TIC350480660.01_gaia | OrbitalAlternative | 4069.0 / 3617.5 | 0.46 / 0.43 | 90 / 90 | 122 / 122 |
-| TIC470208013.01_gaia | Orbital | 2127.4 / 2226.2 | 0.41 / 0.37 | 119 / 124 | 76 / 77 |
-| TIC382069435.01_gaia | Orbital | 983.6 / 984.8 | 0.29 / 0.32 | 92 / 91 | 51 / 52 |
 | TIC343757299.01_gaia | Orbital | 3013.3 / 2779.2 | 0.66 / 0.66 | 119 / 122 | 136 / 137 |
 | TIC167795859.01_gaia | Orbital | 1361.8 / 1272.5 | 0.25 / 0.27 | 65 / 62 | 91 / 87 |
-| TIC333868181.01_gaia | Orbital | 2563.9 / 2657.8 | 0.25 / 0.27 | 72 / 72 | 107 / 107 |
 | TIC300560295.01_gaia | Orbital | 2071.4 / 2226.4 | 0.10 / 0.12 | 110 / 109 | 93 / 94 |
+| TIC371738956.01_pg | Orbital | 1450.1 / 1447.0 | 0.92 / 0.85 | 100 / 100 | 92 / 90 |
+| TIC118826280.01_pg | OrbitalAlternative | 1831.9 / 465.6 | 0.56 / 0.11 | 93 / 82 | 177 / 34 |
+| TIC402130407.01_pg | VIMO | 3347.0 / 3184.5 | 0.29 / 0.31 | 30 / 28 | 87 / 53 |
+| TIC365301387.01_pg | SB1 | 211.6 / 212.0 | 0.04 / 0.18 | nan / 91 | nan / 97 |
+| TIC219843981.01_pg | Orbital | 636.6 / 636.8 | 0.40 / 0.72 | 75 / 76 | 81 / 83 |
+| TIC262434790.01_pg | Orbital | 1042.7 / 1123.8 | 0.12 / 0.47 | 25 / 25 | 139 / 52 |
+| TIC394452884.01_pg | SB1 | 488.3 / 494.2 | 0.30 / 0.39 | nan / 77 | nan / 128 |
+| TIC123625970.01_pg | AstroSpectroSB1 | 1722.9 / 2312.9 | 0.57 / 0.19 | 41 / 17 | 199 / 178 |
+| TIC412063998.01_pg | Orbital | 722.3 / 827.4 | 0.34 / 0.61 | 107 / 126 | 13 / 4 |
+| TIC115046240.01_pg | Orbital | 769.3 / 771.3 | 0.43 / 0.42 | 160 / 169 | 163 / 55 |
+| TIC296449358.01_pg | Orbital | 307.4 / 307.6 | 0.48 / 0.49 | 148 / 149 | 89 / 90 |
+| TIC345482340.01_pg | Orbital | 2005.6 / 44.4 | 0.23 / 0.38 | 46 / 25 | 5 / 149 |
+| TIC461662516.01_pg | Orbital | 904.2 / 21.6 | 0.47 / 0.52 | 48 / 64 | 7 / 110 |
+| TIC118271404.01_pg | SB2 | 9.4 / 39.0 | 0.11 / 0.51 | nan / 53 | nan / 127 |
+| TIC335720078.01_pg | Orbital | 996.4 / 992.8 | 0.34 / 0.30 | 158 / 158 | 16 / 5 |
+| TIC424723563.01_pg | VIMO | 3213.3 / 2251.0 | 0.80 / 0.64 | 112 / 132 | 85 / 84 |
+| TIC31655792.01_pg | OrbitalAlternative | 3077.6 / 698.0 | 0.54 / 0.34 | 77 / 89 | 133 / 52 |
+| TIC55753802.01_pg | Orbital | 2319.4 / 2193.5 | 0.64 / 0.62 | 22 / 18 | 2 / 8 |
+| TIC237130278.01_pg | Orbital | 509.3 / 519.2 | 0.17 / 0.35 | 76 / 46 | 121 / 84 |
+| TIC377296926.01_pg | Orbital | 2342.8 / 595.4 | 0.45 / 0.94 | 94 / 97 | 175 / 140 |
+| TIC176983267.01_pg | OrbitalPoorlyConstrained | 4259.3 / 2018.1 | 0.31 / 0.17 | 143 / 160 | 144 / 135 |
+| TIC103777040.01_pg | Orbital | 1741.3 / 16.4 | 0.73 / 0.35 | 120 / 77 | 138 / 144 |
+| TIC159803421.01_pg | AstroSpectroSB1 | 1888.8 / 1774.2 | 0.70 / 0.69 | 91 / 55 | 47 / 29 |
+| TIC219176881.01_pg | OrbitalPoorlyConstrained | 4862.7 / 599.7 | 0.35 / 0.39 | 126 / 81 | 60 / 100 |
+| TIC219900027.01_pg | Orbital | 1976.9 / 1471.5 | 0.51 / 0.57 | 37 / 30 | 10 / 109 |
+| TIC229751802.01_pg | Orbital | 217.0 / 217.2 | 0.53 / 0.48 | 100 / 101 | 12 / 12 |
+| TIC77557473.01_pg | OrbitalAlternative | 2147.2 / 1256.2 | 0.50 / 0.65 | 28 / 17 | 134 / 9 |
+| TIC377251803.01_pg | Orbital | 1309.0 / 1309.3 | 0.23 / 0.23 | 13 / 12 | 9 / 6 |
+| TIC144598282.01_pg | Orbital | 377.6 / 379.1 | 0.22 / 0.23 | 92 / 91 | 151 / 150 |
+| TIC231922417.01_pg | AstroSpectroSB1 | 66.8 / 66.9 | 0.00 / 0.00 | 84 / 76 | 294 / 112 |
+| TIC410359089.01_pg | OrbitalPoorlyConstrained | 5129.7 / 2882.6 | 0.43 / 0.26 | 124 / 134 | 149 / 147 |
+| TIC300972613.01_pg | AstroSpectroSB1 | 5474.7 / 1784.1 | 0.60 / 0.20 | 97 / 94 | 360 / 1 |
+| TIC99931724.01_pg | Orbital | 880.4 / 882.5 | 0.10 / 0.11 | 54 / 52 | 35 / 37 |
+| TIC154511165.01_pg | Orbital | 3708.6 / 2243.1 | 0.00 / 0.26 | 37 / 48 | 9 / 18 |
+| TIC83939434.01_pg | Orbital | 1892.0 / 29.1 | 0.35 / 0.44 | 64 / 106 | 102 / 158 |
+| TIC315120782.01_pg | VIMO | 2881.1 / 2377.0 | 0.80 / 0.60 | 144 / 138 | 175 / 151 |
+| TIC26432264.01_pg | Orbital | 1384.6 / 1381.1 | 0.72 / 0.68 | 89 / 91 | 174 / 170 |
+| TIC52280468.01_pg | Orbital | 551.6 / 551.6 | 0.12 / 0.13 | 171 / 174 | 105 / 12 |
+| TIC247205466.01_pg | AstroSpectroSB1 | 3609.8 / 3777.5 | 0.35 / 0.35 | 101 / 101 | 325 / 145 |
+| TIC71612483.01_pg | AstroSpectroSB1 | 80.8 / 80.8 | 0.23 / 0.24 | 85 / 86 | 319 / 139 |
+| TIC376963666.01_pg | OrbitalPoorlyConstrained | 936.3 / 935.9 | 0.93 / 0.92 | 91 / 54 | 16 / 177 |
+| TIC178242590.01_pg | Orbital | 1069.2 / 1068.2 | 0.48 / 0.51 | 141 / 143 | 128 / 127 |
+| TIC426803687.01_pg | Orbital | 1131.6 / 1132.4 | 0.83 / 0.81 | 147 / 158 | 6 / 139 |
+| TIC388602832.01_pg | Orbital | 2038.7 / 1330.4 | 0.83 / 0.80 | 152 / 132 | 128 / 104 |
+| TIC120251815.01_pg | Orbital | 1938.0 / 570.1 | 0.18 / 0.68 | 93 / 89 | 84 / 152 |
+| TIC278068108.01_pg | Orbital | 223.8 / 224.7 | 0.73 / 0.26 | 67 / 61 | 66 / 77 |
+| TIC147201138.01_pg | Orbital | 844.5 / 837.8 | 0.78 / 0.81 | 90 / 96 | 93 / 97 |
+| TIC41536849.01_pg | Orbital | 1393.4 / 1392.9 | 0.70 / 0.71 | 87 / 87 | 150 / 150 |
+| TIC452575636.01_pg | Orbital | 803.9 / 803.8 | 0.67 / 0.65 | 87 / 87 | 128 / 128 |
+| TIC11480287.01_pg | Orbital | 424.0 / 420.5 | 0.49 / 0.29 | 33 / 24 | 80 / 73 |
+| TIC166624433.01_pg | Orbital | 180.4 / 174.3 | 0.06 / 0.59 | 83 / 76 | 147 / 152 |
+| TIC150361911.01_pg | Orbital | 2437.6 / 593.8 | 0.41 / 0.74 | 24 / 75 | 147 / 80 |
+| TIC233193944.01_pg | Orbital | 3617.2 / 2258.7 | 0.74 / 0.56 | 94 / 92 | 133 / 136 |
+| TIC306272819.01_pg | Orbital | 910.2 / 971.9 | 0.47 / 0.61 | 87 / 85 | 98 / 101 |
+| TIC220569051.01_pg | Orbital | 1828.4 / 1719.3 | 0.28 / 0.36 | 108 / 107 | 36 / 36 |
+| TIC237069277.01_pg | Orbital | 2270.4 / 616.0 | 0.72 / 0.84 | 71 / 86 | 94 / 114 |
+| TIC331947033.01_pg | AstroSpectroSB1 | 218.9 / 218.9 | 0.60 / 0.59 | 93 / 93 | 8 / 8 |
+| TIC452895993.01_pg | OrbitalPoorlyConstrained | 1802.8 / 1583.4 | 0.26 / 0.41 | 75 / 68 | 134 / 133 |
+| TIC190885165.01_pg | OrbitalAlternative | 227.3 / 226.9 | 0.10 / 0.11 | 94 / 94 | 114 / 113 |
+| TIC175182754.01_pg | Orbital | 1909.0 / 100.2 | 0.53 / 0.28 | 100 / 141 | 179 / 32 |
+| TIC271924412.01_pg | AstroSpectroSB1 | 112.9 / 112.8 | 0.25 / 0.17 | 84 / 84 | 323 / 140 |
+| TIC350480660.01_pg | OrbitalAlternative | 4069.0 / 3210.8 | 0.46 / 0.41 | 90 / 90 | 122 / 122 |
+| TIC278956474.01_pg | Orbital | 1204.9 / 1214.2 | 0.22 / 0.23 | 89 / 90 | 61 / 61 |
+| TIC470208013.01_pg | Orbital | 2127.4 / 205.0 | 0.41 / 0.39 | 119 / 80 | 76 / 122 |
+| TIC167692429.01_pg | Orbital | 329.1 / 329.0 | 0.59 / 0.53 | 88 / 87 | 36 / 36 |
+| TIC468754960.01_pg | Orbital | 944.7 / 919.5 | 0.30 / 0.11 | 114 / 118 | 116 / 110 |
+| TIC333868181.01_pg | Orbital | 2563.9 / 2276.9 | 0.25 / 0.22 | 72 / 70 | 107 / 107 |
+| TIC167208380.01_pg | Orbital | 903.8 / 908.9 | 0.52 / 0.53 | 116 / 116 | 150 / 152 |
+| TIC402130407.01_gaia | VIMO | 3347.0 / 4123.3 | 0.29 / 0.38 | 30 / 20 | 87 / 29 |
+| TIC118826280.01_gaia | OrbitalAlternative | 1831.9 / 1980.2 | 0.56 / 0.55 | 93 / 93 | 177 / 176 |
+| TIC262434790.01_gaia | Orbital | 1042.7 / 1119.3 | 0.12 / 0.46 | 25 / 26 | 139 / 56 |
+| TIC123625970.01_gaia | AstroSpectroSB1 | 1722.9 / 1718.7 | 0.57 / 0.58 | 41 / 41 | 199 / 18 |
+| TIC369218857.01_gaia | Orbital | 2039.8 / 2092.5 | 0.19 / 0.20 | 127 / 130 | 145 / 144 |
+| TIC412063998.01_gaia | Orbital | 722.3 / 826.6 | 0.34 / 0.61 | 107 / 127 | 13 / 4 |
+| TIC164776925.01_gaia | VIMO | 2775.2 / 2420.8 | 0.54 / 0.59 | 86 / 85 | 168 / 168 |
+| TIC115046240.01_gaia | Orbital | 769.3 / 770.2 | 0.43 / 0.43 | 160 / 165 | 163 / 151 |
+| TIC345482340.01_gaia | Orbital | 2005.6 / 2017.4 | 0.23 / 0.59 | 46 / 48 | 5 / 97 |
+| TIC461662516.01_gaia | Orbital | 904.2 / 915.5 | 0.47 / 0.38 | 48 / 20 | 7 / 60 |
+| TIC424723563.01_gaia | VIMO | 3213.3 / 2523.4 | 0.80 / 0.88 | 112 / 130 | 85 / 56 |
+| TIC31655792.01_gaia | OrbitalAlternative | 3077.6 / 3056.7 | 0.54 / 0.23 | 77 / 72 | 133 / 127 |
+| TIC377296926.01_gaia | Orbital | 2342.8 / 2604.8 | 0.45 / 0.42 | 94 / 94 | 175 / 176 |
+| TIC176983267.01_gaia | OrbitalPoorlyConstrained | 4259.3 / 3322.6 | 0.31 / 0.18 | 143 / 147 | 144 / 143 |
+| TIC219176881.01_gaia | OrbitalPoorlyConstrained | 4862.7 / 5360.4 | 0.35 / 0.25 | 126 / 159 | 60 / 119 |
+| TIC408552008.01_gaia | OrbitalAlternative | 367.9 / 366.1 | 0.29 / 0.31 | 95 / 97 | 48 / 63 |
+| TIC29778064.01_gaia | OrbitalPoorlyConstrained | 2190.8 / 2352.4 | 0.84 / 0.92 | 78 / 72 | 42 / 44 |
+| TIC159803421.01_gaia | AstroSpectroSB1 | 1888.8 / 1790.8 | 0.70 / 0.75 | 91 / 129 | 47 / 37 |
+| TIC161287859.01_gaia | RVS | 3291.6 / 3107.5 | 0.12 / 0.13 | 164 / 167 | nan / 10 |
+| TIC219900027.01_gaia | Orbital | 1976.9 / 1937.4 | 0.51 / 0.61 | 37 / 33 | 10 / 178 |
+| TIC77557473.01_gaia | OrbitalAlternative | 2147.2 / 2154.3 | 0.50 / 0.47 | 28 / 12 | 134 / 1 |
+| TIC197735761.01_gaia | Orbital | 1680.9 / 1876.3 | 0.55 / 0.62 | 108 / 100 | 53 / 72 |
+| TIC377251803.01_gaia | Orbital | 1309.0 / 1309.6 | 0.23 / 0.23 | 13 / 12 | 9 / 6 |
+| TIC410359089.01_gaia | OrbitalPoorlyConstrained | 5129.7 / 4812.3 | 0.43 / 0.41 | 124 / 125 | 149 / 148 |
+| TIC211412634.01_gaia | Orbital | 2039.0 / 2021.9 | 0.46 / 0.44 | 101 / 106 | 144 / 145 |
+| TIC300972613.01_gaia | AstroSpectroSB1 | 5474.7 / 6587.6 | 0.60 / 0.64 | 97 / 97 | 360 / 180 |
+| TIC154511165.01_gaia | Orbital | 3708.6 / 2883.3 | 0.00 / 0.49 | 37 / 13 | 9 / 36 |
+| TIC83939434.01_gaia | Orbital | 1892.0 / 2147.1 | 0.35 / 0.56 | 64 / 94 | 102 / 129 |
+| TIC275537496.01_gaia | Orbital | 558.3 / 537.3 | 0.42 / 0.15 | 52 / 46 | 113 / 141 |
+| TIC315120782.01_gaia | VIMO | 2881.1 / 3612.2 | 0.80 / 0.83 | 144 / 141 | 175 / 12 |
+| TIC247205466.01_gaia | AstroSpectroSB1 | 3609.8 / 3907.4 | 0.35 / 0.36 | 101 / 102 | 325 / 145 |
+| TIC256640207.01_gaia | Orbital | 1197.1 / 1320.1 | 0.54 / 0.37 | 34 / 40 | 5 / 82 |
+| TIC302771290.01_gaia | Orbital | 355.7 / 358.5 | 0.11 / 0.19 | 142 / 134 | 178 / 166 |
+| TIC121048789.01_gaia | AstroSpectroSB1 | 2557.7 / 2405.0 | 0.17 / 0.19 | 97 / 97 | 133 / 133 |
+| TIC308751185.01_gaia | Orbital | 2738.8 / 3270.5 | 0.51 / 0.63 | 39 / 45 | 50 / 50 |
+| TIC158272742.01_gaia | Orbital | 2917.2 / 2988.7 | 0.65 / 0.70 | 133 / 133 | 71 / 86 |
+| TIC426803687.01_gaia | Orbital | 1131.6 / 1132.0 | 0.83 / 0.81 | 147 / 158 | 6 / 141 |
+| TIC256640561.01_gaia | OrbitalPoorlyConstrained | 5673.4 / 5557.8 | 0.55 / 0.51 | 108 / 107 | 180 / 177 |
+| TIC120251815.01_gaia | Orbital | 1938.0 / 2134.2 | 0.18 / 0.17 | 93 / 92 | 84 / 85 |
+| TIC388602832.01_gaia | Orbital | 2038.7 / 2104.2 | 0.83 / 0.87 | 152 / 153 | 128 / 99 |
+| TIC356896550.01_gaia | Orbital | 2206.5 / 2369.6 | 0.67 / 0.69 | 97 / 98 | 101 / 102 |
+| TIC272539879.01_gaia | Orbital | 579.1 / 581.8 | 0.38 / 0.70 | 133 / 153 | 18 / 48 |
+| TIC71298511.01_gaia | Orbital | 1002.1 / 1071.4 | 0.28 / 0.74 | 90 / 88 | 53 / 53 |
+| TIC150361911.01_gaia | Orbital | 2437.6 / 2471.0 | 0.41 / 0.42 | 24 / 22 | 147 / 149 |
+| TIC233193944.01_gaia | Orbital | 3617.2 / 4339.6 | 0.74 / 0.80 | 94 / 116 | 133 / 138 |
+| TIC220569051.01_gaia | Orbital | 1828.4 / 1676.0 | 0.28 / 0.38 | 108 / 106 | 36 / 38 |
+| TIC452895993.01_gaia | OrbitalPoorlyConstrained | 1802.8 / 1583.9 | 0.26 / 0.29 | 75 / 72 | 134 / 133 |
+| TIC237069277.01_gaia | Orbital | 2270.4 / 2315.0 | 0.72 / 0.71 | 71 / 70 | 94 / 94 |
+| TIC175182754.01_gaia | Orbital | 1909.0 / 2207.6 | 0.53 / 0.62 | 100 / 106 | 179 / 2 |
+| TIC350480660.01_gaia | OrbitalAlternative | 4069.0 / 3582.0 | 0.46 / 0.43 | 90 / 90 | 122 / 122 |
+| TIC382069435.01_gaia | Orbital | 983.6 / 984.7 | 0.29 / 0.32 | 92 / 91 | 51 / 52 |
+| TIC470208013.01_gaia | Orbital | 2127.4 / 2220.1 | 0.41 / 0.37 | 119 / 123 | 76 / 77 |
+| TIC333868181.01_gaia | Orbital | 2563.9 / 2659.0 | 0.25 / 0.27 | 72 / 72 | 107 / 108 |
 
 ## Fit table: Keplerian model (what one data set measures)
 
@@ -1816,12 +1814,12 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC374828411.01_pg | T | 355.8 [352.7, 359.0] | 0.93 [0.89, 0.94] | – | – | – | – | 5573 [5364, 5652] | 1000.00 | – | 1558 | 2619930 / 3 / 9 | 0.51 | alias_ambiguous | 709 | True | e_at_limit;one_group |
 | TIC436660156.01_pg | T | 2787.0 [2249.1, 2940.7] | 0.92 [0.84, 0.94] | – | – | – | – | 237 [166, 293] | 0.51 | – | 1553 | 4238 / 2 / 2 | 0.25 | e_grid_edge;beyond_gaia_baseline | 513 | False | not_converged;e_at_limit |
 | TIC159510983.01_pg | T | 348.9 [347.3, 350.4] | 0.49 [0.45, 0.54] | – | – | – | – | 35 [34, 36] | 0.11 | – | 1552 | 2919 / 2 / 6 | 0.58 |  | 2235 | True | one_group |
-| TIC280033934.01_pg | T | 587.5 [586.6, 588.6] | 0.81 [0.74, 0.87] | – | – | – | – | 65 [61, 68] | 0.20 | – | 1543 | 2052 / 0 / 1 | 0.47 | gaia_acceleration | 2233 | True | clean |
+| TIC280033934.01_pg | T | 587.5 [586.6, 588.6] | 0.81 [0.74, 0.87] | – | – | – | – | 65 [61, 68] | 0.20 | – | 1543 | 2052 / 0 / 1 | 0.47 |  | 2233 | True | clean |
 | TIC237915523.01_pg | T | 1786.5 [1779.0, 1801.1] | 0.95 [0.94, 0.95] | – | – | – | – | 57 [55, 59] | 0.05 | – | 1541 | 3622 / 1 / 5 | 0.28 | beyond_gaia_baseline | 566 | False | not_converged;e_at_limit |
 | TIC115275539.01_pg | A | 3312.1 [3227.5, 3385.1] | 0.31 [0.30, 0.32] | 6.20 [6.05, 6.34] | 61 [61, 62] | 148 [148, 148] | 1.95 [1.92, 1.98] | – | 1.79 | 12.5 [12.4, 12.5] | 1535 | 18 / 145227 / 49086 | 0.28 | beyond_gaia_baseline | 1768 | True | clean |
 | TIC115275539.01_gaia | G | 3411.4 [3278.1, 3566.8] | 0.32 [0.30, 0.34] | 6.38 [6.15, 6.67] | 62 [61, 62] | 148 [148, 149] | 1.97 [1.93, 2.03] | – | 1.81 | 12.5 [12.4, 12.6] | 1535 | 18 / 145210 / 49101 | 0.28 | beyond_gaia_baseline | 774 | True | clean |
-| TIC198313291.01_pg | T | 573.5 [571.8, 575.0] | 0.67 [0.65, 0.69] | – | – | – | – | 67 [65, 69] | 0.16 | – | 1492 | 3850 / 1 / 1 | 0.39 | gaia_acceleration | 1958 | True | clean |
-| TIC219244444.01_pg | T | 1597.8 [1498.4, 1675.5] | 0.87 [0.59, 0.93] | – | – | – | – | 14 [12, 16] | 0.02 | – | 1461 | 3032 / 7 / – | 0.41 | e_grid_edge;gaia_acceleration | 775 | True | e_at_limit |
+| TIC198313291.01_pg | T | 573.5 [571.8, 575.0] | 0.67 [0.65, 0.69] | – | – | – | – | 67 [65, 69] | 0.16 | – | 1492 | 3850 / 1 / 1 | 0.39 |  | 1958 | True | clean |
+| TIC219244444.01_pg | T | 1597.8 [1498.4, 1675.5] | 0.87 [0.59, 0.93] | – | – | – | – | 14 [12, 16] | 0.02 | – | 1461 | 3032 / 7 / – | 0.41 | e_grid_edge | 775 | True | e_at_limit |
 | TIC269697721.01_pg | T | 6.9 [6.9, 6.9] | 0.06 [0.02, 0.12] | – | – | – | – | 402 [392, 413] | 1000.00 | – | 1444 | 1688 / 1 / 6 | 0.05 |  | 1887 | True | clean |
 | TIC165458777.01_pg | T | 601.6 [601.0, 602.2] | 0.57 [0.56, 0.59] | – | – | – | – | 368 [357, 378] | 0.99 | – | 1403 | 6340 / 2 / 1 | 0.74 |  | 2193 | True | one_group |
 | TIC289969374.01_pg | T | 1012.7 [1005.7, 1019.7] | 0.60 [0.57, 0.64] | – | – | – | – | 77 [75, 79] | 0.11 | – | 1354 | 4685 / 1 / 5 | 0.54 |  | 1971 | True | one_group |
@@ -1836,7 +1834,7 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC277104322.01_pg | T | 1666.0 [1632.7, 1700.7] | 0.41 [0.35, 0.44] | – | – | – | – | 305 [292, 322] | 0.37 | – | 1120 | 1344 / 4 / 1 | 0.19 |  | 1637 | True | clean |
 | TIC193538686.01_pg | T | 159.0 [158.8, 159.2] | 0.42 [0.40, 0.45] | – | – | – | – | 330 [325, 335] | 3.72 | – | 1113 | 4557 / 3 / 2 | 0.63 |  | 2119 | True | one_group |
 | TIC294396726.01_pg | T | 1534.5 [1493.1, 1735.2] | 0.20 [0.08, 0.41] | – | – | – | – | 60 [58, 64] | 0.08 | – | 1104 | 1794 / 20 / 3 | 0.21 |  | 614 | False | not_converged |
-| TIC158389967.01_pg | T | 391.6 [389.4, 394.3] | 0.06 [0.02, 0.12] | – | – | – | – | 58 [56, 59] | 0.17 | – | 1039 | 2633 / 14 / 3 | 0.77 | gaia_acceleration | 1600 | True | one_group |
+| TIC158389967.01_pg | T | 391.6 [389.4, 394.3] | 0.06 [0.02, 0.12] | – | – | – | – | 58 [56, 59] | 0.17 | – | 1039 | 2633 / 14 / 3 | 0.77 |  | 1600 | True | one_group |
 | TIC390021728.01_pg | T | 156.2 [156.2, 156.4] | 0.86 [0.82, 0.90] | – | – | – | – | 43 [41, 44] | 0.50 | – | 1034 | 1309 / 5 / 2 | 0.30 | e_grid_edge | 2132 | True | e_at_limit |
 | TIC394006752.01_pg | T | 571.7 [571.3, 572.3] | 0.77 [0.74, 0.80] | – | – | – | – | 192 [184, 201] | 0.63 | – | 1031 | 2033 / 2 / 2 | 0.51 | e_grid_edge | 1990 | True | one_group |
 | TIC229676244.01_pg | T | 1.0 [1.0, 1.0] | 0.06 [0.02, 0.12] | – | – | – | – | 348 [333, 360] | 1000.00 | – | 1020 | 1166 / 1 / 0 | 0.05 |  | 1093 | True | clean |
@@ -1874,7 +1872,7 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC453152562.01_gaia | G | 1914.5 [1872.5, 1958.1] | 0.50 [0.48, 0.51] | 3.96 [3.90, 4.03] | 134 [133, 135] | 140 [138, 141] | 0.09 [0.08, 0.09] | – | – | – | 720 | – / 18255 / – | 0.18 | nan | 2173 | True | clean |
 | TIC388129029.01_pg | T | 595.4 [592.2, 599.0] | 0.94 [0.93, 0.95] | – | – | – | – | 106 [101, 112] | 0.50 | – | 718 | 813 / 5 / 1 | 0.35 | e_grid_edge;alias_ambiguous | 1221 | True | e_at_limit |
 | TIC237105551.01_gaia | G | 10002.6 [8635.7, 11720.7] | 0.70 [0.67, 0.73] | 14.93 [13.42, 16.73] | 45 [44, 46] | 72 [71, 73] | 0.79 [0.79, 0.80] | – | 0.47 | 3.6 [3.3, 3.9] | 705 | – / 306762 / 157 | 0.50 | longer_than_data;beyond_gaia_baseline | 1254 | True | one_group |
-| TIC243319567.01_pg | T | 1164.6 [1161.0, 1168.6] | 0.95 [0.94, 0.95] | – | – | – | – | 22 [21, 22] | 0.04 | – | 702 | 1052 / 4 / 8 | 0.68 | e_grid_edge;gaia_acceleration | 1749 | True | e_at_limit;one_group |
+| TIC243319567.01_pg | T | 1164.6 [1161.0, 1168.6] | 0.95 [0.94, 0.95] | – | – | – | – | 22 [21, 22] | 0.04 | – | 702 | 1052 / 4 / 8 | 0.68 | e_grid_edge | 1749 | True | e_at_limit;one_group |
 | TIC342782002.01_pg | A | 791.8 [790.5, 793.3] | 0.08 [0.07, 0.10] | 1.66 [1.65, 1.68] | 72 [72, 73] | 81 [81, 82] | 0.82 [0.81, 0.83] | – | 0.69 | 6.8 [6.6, 7.1] | 701 | – / 21112 / 888 | 0.38 |  | 2329 | True | clean |
 | TIC401928563.01_gaia | G | 2596.8 [2592.6, 2598.9] | 0.95 [0.95, 0.95] | 1.41 [1.18, 1.67] | 88 [74, 106] | 106 [94, 115] | 0.38 [0.32, 0.44] | 50877797 [50046941, 51719882] | 1000.00 | – | 695 | 3821 / 59 / 8 | 0.84 | e_grid_edge;alias_ambiguous | 1432 | True | e_at_limit;one_group |
 | TIC294273900.01_pg | T | 579.8 [575.1, 585.8] | 0.90 [0.82, 0.94] | – | – | – | – | 40 [39, 43] | 0.20 | – | 687 | 790 / 5 / 1 | 0.08 | e_grid_edge | 1213 | True | e_at_limit |
@@ -1917,7 +1915,7 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC453784977.01_pg | T | 242.0 [241.4, 242.6] | 0.43 [0.36, 0.51] | – | – | – | – | 169 [150, 188] | 1.00 | – | 591 | 2214 / 9 / 0 | 0.91 | alias_ambiguous | 2116 | True | one_group |
 | TIC231809798.01_pg | T | 1428.8 [1405.8, 1455.4] | 0.90 [0.80, 0.94] | – | – | – | – | 27 [25, 29] | 0.02 | – | 590 | 906 / 3 / 1 | 0.13 | e_grid_edge | 1011 | True | e_at_limit |
 | TIC274676647.01_pg | T | 62.2 [62.2, 62.2] | 0.94 [0.91, 0.95] | – | – | – | – | 17 [17, 18] | 0.33 | – | 589 | 1306 / 1 / 4 | 0.50 | alias_ambiguous | 1702 | True | e_at_limit |
-| TIC193553960.01_pg | T | 71.3 [71.2, 71.4] | 0.45 [0.40, 0.50] | – | – | – | – | 30 [29, 30] | 0.33 | – | 581 | 2004 / 0 / 5 | 0.55 | gaia_acceleration;alias_ambiguous | 2055 | True | one_group |
+| TIC193553960.01_pg | T | 71.3 [71.2, 71.4] | 0.45 [0.40, 0.50] | – | – | – | – | 30 [29, 30] | 0.33 | – | 581 | 2004 / 0 / 5 | 0.55 | alias_ambiguous | 2055 | True | one_group |
 | TIC138543573.01_pg | T | 845.9 [836.3, 855.7] | 0.92 [0.87, 0.95] | – | – | – | – | 779 [684, 866] | 6.45 | – | 577 | 2375 / 6 / 1 | 0.57 |  | 1373 | True | e_at_limit;one_group |
 | TIC26568753.01_pg | A | 2595.7 [2576.2, 2604.7] | 0.46 [0.45, 0.48] | 2.97 [2.94, 3.00] | 51 [50, 51] | 172 [171, 173] | 1.19 [1.17, 1.22] | – | 1.11 | 10.2 [8.1, 11.9] | 577 | 0 / 27665 / 29 | 0.32 | beyond_gaia_baseline | 1506 | True | clean |
 | TIC160492551.01_pg | T | 162.2 [162.0, 162.4] | 0.92 [0.88, 0.94] | – | – | – | – | 231 [222, 241] | 6.42 | – | 574 | 904 / 3 / 5 | 0.26 | e_grid_edge | 1572 | True | e_at_limit |
@@ -1964,14 +1962,14 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC98337456.01_gaia | G | 375.9 [375.0, 376.8] | 0.38 [0.33, 0.41] | 2.17 [2.14, 2.22] | 89 [88, 90] | 40 [37, 44] | 0.40 [0.39, 0.41] | – | 0.34 | 7.1 [6.6, 7.5] | 455 | – / 8647 / 225 | 0.28 | gaia_scan_alias | 2090 | True | clean |
 | TIC156091346.01_pg | A | 257.3 [257.2, 257.4] | 0.55 [0.55, 0.56] | 0.43 [0.42, 0.44] | 93 [91, 95] | 110 [108, 111] | 1.02 [0.98, 1.06] | – | 1.04 | 25.7 [25.6, 25.9] | 452 | 1 / 1935 / 41354 | 0.23 |  | 2139 | True | clean |
 | TIC44797681.01_pg | B | 853.7 [851.9, 855.4] | 0.18 [0.16, 0.20] | 1.07 [1.06, 1.08] | 110 [109, 111] | 31 [30, 31] | 0.68 [0.67, 0.69] | – | – | – | 449 | 3 / 17491 / 1 | 0.21 |  | 2248 | True | clean |
-| TIC382512330.01_pg | T | 586.8 [578.5, 593.3] | 0.92 [0.86, 0.94] | – | – | – | – | 199 [186, 211] | 1.50 | – | 449 | 571 / 4 / 0 | 0.14 | e_grid_edge;gaia_acceleration | 715 | True | e_at_limit |
+| TIC382512330.01_pg | T | 586.8 [578.5, 593.3] | 0.92 [0.86, 0.94] | – | – | – | – | 199 [186, 211] | 1.50 | – | 449 | 571 / 4 / 0 | 0.14 | e_grid_edge | 715 | True | e_at_limit |
 | TIC293081694.01_pg | T | 352.8 [351.1, 353.9] | 0.93 [0.90, 0.94] | – | – | – | – | 10516 [9615, 11482] | 1000.00 | – | 447 | 1570 / 10 / 4 | 0.28 | alias_ambiguous | 1704 | True | e_at_limit |
 | TIC18534775.01_pg | T | 194.9 [193.2, 196.5] | 0.24 [0.15, 0.40] | – | – | – | – | 47 [40, 52] | 0.22 | – | 446 | 978 / – / 5 | 0.80 | alias_ambiguous | 560 | False | not_converged;one_group |
 | TIC139419658.01_pg | A | 1441.6 [1422.3, 1462.7] | 0.81 [0.78, 0.83] | 1.89 [1.79, 2.03] | 54 [52, 56] | 113 [111, 115] | 0.69 [0.64, 0.75] | – | 2.32 | 28.4 [26.3, 31.1] | 446 | 4 / 12173 / 12038 | 0.33 |  | 1809 | True | clean |
 | TIC139419658.01_gaia | G | 1442.3 [1424.7, 1465.4] | 0.81 [0.78, 0.84] | 1.91 [1.79, 2.07] | 54 [52, 57] | 113 [111, 115] | 0.70 [0.65, 0.76] | – | 2.31 | 28.5 [26.5, 31.7] | 446 | 4 / 12173 / 12035 | 0.33 |  | 2181 | True | clean |
 | TIC95778110.01_pg | A | 982.7 [981.1, 984.3] | 0.73 [0.70, 0.76] | 3.34 [3.26, 3.40] | 103 [102, 104] | 8 [8, 9] | 0.35 [0.34, 0.36] | – | 0.47 | 9.1 [8.3, 10.5] | 445 | 3 / 15190 / 573 | 0.30 |  | 2328 | True | clean |
 | TIC284925600.01_pg | T | 7.5 [7.5, 7.5] | 0.04 [0.01, 0.10] | – | – | – | – | 219 [214, 225] | 204.91 | – | 438 | 1674 / 2 / 2 | 0.23 |  | 1909 | True | clean |
-| TIC288391801.01_pg | T | 421.1 [420.1, 421.7] | 0.94 [0.93, 0.95] | – | – | – | – | 21 [20, 22] | 0.09 | – | 435 | 529 / 2 / 1 | 0.43 | e_grid_edge;gaia_acceleration | 1498 | True | e_at_limit |
+| TIC288391801.01_pg | T | 421.1 [420.1, 421.7] | 0.94 [0.93, 0.95] | – | – | – | – | 21 [20, 22] | 0.09 | – | 435 | 529 / 2 / 1 | 0.43 | e_grid_edge | 1498 | True | e_at_limit |
 | TIC337370789.01_pg | A | 259.7 [259.5, 259.9] | 0.19 [0.17, 0.20] | 0.79 [0.78, 0.80] | 147 [146, 148] | 105 [102, 108] | 0.51 [0.51, 0.52] | – | 0.30 | 5.9 [5.1, 6.5] | 434 | 1 / 19189 / 91 | 0.37 |  | 2088 | True | clean |
 | TIC30382918.01_pg | T | 636.9 [634.0, 639.6] | 0.93 [0.86, 0.94] | – | – | – | – | 445 [363, 548] | 1.48 | – | 432 | 854 / 22 / 2 | 0.41 | e_grid_edge | 591 | False | not_converged;e_at_limit |
 | TIC268299560.01_gaia | G | 8037.7 [6956.7, 8713.1] | 0.54 [0.49, 0.56] | 2.79 [2.47, 3.02] | 42 [39, 45] | 128 [124, 132] | 0.81 [0.78, 0.85] | – | – | – | 431 | 1 / 19879 / 3 | 0.24 | beyond_gaia_baseline | 1536 | True | clean |
@@ -1984,7 +1982,7 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC377390037.01_pg | B | 1718.8 [1697.0, 1737.0] | 0.86 [0.80, 0.90] | 3.68 [3.46, 3.87] | 115 [112, 120] | 8 [5, 9] | 0.33 [0.31, 0.35] | – | – | – | 418 | 3 / 27621 / 2 | 0.41 |  | 2134 | True | e_at_limit |
 | TIC150388753.01_pg | A | 995.4 [994.4, 996.6] | 0.08 [0.07, 0.08] | 4.18 [4.17, 4.20] | 125 [125, 126] | 90 [90, 91] | 0.90 [0.90, 0.91] | – | 0.59 | 4.6 [4.0, 5.1] | 417 | 13 / 117405 / 77 | 0.37 |  | 2158 | True | clean |
 | TIC158979332.01_gaia | G | 2957.4 [2758.1, 3077.6] | 0.49 [0.48, 0.51] | 10.32 [9.12, 11.09] | 56 [54, 59] | 107 [104, 111] | 0.57 [0.52, 0.62] | – | – | – | 416 | 0 / 64276 / 0 | 0.40 |  | 1689 | True | clean |
-| TIC188594653.01_pg | T | 110.5 [110.4, 110.6] | 0.81 [0.74, 0.91] | – | – | – | – | 74 [67, 83] | 0.79 | – | 415 | 1100 / 7 / 1 | 0.61 | gaia_acceleration;alias_ambiguous | 1815 | True | one_group |
+| TIC188594653.01_pg | T | 110.5 [110.4, 110.6] | 0.81 [0.74, 0.91] | – | – | – | – | 74 [67, 83] | 0.79 | – | 415 | 1100 / 7 / 1 | 0.61 | alias_ambiguous | 1815 | True | one_group |
 | TIC142148228.01_gaia | G | 1856.9 [1839.6, 1874.0] | 0.51 [0.50, 0.51] | 11.15 [11.05, 11.25] | 76 [76, 76] | 80 [80, 80] | 1.40 [1.39, 1.41] | – | 1.93 | 14.7 [13.2, 16.4] | 414 | 22 / 318008 / 87 | 0.32 |  | 2140 | True | clean |
 | TIC219739347.01_pg | T | 795.9 [768.2, 838.3] | 0.66 [0.22, 0.93] | – | – | – | – | 36 [28, 50] | 0.05 | – | 412 | 541 / 2 / 1 | 0.16 |  | 772 | True | clean |
 | TIC396134795.01_pg | A | 1425.1 [1421.1, 1429.1] | 0.16 [0.15, 0.17] | 2.85 [2.84, 2.87] | 108 [107, 108] | 137 [137, 138] | 0.94 [0.92, 0.94] | – | 0.94 | 8.0 [7.7, 8.3] | 411 | 5 / 55753 / 723 | 0.52 |  | 1923 | True | one_group |
@@ -2007,7 +2005,7 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC57232909.01_gaia | G | 4424.4 [4186.9, 4565.6] | 0.57 [0.55, 0.58] | 3.58 [3.36, 3.79] | 29 [26, 32] | 47 [40, 53] | 0.16 [0.16, 0.17] | – | – | – | 389 | 8 / 19122 / 7 | 0.38 | e_grid_edge | 1483 | True | clean |
 | TIC286338346.01_pg | T | 28.8 [28.8, 28.8] | 0.45 [0.35, 0.54] | – | – | – | – | 32 [31, 34] | 0.69 | – | 388 | 1108 / 7 / 6 | 0.88 | alias_ambiguous | 2021 | True | one_group |
 | TIC259671983.01_pg | B | 1434.9 [1415.0, 1461.0] | 0.85 [0.83, 0.88] | 1.50 [1.40, 1.63] | 125 [122, 127] | 101 [100, 103] | 1.39 [1.28, 1.52] | – | – | – | 387 | 15 / 12761 / 2 | 0.33 | e_grid_edge | 1998 | True | e_at_limit |
-| TIC137975907.01_pg | T | 492.6 [489.3, 496.1] | 0.94 [0.91, 0.95] | – | – | – | – | 241 [231, 250] | 0.98 | – | 387 | 1019 / 2 / 5 | 0.37 | e_grid_edge;gaia_acceleration;alias_ambiguous | 1473 | True | e_at_limit |
+| TIC137975907.01_pg | T | 492.6 [489.3, 496.1] | 0.94 [0.91, 0.95] | – | – | – | – | 241 [231, 250] | 0.98 | – | 387 | 1019 / 2 / 5 | 0.37 | e_grid_edge;alias_ambiguous | 1473 | True | e_at_limit |
 | TIC47309500.01_pg | T | 621.8 [620.3, 623.0] | 0.94 [0.92, 0.95] | – | – | – | – | 64 [61, 68] | 0.39 | – | 387 | 682 / 4 / 20 | 0.96 | e_grid_edge;alias_ambiguous | 1768 | True | e_at_limit;one_group |
 | TIC436592342.01_pg | T | 1792.5 [1784.5, 1797.9] | 0.68 [0.64, 0.72] | – | – | – | – | 255 [250, 261] | 0.28 | – | 386 | 8514 / – / 9 | 0.29 |  | 2064 | True | clean |
 | TIC396486931.01_pg | T | 577.4 [574.5, 580.0] | 0.54 [0.49, 0.59] | – | – | – | – | 333 [313, 353] | 1.14 | 15.4 [13.9, 16.9] | 385 | 600 / – / 256 | 0.39 | alias_ambiguous | 1888 | True | clean |
@@ -2078,7 +2076,7 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC2353789.01_gaia | G | 1941.5 [1790.1, 2018.5] | 0.48 [0.43, 0.53] | 0.45 [0.41, 0.47] | 99 [97, 101] | 178 [177, 180] | 0.21 [0.20, 0.22] | – | – | – | 295 | 13 / 1549 / 5 | 0.27 |  | 898 | True | clean |
 | TIC2353789.01_pg | B | 2174.8 [1959.6, 2372.8] | 0.52 [0.46, 0.56] | 0.50 [0.45, 0.55] | 98 [97, 100] | 177 [176, 179] | 0.22 [0.21, 0.23] | – | – | – | 293 | 14 / 1529 / 6 | 0.27 |  | 678 | True | clean |
 | TIC93053299.01_gaia | G | 2157.0 [2080.2, 2242.4] | 0.63 [0.60, 0.66] | 2.00 [1.96, 2.04] | 99 [98, 100] | 101 [100, 101] | 0.66 [0.65, 0.67] | – | – | – | 293 | 8 / 16960 / 9 | 0.26 | e_grid_edge;alias_ambiguous | 1684 | True | clean |
-| TIC402065927.01_pg | T | 535.8 [534.0, 537.4] | 0.69 [0.65, 0.73] | – | – | – | – | 142 [133, 150] | 0.65 | – | 293 | 520 / 1 / 1 | 0.91 | gaia_acceleration;alias_ambiguous | 2138 | True | one_group |
+| TIC402065927.01_pg | T | 535.8 [534.0, 537.4] | 0.69 [0.65, 0.73] | – | – | – | – | 142 [133, 150] | 0.65 | – | 293 | 520 / 1 / 1 | 0.91 | alias_ambiguous | 2138 | True | one_group |
 | TIC129810365.01_gaia | G | 4586.1 [4273.5, 4717.1] | 0.58 [0.52, 0.77] | 31.21 [22.28, 73.87] | 119 [105, 125] | 117 [113, 121] | 0.84 [0.56, 3.15] | – | – | – | 292 | 15 / 33902 / 0 | 0.28 |  | 1196 | True | clean |
 | TIC290170195.01_gaia | G | 6930.8 [6068.2, 7562.5] | 0.93 [0.92, 0.94] | 23.43 [21.21, 25.13] | 79 [78, 80] | 61 [61, 62] | 1.45 [1.42, 1.48] | – | 1.55 | 18.5 [15.2, 23.4] | 292 | – / 28604 / 94 | 0.70 | alias_ambiguous | 927 | True | e_at_limit;one_group |
 | TIC394596952.01_pg | T | 142.7 [142.5, 143.3] | 0.91 [0.81, 0.94] | – | – | – | – | 477 [423, 528] | 34.75 | – | 288 | 686 / 6 / 2 | 0.67 | alias_ambiguous | 612 | False | not_converged;e_at_limit;one_group |
@@ -2136,7 +2134,7 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC164883253.01_pg | T | 116.5 [116.3, 116.8] | 0.84 [0.72, 0.92] | – | – | – | – | 57 [53, 61] | 0.60 | – | 218 | 291 / – / 0 | 0.38 | alias_ambiguous | 1561 | True | clean |
 | TIC197933923.01_gaia | G | 706.4 [705.5, 707.1] | 0.66 [0.65, 0.69] | 3.17 [3.12, 3.23] | 106 [105, 106] | 103 [102, 103] | 0.59 [0.58, 0.60] | 94 [82, 105] | 0.28 | – | 217 | 60 / 19861 / 4 | 0.36 | alias_ambiguous | 2104 | True | clean |
 | TIC352954787.01_pg | T | 308.3 [304.8, 310.9] | 0.84 [0.78, 0.89] | – | – | – | – | 1682 [1591, 1768] | 311.88 | – | 216 | 750 / 8 / 1 | 0.75 | e_grid_edge;alias_ambiguous | 780 | True | one_group |
-| TIC335265326.01_pg | A | 530.3 [523.9, 535.5] | 0.92 [0.85, 0.94] | – | – | – | – | 532 [452, 610] | 18.33 | – | 216 | 698 / 8 / 3 | 0.42 | e_grid_edge;gaia_acceleration;alias_ambiguous | 477 | False | not_converged;e_at_limit |
+| TIC335265326.01_pg | A | 530.3 [523.9, 535.5] | 0.92 [0.85, 0.94] | – | – | – | – | 532 [452, 610] | 18.33 | – | 216 | 698 / 8 / 3 | 0.42 | e_grid_edge;alias_ambiguous | 477 | False | not_converged;e_at_limit |
 | TIC304458680.01_pg | B | 546.0 [544.7, 547.7] | 0.25 [0.22, 0.28] | 1.06 [1.05, 1.08] | 101 [100, 102] | 61 [60, 62] | 0.86 [0.84, 0.88] | – | – | – | 214 | 4 / 5611 / 5 | 0.27 |  | 2149 | True | clean |
 | TIC317470793.01_pg | T | 46.9 [46.9, 46.9] | 0.93 [0.90, 0.95] | – | – | – | – | 21 [19, 22] | 0.89 | – | 214 | 319 / 7 / 1 | 0.36 | e_grid_edge | 1844 | True | e_at_limit |
 | TIC254039358.01_pg | B | 1360.7 [1347.4, 1374.0] | 0.89 [0.86, 0.93] | 1.99 [1.80, 2.28] | 104 [101, 107] | 57 [54, 61] | 0.24 [0.21, 0.27] | – | 0.61 | 12.8 [11.3, 21.8] | 212 | – / 803 / 1286 | 0.80 |  | 2102 | True | e_at_limit;one_group |
@@ -2148,11 +2146,11 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC270491862.01_pg | T | 85.9 [85.8, 86.0] | 0.93 [0.91, 0.95] | – | – | – | – | 22 [20, 23] | 0.30 | – | 208 | 276 / 2 / 2 | 0.33 | e_grid_edge | 1192 | True | e_at_limit |
 | TIC164677806.01_pg | B | 1896.3 [1750.1, 2036.2] | 0.52 [0.48, 0.55] | 0.70 [0.64, 0.76] | 94 [93, 95] | 122 [121, 123] | 0.38 [0.36, 0.40] | – | – | – | 208 | – / 2985 / 0 | 0.18 |  | 1667 | True | clean |
 | TIC164677806.01_gaia | G | 2000.6 [1774.7, 2175.7] | 0.53 [0.49, 0.56] | 0.74 [0.65, 0.81] | 94 [93, 95] | 122 [121, 123] | 0.39 [0.36, 0.41] | – | – | – | 207 | – / 2967 / 0 | 0.18 |  | 1425 | True | clean |
-| TIC313142195.01_pg | A | 8.3 [8.3, 8.3] | 0.05 [0.03, 0.06] | – | – | – | – | – | 0.79 | 40.2 [39.7, 40.7] | 207 | 2 / 21 / 9684 | 0.29 | gaia_acceleration | 2083 | True | clean |
+| TIC313142195.01_pg | A | 8.3 [8.3, 8.3] | 0.05 [0.03, 0.06] | – | – | – | – | – | 0.79 | 40.2 [39.7, 40.7] | 207 | 2 / 21 / 9684 | 0.29 |  | 2083 | True | clean |
 | TIC370960295.01_pg | B | 285.0 [284.7, 285.4] | 0.47 [0.44, 0.50] | 1.46 [1.42, 1.50] | 52 [50, 55] | 135 [133, 137] | 0.82 [0.79, 0.84] | – | – | – | 206 | 14 / 7946 / 1 | 0.34 |  | 2491 | True | clean |
 | TIC371066950.01_pg | T | 85.9 [85.7, 86.0] | 0.32 [0.21, 0.43] | – | – | – | – | 96 [91, 101] | 2.29 | – | 205 | 413 / 1 / 4 | 0.63 |  | 1676 | True | one_group |
 | TIC306578324.01_pg | T | 900.6 [894.3, 910.8] | 0.93 [0.90, 0.95] | – | – | – | – | 111 [104, 117] | 0.76 | – | 204 | 260 / 2 / 8 | 0.21 | e_grid_edge | 1106 | True | e_at_limit |
-| TIC401889117.01_pg | A | 2128.3 [2113.7, 2136.8] | 0.95 [0.94, 0.95] | 1.09 [0.85, 1.49] | 87 [76, 97] | 24 [16, 34] | 0.08 [0.06, 0.12] | – | 4.65 | 67.7 [62.4, 73.7] | 203 | 24 / 648 / 281 | 0.98 | beyond_gaia_baseline;gaia_acceleration | 882 | True | e_at_limit;one_group |
+| TIC401889117.01_pg | A | 2128.3 [2113.7, 2136.8] | 0.95 [0.94, 0.95] | 1.09 [0.85, 1.49] | 87 [76, 97] | 24 [16, 34] | 0.08 [0.06, 0.12] | – | 4.65 | 67.7 [62.4, 73.7] | 203 | 24 / 648 / 281 | 0.98 | beyond_gaia_baseline | 882 | True | e_at_limit;one_group |
 | TIC253781040.01_pg | B | 621.1 [620.3, 621.9] | 0.34 [0.33, 0.35] | 1.14 [1.13, 1.16] | 164 [161, 167] | 50 [40, 59] | 0.59 [0.59, 0.60] | – | – | – | 203 | 0 / 48115 / 9 | 0.28 |  | 2025 | True | clean |
 | TIC370101325.01_pg | T | 3157.3 [3004.8, 3229.5] | 0.25 [0.07, 0.88] | – | – | – | – | 69 [55, 97] | 0.06 | – | 202 | 251 / 5 / 3 | 0.12 | beyond_gaia_baseline | 577 | False | not_converged |
 | TIC183469904.01_pg | A | 326.6 [325.7, 327.4] | 0.44 [0.40, 0.48] | 0.38 [0.36, 0.39] | 62 [60, 64] | 146 [144, 149] | 1.33 [1.28, 1.38] | – | 1.12 | 11.3 [9.0, 13.1] | 200 | 2 / 2179 / 28 | 0.29 |  | 2160 | True | clean |
@@ -2176,7 +2174,7 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC471013508.01_pg | A | 2101.8 [1950.0, 2400.8] | 0.36 [0.28, 0.46] | 0.77 [0.73, 0.83] | 78 [76, 79] | 31 [30, 32] | 1.23 [1.20, 1.27] | – | – | – | 187 | 23 / 3650 / 7 | 0.25 | beyond_gaia_baseline | 1050 | True | clean |
 | TIC160425283.01_pg | T | 46.7 [46.7, 46.7] | 0.94 [0.92, 0.95] | – | – | – | – | 91 [83, 97] | 6.39 | – | 187 | 238 / 3 / – | 0.49 | e_grid_edge;alias_ambiguous | 1648 | True | e_at_limit |
 | TIC163965682.01_gaia | G | 873.2 [867.5, 878.5] | 0.70 [0.65, 0.76] | 0.81 [0.77, 0.87] | 28 [22, 33] | 132 [112, 154] | 0.15 [0.14, 0.16] | – | – | – | 187 | 10 / 1503 / 6 | 0.29 |  | 2072 | True | clean |
-| TIC198457457.01_pg | T | 537.6 [530.2, 546.2] | 0.26 [0.07, 0.90] | – | – | – | – | 10 [10, 13] | 0.03 | – | 186 | 233 / 3 / 18 | 0.13 | gaia_acceleration | 759 | True | clean |
+| TIC198457457.01_pg | T | 537.6 [530.2, 546.2] | 0.26 [0.07, 0.90] | – | – | – | – | 10 [10, 13] | 0.03 | – | 186 | 233 / 3 / 18 | 0.13 |  | 759 | True | clean |
 | TIC283677584.01_gaia | G | 4247.6 [4170.9, 4953.9] | 0.52 [0.50, 0.54] | 12.85 [10.81, 16.21] | 49 [45, 54] | 18 [15, 21] | 0.60 [0.50, 0.76] | – | – | – | 185 | 11 / 12706 / 2 | 0.25 |  | 463 | False | not_converged |
 | TIC369334982.01_pg | B | 2143.0 [1885.6, 2312.1] | 0.25 [0.18, 0.31] | 1.91 [1.64, 2.15] | 101 [100, 102] | 70 [68, 72] | 0.05 [0.05, 0.05] | – | – | – | 185 | 11 / 1617 / 3 | 0.22 |  | 1668 | True | clean |
 | TIC198008281.01_pg | A | 138.2 [138.0, 138.3] | 0.37 [0.32, 0.42] | 0.63 [0.61, 0.65] | 126 [124, 129] | 73 [70, 76] | 0.36 [0.35, 0.38] | – | 0.27 | 5.9 [5.5, 6.3] | 184 | – / 1798 / 280 | 0.30 |  | 2176 | True | clean |
@@ -2190,7 +2188,7 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC273778807.01_gaia | G | 2455.8 [2299.4, 2636.8] | 0.85 [0.80, 0.92] | 0.96 [0.86, 1.17] | 35 [28, 43] | 98 [80, 121] | 0.47 [0.43, 0.61] | – | – | – | 177 | 13 / 4311 / 1 | 0.25 | e_grid_edge;beyond_gaia_baseline | 1618 | True | e_at_limit |
 | TIC382069435.01_pg | T | 562.8 [558.0, 567.6] | 0.54 [0.39, 0.75] | – | – | – | – | 772 [721, 827] | 3.29 | 114.8 [70.2, 197.6] | 176 | 253 / 8 / 39 | 0.91 |  | 1815 | True | one_group |
 | TIC284364590.01_gaia | G | 2877.3 [2748.7, 2927.7] | 0.91 [0.64, 0.94] | 5.70 [1.76, 9.53] | 70 [56, 79] | 126 [82, 173] | 2.02 [0.47, 4.63] | – | – | – | 175 | 14 / 3420 / 7 | 0.28 |  | 580 | False | not_converged;e_at_limit |
-| TIC376067182.01_pg | B | 27.1 [27.1, 27.2] | 0.88 [0.70, 0.94] | 2.31 [1.76, 2.99] | 95 [91, 100] | 39 [32, 46] | 36.77 [18.41, 78.24] | – | – | – | 173 | 2 / 386 / 12 | 0.33 | gaia_acceleration | 708 | True | e_at_limit |
+| TIC376067182.01_pg | B | 27.1 [27.1, 27.2] | 0.88 [0.70, 0.94] | 2.31 [1.76, 2.99] | 95 [91, 100] | 39 [32, 46] | 36.77 [18.41, 78.24] | – | – | – | 173 | 2 / 386 / 12 | 0.33 |  | 708 | True | e_at_limit |
 | TIC182894226.01_pg | T | 100.6 [100.5, 100.7] | 0.83 [0.49, 0.93] | – | – | – | – | 139 [95, 162] | 1.58 | – | 171 | 356 / – / 15 | 0.59 | alias_ambiguous | 751 | True | one_group |
 | TIC207384197.01_pg | T | 100.8 [100.7, 100.9] | 0.93 [0.88, 0.94] | – | – | – | – | 20 [18, 21] | 0.23 | – | 171 | 274 / 2 / 5 | 0.47 | e_grid_edge;alias_ambiguous | 1291 | True | e_at_limit |
 | TIC288778712.01_pg | T | 242.1 [241.6, 242.6] | 0.93 [0.90, 0.95] | – | – | – | – | 29 [26, 31] | 0.20 | – | 171 | 260 / 1 / 2 | 0.56 | e_grid_edge;alias_ambiguous | 1242 | True | e_at_limit;one_group |
@@ -2273,7 +2271,7 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC198109209.01_gaia | G | 2292.8 [2237.2, 2330.5] | 0.83 [0.73, 0.92] | 1.22 [0.99, 1.68] | 93 [91, 95] | 76 [73, 78] | 0.41 [0.33, 0.60] | – | – | – | 115 | 7 / 1256 / 1 | 0.22 |  | 923 | True | clean |
 | TIC198109209.01_pg | B | 1880.6 [1737.2, 2028.6] | 0.81 [0.65, 0.91] | 1.06 [0.81, 1.56] | 93 [91, 95] | 75 [72, 78] | 0.41 [0.31, 0.63] | – | – | – | 114 | 8 / 1235 / 1 | 0.22 |  | 1455 | True | clean |
 | TIC153834085.01_gaia | G | 39.7 [39.7, 39.7] | 0.73 [0.72, 0.74] | 0.08 [0.07, 0.09] | 94 [87, 100] | 38 [30, 48] | 0.07 [0.06, 0.08] | – | 0.87 | 44.0 [43.1, 44.9] | 112 | 1 / 32 / 2677 | 0.34 |  | 2463 | True | clean |
-| TIC233233639.01_pg | T | 694.2 [682.7, 709.0] | 0.88 [0.70, 0.94] | – | – | – | – | 22 [20, 25] | 0.08 | – | 111 | 155 / 2 / 2 | 0.19 | gaia_acceleration | 1283 | True | e_at_limit |
+| TIC233233639.01_pg | T | 694.2 [682.7, 709.0] | 0.88 [0.70, 0.94] | – | – | – | – | 22 [20, 25] | 0.08 | – | 111 | 155 / 2 / 2 | 0.19 |  | 1283 | True | e_at_limit |
 | TIC357372327.01_pg | T | 749.2 [739.5, 756.7] | 0.94 [0.91, 0.95] | – | – | – | – | 29 [24, 139] | 0.15 | – | 110 | 173 / 4 / 6 | 0.72 | e_grid_edge;alias_ambiguous | 334 | False | not_converged;e_at_limit;one_group |
 | TIC270622440.01_pg | B | 20.2 [20.2, 20.2] | 0.61 [0.20, 0.91] | 0.26 [0.21, 0.46] | 38 [27, 50] | 77 [24, 119] | 1.73 [1.34, 3.42] | – | – | – | 110 | 1 / 385 / 7 | 0.30 |  | 1319 | True | clean |
 | TIC204327008.01_pg | T | 160.2 [158.2, 161.3] | 0.59 [0.42, 0.79] | – | – | – | – | 71 [52, 85] | 0.47 | – | 109 | 188 / 6 / 8 | 0.46 | alias_ambiguous | 519 | False | not_converged |
@@ -2307,8 +2305,8 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC270665642.01_pg | T | 209.1 [208.2, 210.1] | 0.68 [0.57, 0.83] | – | – | – | – | 86 [78, 97] | 0.92 | – | 94 | 156 / 9 / 4 | 0.37 |  | 1678 | True | clean |
 | TIC327121759.01_gaia | G | 2369.4 [2295.8, 2403.7] | 0.93 [0.88, 0.95] | 2.10 [1.36, 2.90] | 99 [96, 104] | 6 [177, 22] | 1.17 [0.68, 1.79] | – | – | – | 93 | 3 / 292 / 2 | 0.26 | gaia_scan_alias | 780 | True | e_at_limit |
 | TIC198410119.01_pg | T | 311.9 [310.2, 313.4] | 0.46 [0.16, 0.75] | – | – | – | – | 43 [39, 47] | 0.15 | – | 93 | 136 / 2 / 0 | 0.20 |  | 1712 | True | clean |
-| TIC445181450.01_pg | T | 558.1 [550.6, 565.8] | 0.91 [0.79, 0.94] | – | – | – | – | 2623 [1858, 3567] | 98.51 | 73.0 [36.4, 187.9] | 92 | 492 / 8 / 49 | 0.61 | e_grid_edge;gaia_acceleration;alias_ambiguous | 832 | True | e_at_limit;one_group |
-| TIC258923466.01_pg | T | 543.5 [537.1, 549.9] | 0.93 [0.90, 0.95] | – | – | – | – | 84 [77, 92] | 0.60 | – | 90 | 140 / 5 / 1 | 0.12 | e_grid_edge;gaia_acceleration | 788 | True | e_at_limit |
+| TIC445181450.01_pg | T | 558.1 [550.6, 565.8] | 0.91 [0.79, 0.94] | – | – | – | – | 2623 [1858, 3567] | 98.51 | 73.0 [36.4, 187.9] | 92 | 492 / 8 / 49 | 0.61 | e_grid_edge;alias_ambiguous | 832 | True | e_at_limit;one_group |
+| TIC258923466.01_pg | T | 543.5 [537.1, 549.9] | 0.93 [0.90, 0.95] | – | – | – | – | 84 [77, 92] | 0.60 | – | 90 | 140 / 5 / 1 | 0.12 | e_grid_edge | 788 | True | e_at_limit |
 | TIC365034219.01_pg | T | 319.8 [315.0, 325.3] | 0.44 [0.19, 0.62] | – | – | – | – | 118 [102, 135] | 0.51 | – | 90 | 131 / 10 / 10 | 0.62 |  | 907 | True | one_group |
 | TIC342332827.01_pg | B | 960.2 [947.4, 973.8] | 0.26 [0.13, 0.43] | 0.33 [0.30, 0.36] | 103 [99, 107] | 111 [108, 115] | 1.26 [1.12, 1.43] | – | – | – | 89 | 7 / 487 / – | 0.38 |  | 1586 | True | clean |
 | TIC353894978.01_pg | T | 311.8 [310.3, 313.5] | 0.91 [0.78, 0.94] | – | – | – | – | 14 [13, 15] | 0.13 | – | 88 | 133 / 12 / 0 | 0.13 | e_grid_edge | 996 | True | e_at_limit |
@@ -2316,7 +2314,7 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC32050581.01_pg | T | 192.9 [192.4, 193.4] | 0.92 [0.84, 0.94] | – | – | – | – | 173 [155, 189] | 1.16 | – | 88 | 134 / 14 / 5 | 0.21 | e_grid_edge | 921 | True | e_at_limit |
 | TIC425206121.01_pg | B | 110.8 [107.4, 116.3] | 0.91 [0.72, 0.94] | – | – | – | – | – | 1.35 | 54.8 [10.9, 273.5] | 87 | – / 22 / 592642 | 0.51 | e_grid_edge;alias_ambiguous | 326 | False | not_converged;e_at_limit;one_group |
 | TIC118271404.01_gaia | G | 9.4 [9.4, 9.4] | 0.14 [0.10, 0.19] | – | – | – | – | – | 0.96 | 51.0 [50.1, 53.6] | 87 | 3 / 17 / 17068 | 0.40 | e_grid_edge;gaia_acceleration;alias_ambiguous | 732 | True | clean |
-| TIC140066660.01_pg | T | 16.4 [16.4, 16.4] | 0.48 [0.18, 0.85] | – | – | – | – | 5112 [4631, 5651] | 1000.00 | – | 87 | 151 / 8 / 9 | 0.34 | gaia_acceleration;alias_ambiguous | 1619 | True | clean |
+| TIC140066660.01_pg | T | 16.4 [16.4, 16.4] | 0.48 [0.18, 0.85] | – | – | – | – | 5112 [4631, 5651] | 1000.00 | – | 87 | 151 / 8 / 9 | 0.34 | alias_ambiguous | 1619 | True | clean |
 | TIC143171265.01_pg | B | 167.5 [166.7, 168.6] | 0.31 [0.15, 0.47] | 0.21 [0.19, 0.24] | 90 [87, 93] | 5 [2, 8] | 0.14 [0.13, 0.16] | – | 0.10 | 2.1 [1.8, 2.6] | 86 | 0 / 227 / 109 | 0.32 |  | 1588 | True | clean |
 | TIC254258206.01_pg | B | 41.0 [40.9, 41.0] | 0.91 [0.76, 0.94] | 1.65 [1.11, 2.42] | 101 [89, 132] | 147 [139, 162] | 190.91 [54.81, 557.09] | – | – | – | 86 | – / 684 / 1 | 0.41 | alias_ambiguous | 591 | False | not_converged;e_at_limit |
 | TIC2236015.01_gaia | G | 2358.5 [2289.5, 2392.1] | 0.93 [0.86, 0.95] | 7.44 [4.55, 9.83] | 86 [83, 88] | 150 [140, 162] | 1.00 [0.58, 1.35] | – | – | – | 86 | 2 / 403 / 1 | 0.33 | gaia_scan_alias;e_grid_edge | 862 | True | e_at_limit |
@@ -2334,11 +2332,11 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC293954660.01_pg | T | 429.6 [425.8, 435.2] | 0.93 [0.86, 0.94] | – | – | – | – | 24 [18, 30] | 0.11 | – | 78 | 137 / 20 / – | 0.45 | e_grid_edge | 541 | False | not_converged;e_at_limit |
 | TIC391927558.01_pg | T | 1203.5 [1196.7, 1210.3] | 0.92 [0.85, 0.94] | – | – | – | – | 34 [28, 39] | 0.07 | – | 78 | 120 / 21 / – | 0.13 | e_grid_edge | 1700 | True | e_at_limit |
 | TIC287174076.01_pg | T | 192.3 [191.5, 193.4] | 0.13 [0.04, 0.30] | – | – | – | – | 102 [76, 127] | 0.52 | – | 76 | 125 / – / 2 | 0.61 | alias_ambiguous | 1322 | True | one_group |
-| TIC1400770435.01_pg | B | 99.5 [99.3, 99.8] | 0.38 [0.25, 0.53] | 1.93 [1.71, 2.20] | 38 [31, 45] | 163 [151, 178] | 1.22 [1.04, 1.47] | – | – | – | 75 | 1 / 200 / 3 | 0.27 | gaia_acceleration;alias_ambiguous | 1554 | True | clean |
+| TIC1400770435.01_pg | B | 99.5 [99.3, 99.8] | 0.38 [0.25, 0.53] | 1.93 [1.71, 2.20] | 38 [31, 45] | 163 [151, 178] | 1.22 [1.04, 1.47] | – | – | – | 75 | 1 / 200 / 3 | 0.27 | alias_ambiguous | 1554 | True | clean |
 | TIC376023519.01_pg | T | 712.2 [700.5, 758.9] | 0.87 [0.34, 0.94] | – | – | – | – | 74 [58, 139] | 0.14 | – | 75 | 115 / 5 / 17 | 0.34 | alias_ambiguous | 484 | False | not_converged;e_at_limit |
 | TIC388431711.01_pg | B | 156.2 [155.6, 156.8] | 0.60 [0.33, 0.91] | 0.19 [0.15, 0.35] | 59 [47, 71] | 95 [85, 103] | 0.94 [0.71, 1.96] | – | – | – | 75 | 0 / 198 / 3 | 0.19 |  | 1451 | True | clean |
 | TIC219882262.01_pg | T | 819.5 [801.9, 834.4] | 0.86 [0.58, 0.94] | – | – | – | – | 308 [252, 367] | 0.91 | – | 74 | 115 / 2 / 1 | 0.16 |  | 789 | True | e_at_limit |
-| TIC268766053.01_pg | B | 1838.7 [1797.7, 1858.9] | 0.93 [0.86, 0.95] | 0.37 [0.30, 0.43] | 95 [91, 100] | 4 [175, 13] | 0.03 [0.03, 0.04] | – | – | – | 73 | 3 / 212 / 0 | 0.38 | gaia_acceleration;alias_ambiguous | 1292 | True | e_at_limit |
+| TIC268766053.01_pg | B | 1838.7 [1797.7, 1858.9] | 0.93 [0.86, 0.95] | 0.37 [0.30, 0.43] | 95 [91, 100] | 4 [175, 13] | 0.03 [0.03, 0.04] | – | – | – | 73 | 3 / 212 / 0 | 0.38 | alias_ambiguous | 1292 | True | e_at_limit |
 | TIC445921773.01_pg | B | 13.5 [13.4, 13.5] | 0.92 [0.84, 0.94] | 0.56 [0.40, 0.69] | 84 [80, 87] | 110 [105, 117] | 1.20 [0.77, 1.62] | – | – | – | 73 | 1 / 191 / 18 | 0.26 | e_grid_edge | 457 | False | not_converged;e_at_limit |
 | TIC401309413.01_pg | T | 66.9 [66.8, 66.9] | 0.78 [0.60, 0.92] | – | – | – | – | 3316 [3023, 3647] | 1000.00 | – | 72 | 305 / 3 / 5 | 0.45 | alias_ambiguous | 1571 | True | clean |
 | TIC458842028.01_pg | B | 1178.6 [1149.1, 1332.3] | 0.80 [0.45, 0.93] | 0.13 [0.11, 0.17] | 87 [80, 93] | 25 [19, 30] | 0.04 [0.03, 0.05] | – | – | – | 72 | 1 / 167 / 1 | 0.35 |  | 444 | False | not_converged |
@@ -2347,13 +2345,13 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC28586609.01_pg | B | 44.2 [44.1, 44.3] | 0.92 [0.81, 0.94] | 1.23 [1.01, 1.53] | 81 [74, 87] | 109 [104, 115] | 14.49 [9.17, 24.84] | – | – | – | 72 | 5 / 222 / 2 | 0.36 | e_grid_edge | 550 | False | not_converged;e_at_limit |
 | TIC455790537.01_gaia | G | 615.4 [606.5, 623.3] | 0.30 [0.12, 0.50] | 0.21 [0.20, 0.24] | 90 [87, 93] | 147 [143, 150] | 0.53 [0.48, 0.59] | – | – | – | 71 | 23 / 203 / 1 | 0.25 | e_grid_edge;alias_ambiguous | 1825 | True | clean |
 | TIC407584737.01_pg | B | 2414.3 [2319.0, 2453.9] | 0.93 [0.88, 0.94] | 71.52 [48.52, 94.34] | 90 [87, 92] | 59 [43, 75] | 7.49 [3.61, 13.91] | – | – | – | 71 | 7 / 388 / 1 | 0.30 | alias_ambiguous | 927 | True | e_at_limit |
-| TIC34107676.01_pg | B | 13.5 [13.5, 13.5] | 0.93 [0.88, 0.94] | 0.88 [0.78, 1.12] | 81 [76, 86] | 10 [6, 17] | 149.07 [102.42, 277.80] | – | – | – | 70 | 5 / 355 / 2 | 0.37 | e_grid_edge;gaia_acceleration | 534 | False | not_converged;e_at_limit |
+| TIC34107676.01_pg | B | 13.5 [13.5, 13.5] | 0.93 [0.88, 0.94] | 0.88 [0.78, 1.12] | 81 [76, 86] | 10 [6, 17] | 149.07 [102.42, 277.80] | – | – | – | 70 | 5 / 355 / 2 | 0.37 | e_grid_edge | 534 | False | not_converged;e_at_limit |
 | TIC8669966.01_pg | B | 1138.5 [1086.0, 1207.4] | 0.92 [0.86, 0.94] | 1.49 [1.04, 1.84] | 67 [56, 74] | 87 [65, 103] | 0.25 [0.18, 0.31] | – | – | – | 70 | 0 / 273 / 7 | 0.25 | e_grid_edge;alias_ambiguous | 482 | False | not_converged;e_at_limit |
 | TIC75352949.01_pg | T | 93.3 [93.1, 93.8] | 0.43 [0.20, 0.83] | – | – | – | – | 172 [115, 222] | 2.18 | – | 70 | 137 / – / 16 | 0.85 | alias_ambiguous | 941 | True | one_group |
-| TIC291651765.01_pg | B | 3280.6 [3043.2, 3377.2] | 0.92 [0.87, 0.94] | 1.66 [0.78, 3.32] | 93 [84, 101] | 50 [26, 75] | 0.06 [0.03, 0.12] | – | – | – | 70 | 4 / 157 / 6 | 0.30 | beyond_gaia_baseline;gaia_acceleration | 343 | False | not_converged;e_at_limit |
+| TIC291651765.01_pg | B | 3280.6 [3043.2, 3377.2] | 0.92 [0.87, 0.94] | 1.66 [0.78, 3.32] | 93 [84, 101] | 50 [26, 75] | 0.06 [0.03, 0.12] | – | – | – | 70 | 4 / 157 / 6 | 0.30 | beyond_gaia_baseline | 343 | False | not_converged;e_at_limit |
 | TIC419994778.01_gaia | G | 5.9 [5.9, 5.9] | 0.05 [0.02, 0.10] | – | – | – | – | – | 0.55 | 33.6 [32.6, 34.6] | 70 | 0 / 1 / 1696 | 0.45 | e_grid_edge;alias_ambiguous | 1853 | True | clean |
 | TIC206462116.01_pg | B | 17.2 [17.2, 17.3] | 0.93 [0.88, 0.94] | 1.89 [1.42, 2.57] | 85 [75, 96] | 132 [128, 137] | 144.09 [62.17, 371.06] | – | – | – | 70 | 3 / 322 / 24 | 0.31 | e_grid_edge;alias_ambiguous | 324 | False | not_converged;e_at_limit |
-| TIC157273321.01_pg | B | 100.2 [100.0, 100.5] | 0.12 [0.03, 0.25] | 2.72 [2.47, 2.95] | 61 [55, 66] | 56 [49, 63] | 6.69 [5.76, 7.73] | – | – | – | 69 | 0 / 200 / 4 | 0.36 | gaia_acceleration | 1812 | True | clean |
+| TIC157273321.01_pg | B | 100.2 [100.0, 100.5] | 0.12 [0.03, 0.25] | 2.72 [2.47, 2.95] | 61 [55, 66] | 56 [49, 63] | 6.69 [5.76, 7.73] | – | – | – | 69 | 0 / 200 / 4 | 0.36 |  | 1812 | True | clean |
 | TIC167692491.01_pg | T | 3018.5 [2878.9, 3100.0] | 0.93 [0.89, 0.95] | – | – | – | – | 29 [22, 37] | 0.05 | – | 69 | 112 / 2 / 4 | 0.09 | e_grid_edge;beyond_gaia_baseline | 994 | True | e_at_limit |
 | TIC38589392.01_pg | T | 288.3 [285.1, 292.6] | 0.94 [0.91, 0.95] | – | – | – | – | 29 [25, 102] | 0.34 | – | 68 | 133 / 15 / 1 | 0.69 | e_grid_edge;alias_ambiguous | 609 | False | not_converged;e_at_limit;one_group |
 | TIC445133704.01_pg | T | 504.0 [471.2, 515.7] | 0.39 [0.28, 0.62] | – | – | – | – | 470 [307, 679] | 2.08 | – | 68 | 107 / 6 / 10 | 0.51 | alias_ambiguous | 365 | False | not_converged;one_group |
@@ -2361,19 +2359,19 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC240911922.01_pg | A | 377.0 [370.9, 386.8] | 0.88 [0.79, 0.94] | 2.75 [2.05, 3.70] | 104 [96, 115] | 150 [136, 166] | 2.18 [1.49, 3.61] | – | 0.30 | 10.3 [7.3, 15.9] | 67 | – / 115 / 42 | 0.57 |  | 446 | False | not_converged;e_at_limit;one_group |
 | TIC407584737.01_gaia | G | 1976.3 [1743.0, 2020.4] | 0.63 [0.11, 0.94] | 5.84 [3.92, 37.12] | 91 [85, 101] | 53 [45, 75] | 0.26 [0.18, 2.67] | – | – | – | 66 | 10 / 330 / 1 | 0.31 | alias_ambiguous | 406 | False | not_converged |
 | TIC278076037.01_pg | T | 43.4 [43.4, 43.4] | 0.94 [0.92, 0.95] | – | – | – | – | 160 [137, 180] | 30.05 | 68.8 [57.3, 89.1] | 66 | 78 / 18 / 75 | 0.80 | e_grid_edge;alias_ambiguous | 544 | False | not_converged;e_at_limit;one_group |
-| TIC260003467.01_pg | B | 99.5 [99.2, 99.8] | 0.16 [0.06, 0.30] | 0.52 [0.46, 0.61] | 143 [136, 151] | 8 [169, 31] | 0.74 [0.63, 0.89] | – | – | – | 66 | 1 / 176 / 1 | 0.33 | gaia_acceleration | 1735 | True | clean |
+| TIC260003467.01_pg | B | 99.5 [99.2, 99.8] | 0.16 [0.06, 0.30] | 0.52 [0.46, 0.61] | 143 [136, 151] | 8 [169, 31] | 0.74 [0.63, 0.89] | – | – | – | 66 | 1 / 176 / 1 | 0.33 |  | 1735 | True | clean |
 | TIC60657338.01_pg | B | 32.4 [32.3, 32.4] | 0.92 [0.84, 0.94] | 0.17 [0.12, 0.21] | 106 [102, 114] | 90 [80, 100] | 0.21 [0.14, 0.27] | – | 566.84 | 1396.8 [582.4, 2368.0] | 66 | 14 / 98 / 423 | 0.41 | alias_ambiguous | 605 | False | not_converged;e_at_limit |
 | TIC278988794.01_pg | T | 1347.2 [1305.6, 1389.4] | 0.76 [0.17, 0.93] | – | – | – | – | 547 [402, 759] | 0.99 | – | 66 | 118 / 4 / – | 0.23 |  | 782 | True | clean |
 | TIC458199516.01_pg | B | 2428.5 [2046.7, 2829.7] | 0.21 [0.07, 0.33] | – | – | – | – | – | 0.22 | 3.6 [3.3, 3.9] | 65 | – / 3 / 195 | 0.28 | longer_than_data;beyond_gaia_baseline | 1386 | True | clean |
 | TIC200282468.01_gaia | G | 4845.6 [4533.1, 5009.2] | 0.93 [0.88, 0.95] | 197.07 [100.64, 308.59] | 87 [85, 89] | 95 [81, 110] | 398.61 [52.37, 1000.00] | – | – | – | 65 | 8 / 371 / 2 | 0.36 | e_grid_edge | 368 | False | not_converged;e_at_limit |
 | TIC197760286.01_pg | A | 11.9 [11.9, 11.9] | 0.37 [0.18, 0.59] | 2.00 [1.80, 2.27] | 131 [122, 142] | 170 [150, 9] | 64.95 [46.33, 100.37] | – | – | – | 65 | – / 219 / 5 | 0.55 |  | 1329 | True | one_group |
 | TIC308751185.01_pg | B | 7.7 [7.7, 7.7] | 0.92 [0.76, 0.94] | 2.69 [2.17, 3.42] | 97 [91, 102] | 62 [57, 66] | 1000.00 [1000.00, 1000.00] | – | – | – | 64 | 1 / 308 / 0 | 0.37 | alias_ambiguous | 466 | False | not_converged;e_at_limit |
-| TIC320913313.01_pg | B | 51.0 [51.0, 51.1] | 0.93 [0.88, 0.95] | 2.00 [1.57, 2.33] | 91 [90, 93] | 57 [54, 60] | 33.85 [17.99, 50.33] | – | – | – | 63 | 1 / 146 / 0 | 0.24 | e_grid_edge;gaia_acceleration | 874 | True | e_at_limit |
+| TIC320913313.01_pg | B | 51.0 [51.0, 51.1] | 0.93 [0.88, 0.95] | 2.00 [1.57, 2.33] | 91 [90, 93] | 57 [54, 60] | 33.85 [17.99, 50.33] | – | – | – | 63 | 1 / 146 / 0 | 0.24 | e_grid_edge | 874 | True | e_at_limit |
 | TIC21184505.01_pg | A | 264.5 [263.5, 265.6] | 0.18 [0.09, 0.31] | 0.15 [0.13, 0.18] | 92 [81, 101] | 78 [70, 84] | 0.04 [0.03, 0.04] | – | 16.49 | 79.7 [71.2, 90.0] | 63 | 1 / 53 / 346 | 0.23 |  | 1392 | True | clean |
 | TIC58018570.01_pg | B | 10.4 [10.3, 10.4] | 0.94 [0.91, 0.95] | 8.85 [5.89, 10.92] | 87 [83, 91] | 101 [91, 110] | 634.78 [216.50, 1000.00] | – | 0.02 | 4.4 [3.4, 5.9] | 63 | 2 / 73 / 131 | 0.86 | alias_ambiguous | 498 | False | not_converged;e_at_limit;one_group |
 | TIC307990280.01_pg | T | 1795.4 [1619.7, 1890.7] | 0.93 [0.87, 0.95] | – | – | – | – | 1383 [1201, 1711] | 8.78 | – | 63 | 103 / 2 / 6 | 0.50 | e_grid_edge | 521 | False | not_converged;e_at_limit;one_group |
 | TIC425206121.01_gaia | G | 381.3 [368.9, 394.5] | 0.91 [0.81, 0.94] | 2.99 [1.75, 5.86] | 86 [68, 99] | 136 [87, 164] | 2.70 [1.34, 5.95] | – | 6.21 | 86.5 [19.5, 304.7] | 62 | – / 25 / 25341 | 0.58 | e_grid_edge;alias_ambiguous | 332 | False | not_converged;e_at_limit;one_group |
-| TIC219765652.01_pg | B | 99.0 [98.8, 99.4] | 0.09 [0.03, 0.19] | 0.37 [0.31, 0.42] | 29 [21, 38] | 74 [32, 127] | 0.21 [0.18, 0.25] | – | – | – | 62 | 4 / 201 / 1 | 0.28 | gaia_acceleration | 1918 | True | clean |
+| TIC219765652.01_pg | B | 99.0 [98.8, 99.4] | 0.09 [0.03, 0.19] | 0.37 [0.31, 0.42] | 29 [21, 38] | 74 [32, 127] | 0.21 [0.18, 0.25] | – | – | – | 62 | 4 / 201 / 1 | 0.28 |  | 1918 | True | clean |
 | TIC177417406.01_pg | B | 25.0 [25.0, 25.0] | 0.60 [0.36, 0.89] | 4.27 [3.59, 6.97] | 116 [107, 126] | 50 [42, 58] | 1000.00 [1000.00, 1000.00] | – | – | – | 62 | 0 / 144 / 10 | 0.30 |  | 1593 | True | clean |
 | TIC311183180.01_pg | B | 147.5 [146.5, 147.9] | 0.90 [0.71, 0.94] | 7.25 [4.46, 10.78] | 92 [90, 94] | 29 [28, 31] | 1.67 [0.84, 3.31] | – | – | – | 62 | – / 549 / 5 | 0.38 | alias_ambiguous | 455 | False | not_converged;e_at_limit |
 | TIC115771549.01_gaia | G | 50.8 [50.7, 50.8] | 0.73 [0.47, 0.91] | – | – | – | – | – | 1.13 | 43.2 [26.1, 113.3] | 62 | – / – / 426 | 0.34 | nan | 1206 | True | clean |
@@ -2384,8 +2382,8 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC144440290.01_pg | B | 469.3 [455.8, 476.9] | 0.79 [0.42, 0.93] | 0.54 [0.39, 0.83] | 94 [88, 100] | 62 [55, 70] | 0.06 [0.04, 0.09] | – | – | – | 60 | – / 143 / 1 | 0.24 |  | 562 | False | not_converged |
 | TIC47352608.01_pg | T | 193.8 [193.0, 194.8] | 0.92 [0.84, 0.94] | – | – | – | – | 91 [79, 102] | 0.53 | – | 60 | 98 / 5 / 8 | 0.60 | alias_ambiguous | 635 | False | not_converged;e_at_limit;one_group |
 | TIC213046690.01_gaia | G | 4.6 [4.6, 4.6] | 0.13 [0.04, 0.21] | – | – | – | – | – | 0.50 | 38.0 [34.7, 42.1] | 59 | 1 / – / 418 | 0.25 | alias_ambiguous | 1540 | True | clean |
-| TIC315777423.01_pg | B | 101.3 [100.9, 101.6] | 0.43 [0.12, 0.92] | 0.48 [0.39, 1.03] | 43 [29, 61] | 120 [97, 160] | 5.08 [3.68, 21.33] | – | – | – | 59 | 1 / 158 / 3 | 0.33 | gaia_acceleration | 928 | True | clean |
-| TIC437242640.01_pg | B | 3716.0 [3459.6, 3860.8] | 0.93 [0.88, 0.95] | 11.14 [7.25, 14.81] | 93 [92, 94] | 35 [26, 44] | 0.55 [0.35, 0.78] | – | – | – | 59 | 2 / 160 / 3 | 0.31 | beyond_gaia_baseline;gaia_acceleration | 458 | False | not_converged;e_at_limit |
+| TIC315777423.01_pg | B | 101.3 [100.9, 101.6] | 0.43 [0.12, 0.92] | 0.48 [0.39, 1.03] | 43 [29, 61] | 120 [97, 160] | 5.08 [3.68, 21.33] | – | – | – | 59 | 1 / 158 / 3 | 0.33 |  | 928 | True | clean |
+| TIC437242640.01_pg | B | 3716.0 [3459.6, 3860.8] | 0.93 [0.88, 0.95] | 11.14 [7.25, 14.81] | 93 [92, 94] | 35 [26, 44] | 0.55 [0.35, 0.78] | – | – | – | 59 | 2 / 160 / 3 | 0.31 | beyond_gaia_baseline | 458 | False | not_converged;e_at_limit |
 | TIC71847068.01_pg | B | 363.1 [361.2, 364.5] | 0.12 [0.04, 0.18] | – | – | – | – | – | 227.88 | 182.4 [168.6, 198.7] | 59 | 2 / – / 288 | 0.19 |  | 1767 | True | clean |
 | TIC382069441.01_pg | T | 1078.0 [1040.3, 1095.5] | 0.88 [0.55, 0.94] | – | – | – | – | 22570 [19838, 25723] | 1000.00 | – | 59 | 113 / 5 / 0 | 0.20 |  | 520 | False | not_converged;e_at_limit |
 | TIC164674435.01_pg | B | 2955.7 [2822.7, 3017.1] | 0.93 [0.88, 0.95] | 246.02 [149.36, 337.39] | 87 [85, 88] | 125 [118, 132] | 295.41 [76.80, 765.51] | – | – | – | 59 | 4 / 212 / 13 | 0.22 | beyond_gaia_baseline | 512 | False | not_converged;e_at_limit |
@@ -2396,23 +2394,23 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC90716944.01_pg | A | 1119.5 [1042.9, 1173.8] | 0.92 [0.84, 0.94] | 0.47 [0.34, 0.56] | 93 [90, 96] | 133 [129, 138] | 0.02 [0.01, 0.02] | – | – | – | 56 | – / 172 / 15 | 0.22 | e_grid_edge | 698 | True | e_at_limit |
 | TIC38423705.01_pg | T | 699.6 [689.9, 708.8] | 0.92 [0.87, 0.94] | – | – | – | – | 44 [38, 50] | 0.18 | – | 56 | 97 / 4 / 11 | 0.18 | e_grid_edge | 651 | True | e_at_limit |
 | TIC22221233.01_pg | T | 149.3 [146.2, 149.9] | 0.93 [0.90, 0.95] | – | – | – | – | 4627 [4158, 5074] | 1000.00 | – | 55 | 162 / 3 / 12 | 0.41 | e_grid_edge;alias_ambiguous | 352 | False | not_converged;e_at_limit |
-| TIC38686737.01_pg | B | 13.6 [13.6, 13.6] | 0.90 [0.66, 0.94] | 0.50 [0.42, 0.58] | 104 [96, 114] | 23 [14, 31] | 51.49 [30.94, 76.85] | – | – | – | 55 | 3 / 145 / 6 | 0.27 | gaia_acceleration | 1006 | True | e_at_limit |
+| TIC38686737.01_pg | B | 13.6 [13.6, 13.6] | 0.90 [0.66, 0.94] | 0.50 [0.42, 0.58] | 104 [96, 114] | 23 [14, 31] | 51.49 [30.94, 76.85] | – | – | – | 55 | 3 / 145 / 6 | 0.27 |  | 1006 | True | e_at_limit |
 | TIC339666028.01_pg | A | 531.8 [513.8, 541.1] | 0.87 [0.53, 0.94] | 0.20 [0.13, 0.28] | 59 [44, 71] | 92 [72, 127] | 0.20 [0.13, 0.29] | – | 15.31 | 129.2 [28.7, 406.7] | 55 | 18 / 76 / 235 | 0.62 |  | 676 | True | e_at_limit;one_group |
-| TIC135085261.01_pg | B | 27.2 [27.1, 27.2] | 0.92 [0.85, 0.94] | 2.06 [1.76, 2.47] | 67 [56, 76] | 110 [93, 123] | 5.98 [4.33, 8.91] | – | – | – | 54 | – / 163 / 7 | 0.51 | e_grid_edge;gaia_acceleration | 1180 | True | e_at_limit;one_group |
+| TIC135085261.01_pg | B | 27.2 [27.1, 27.2] | 0.92 [0.85, 0.94] | 2.06 [1.76, 2.47] | 67 [56, 76] | 110 [93, 123] | 5.98 [4.33, 8.91] | – | – | – | 54 | – / 163 / 7 | 0.51 | e_grid_edge | 1180 | True | e_at_limit;one_group |
 | TIC316918055.01_pg | A | 34.7 [34.7, 34.7] | 0.91 [0.80, 0.94] | 12.33 [8.77, 15.01] | 95 [93, 98] | 27 [24, 30] | 1000.00 [1000.00, 1000.00] | – | – | – | 54 | – / 193 / 5 | 0.25 |  | 917 | True | e_at_limit |
-| TIC352951628.01_pg | B | 101.7 [100.8, 102.0] | 0.87 [0.42, 0.94] | 0.64 [0.41, 0.90] | 45 [32, 57] | 38 [6, 86] | 0.95 [0.57, 1.49] | – | – | – | 54 | 1 / 245 / 2 | 0.25 | gaia_acceleration | 946 | True | e_at_limit |
-| TIC441794509.01_pg | B | 3261.3 [3106.3, 3335.2] | 0.93 [0.88, 0.94] | 1.90 [1.03, 3.10] | 97 [79, 111] | 39 [177, 88] | 0.83 [0.40, 1.58] | – | – | – | 54 | 17 / 137 / 1 | 0.21 | beyond_gaia_baseline;gaia_acceleration | 555 | False | not_converged;e_at_limit |
+| TIC352951628.01_pg | B | 101.7 [100.8, 102.0] | 0.87 [0.42, 0.94] | 0.64 [0.41, 0.90] | 45 [32, 57] | 38 [6, 86] | 0.95 [0.57, 1.49] | – | – | – | 54 | 1 / 245 / 2 | 0.25 |  | 946 | True | e_at_limit |
+| TIC441794509.01_pg | B | 3261.3 [3106.3, 3335.2] | 0.93 [0.88, 0.94] | 1.90 [1.03, 3.10] | 97 [79, 111] | 39 [177, 88] | 0.83 [0.40, 1.58] | – | – | – | 54 | 17 / 137 / 1 | 0.21 | beyond_gaia_baseline | 555 | False | not_converged;e_at_limit |
 | TIC47831368.01_pg | T | 18.9 [18.9, 18.9] | 0.43 [0.12, 0.87] | – | – | – | – | 39 [34, 43] | 1.41 | – | 54 | 91 / 7 / 0 | 0.52 | alias_ambiguous | 1154 | True | one_group |
 | TIC158979332.01_pg | B | 18.0 [18.0, 18.0] | 0.89 [0.60, 0.94] | 7.60 [5.75, 10.48] | 102 [97, 107] | 105 [98, 113] | 888.95 [378.25, 1000.00] | – | – | – | 53 | 1 / 136 / 0 | 0.43 |  | 602 | False | not_converged;e_at_limit |
 | TIC220435095.01_pg | B | 99.4 [99.1, 99.8] | 0.08 [0.02, 0.17] | 0.55 [0.49, 0.62] | 150 [142, 159] | 45 [17, 71] | 3.31 [2.67, 4.04] | – | – | – | 53 | 0 / 148 / 3 | 0.37 |  | 1878 | True | clean |
-| TIC60979860.01_pg | B | 17.9 [17.8, 17.9] | 0.93 [0.88, 0.94] | 1.12 [0.96, 1.42] | 107 [99, 118] | 116 [107, 122] | 2.56 [2.03, 3.70] | – | – | – | 53 | 2 / 159 / 7 | 0.28 | e_grid_edge;gaia_acceleration;alias_ambiguous | 361 | False | not_converged;e_at_limit |
+| TIC60979860.01_pg | B | 17.9 [17.8, 17.9] | 0.93 [0.88, 0.94] | 1.12 [0.96, 1.42] | 107 [99, 118] | 116 [107, 122] | 2.56 [2.03, 3.70] | – | – | – | 53 | 2 / 159 / 7 | 0.28 | e_grid_edge;alias_ambiguous | 361 | False | not_converged;e_at_limit |
 | TIC165976940.01_pg | B | 42.5 [42.4, 42.5] | 0.91 [0.86, 0.94] | 0.27 [0.22, 0.33] | 98 [95, 102] | 137 [132, 143] | 0.10 [0.08, 0.12] | – | – | – | 53 | – / 120 / 17 | 0.87 | e_grid_edge | 1429 | True | e_at_limit;one_group |
 | TIC457427613.01_pg | A | 1666.4 [1607.5, 1776.7] | 0.67 [0.57, 0.80] | 0.12 [0.10, 0.15] | 85 [74, 95] | 15 [5, 23] | 0.11 [0.09, 0.15] | – | 0.09 | 2.5 [2.2, 3.3] | 53 | – / 40 / 117 | 0.41 |  | 1799 | True | clean |
 | TIC177057901.01_pg | B | 60.4 [60.3, 60.5] | 0.92 [0.82, 0.94] | 1.20 [0.81, 1.61] | 93 [90, 97] | 70 [62, 77] | 9.70 [5.17, 16.57] | – | – | – | 53 | 1 / 140 / 1 | 0.34 | e_grid_edge | 731 | True | e_at_limit |
 | TIC369506001.01_pg | T | 90.6 [90.2, 90.8] | 0.31 [0.09, 0.91] | – | – | – | – | 2240 [1959, 2611] | 1000.00 | – | 53 | 113 / 12 / 8 | 0.45 | alias_ambiguous | 881 | True | clean |
 | TIC117978580.01_pg | B | 6.1 [6.1, 6.1] | 0.77 [0.15, 0.93] | – | – | – | – | 5 [4, 5] | 0.42 | 29.9 [21.4, 78.8] | 52 | 69 / 9 / 44 | 1.00 | alias_ambiguous | 678 | True | one_group |
 | TIC138171285.01_pg | B | 381.1 [377.3, 384.8] | 0.91 [0.75, 0.94] | 0.20 [0.16, 0.28] | 68 [50, 86] | 106 [67, 126] | 0.21 [0.16, 0.29] | – | 0.34 | 14.0 [6.1, 24.4] | 52 | – / 92 / 32 | 0.64 | e_grid_edge | 404 | False | not_converged;e_at_limit;one_group |
-| TIC303909865.01_pg | B | 3757.4 [3572.4, 3857.5] | 0.93 [0.89, 0.95] | 2.59 [1.35, 4.50] | 84 [75, 95] | 38 [161, 94] | 0.10 [0.05, 0.18] | – | – | – | 52 | 9 / 132 / 13 | 0.22 | beyond_gaia_baseline;gaia_acceleration | 476 | False | not_converged;e_at_limit |
+| TIC303909865.01_pg | B | 3757.4 [3572.4, 3857.5] | 0.93 [0.89, 0.95] | 2.59 [1.35, 4.50] | 84 [75, 95] | 38 [161, 94] | 0.10 [0.05, 0.18] | – | – | – | 52 | 9 / 132 / 13 | 0.22 | beyond_gaia_baseline | 476 | False | not_converged;e_at_limit |
 | TIC365069916.01_pg | B | 48.1 [48.0, 48.3] | 0.91 [0.80, 0.94] | 1.22 [0.88, 1.71] | 98 [92, 107] | 172 [166, 179] | 25.09 [11.46, 65.16] | – | – | – | 51 | – / 149 / 0 | 0.42 | e_grid_edge | 497 | False | not_converged;e_at_limit |
 | TIC196433833.01_pg | B | 332.9 [330.0, 336.9] | 0.92 [0.79, 0.94] | 0.51 [0.36, 0.70] | 98 [92, 105] | 95 [87, 102] | 0.18 [0.12, 0.25] | – | – | – | 51 | – / 118 / 21 | 0.32 | e_grid_edge;alias_ambiguous | 734 | True | e_at_limit |
 | TIC176937887.01_gaia | G | 178.7 [178.2, 179.5] | 0.28 [0.21, 0.86] | – | – | – | – | – | 0.62 | 13.2 [11.4, 291.0] | 51 | 7 / – / 604 | 0.29 | alias_ambiguous | 618 | False | not_converged |
@@ -2420,21 +2418,21 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC365059891.01_pg | A | 117.7 [116.7, 118.8] | 0.82 [0.15, 0.91] | 0.20 [0.16, 0.29] | 94 [87, 100] | 149 [137, 159] | 0.12 [0.09, 0.17] | – | 0.70 | 25.7 [18.2, 36.0] | 49 | – / 74 / 50 | 0.62 |  | 413 | False | not_converged;one_group |
 | TIC258389327.01_pg | B | 172.1 [171.1, 173.1] | 0.93 [0.89, 0.95] | 0.19 [0.15, 0.22] | 88 [81, 92] | 76 [70, 83] | 0.31 [0.24, 0.37] | – | – | – | 49 | 3 / 127 / 4 | 0.23 | e_grid_edge | 757 | True | e_at_limit |
 | TIC291145873.01_pg | B | 24.6 [24.6, 24.6] | 0.93 [0.88, 0.95] | 7.35 [5.60, 8.81] | 92 [88, 96] | 139 [133, 145] | 365.02 [166.23, 590.83] | – | – | – | 49 | 1 / 116 / 5 | 0.39 | e_grid_edge | 499 | False | not_converged;e_at_limit |
-| TIC308015513.01_pg | B | 44.0 [44.0, 44.1] | 0.93 [0.87, 0.94] | 0.28 [0.21, 0.35] | 98 [93, 105] | 152 [146, 159] | 0.31 [0.23, 0.41] | – | – | – | 49 | 2 / 117 / 2 | 0.30 | e_grid_edge;gaia_acceleration;alias_ambiguous | 1148 | True | e_at_limit |
+| TIC308015513.01_pg | B | 44.0 [44.0, 44.1] | 0.93 [0.87, 0.94] | 0.28 [0.21, 0.35] | 98 [93, 105] | 152 [146, 159] | 0.31 [0.23, 0.41] | – | – | – | 49 | 2 / 117 / 2 | 0.30 | e_grid_edge;alias_ambiguous | 1148 | True | e_at_limit |
 | TIC1713419350.01_pg | T | 4.1 [4.1, 4.1] | 0.91 [0.77, 0.94] | – | – | – | – | 18 [16, 21] | 6.28 | – | 49 | 86 / 2 / – | 0.29 | e_grid_edge;alias_ambiguous | 627 | False | not_converged;e_at_limit |
-| TIC186337556.01_pg | B | 16.8 [16.8, 16.8] | 0.92 [0.80, 0.94] | 0.52 [0.35, 0.70] | 89 [85, 95] | 73 [65, 80] | 1.05 [0.67, 1.54] | – | – | – | 48 | – / 107 / 2 | 0.46 | e_grid_edge;gaia_acceleration | 631 | False | not_converged;e_at_limit |
+| TIC186337556.01_pg | B | 16.8 [16.8, 16.8] | 0.92 [0.80, 0.94] | 0.52 [0.35, 0.70] | 89 [85, 95] | 73 [65, 80] | 1.05 [0.67, 1.54] | – | – | – | 48 | – / 107 / 2 | 0.46 | e_grid_edge | 631 | False | not_converged;e_at_limit |
 | TIC118271395.01_pg | A | 30.6 [30.5, 30.6] | 0.83 [0.48, 0.93] | – | – | – | – | 125 [109, 144] | 11.43 | 589.9 [221.1, 3363.8] | 48 | 66 / 3 / 62 | 0.51 | alias_ambiguous | 553 | False | not_converged;one_group |
-| TIC85031598.01_pg | A | 7.5 [7.5, 7.5] | 0.48 [0.19, 0.76] | 1.21 [1.02, 1.57] | 97 [93, 102] | 44 [40, 48] | 4.91 [3.52, 8.73] | – | – | – | 48 | – / 107 / 11 | 0.35 | gaia_acceleration | 889 | True | clean |
-| TIC38125059.01_pg | B | 48.3 [48.1, 48.3] | 0.91 [0.78, 0.94] | 3.67 [2.50, 4.67] | 85 [72, 90] | 152 [140, 160] | 1.48 [0.89, 2.11] | – | – | – | 48 | – / 111 / 8 | 0.32 | e_grid_edge;gaia_acceleration | 491 | False | not_converged;e_at_limit |
+| TIC85031598.01_pg | A | 7.5 [7.5, 7.5] | 0.48 [0.19, 0.76] | 1.21 [1.02, 1.57] | 97 [93, 102] | 44 [40, 48] | 4.91 [3.52, 8.73] | – | – | – | 48 | – / 107 / 11 | 0.35 |  | 889 | True | clean |
+| TIC38125059.01_pg | B | 48.3 [48.1, 48.3] | 0.91 [0.78, 0.94] | 3.67 [2.50, 4.67] | 85 [72, 90] | 152 [140, 160] | 1.48 [0.89, 2.11] | – | – | – | 48 | – / 111 / 8 | 0.32 | e_grid_edge | 491 | False | not_converged;e_at_limit |
 | TIC396201681.01_pg | T | 2152.9 [1826.0, 2342.1] | 0.85 [0.46, 0.93] | – | – | – | – | 394 [300, 501] | 0.82 | – | 48 | 129 / – / 5 | 0.39 | alias_ambiguous | 681 | True | e_at_limit |
 | TIC3034524.01_pg | T | 178.6 [175.2, 179.8] | 0.79 [0.32, 0.93] | – | – | – | – | 108 [88, 140] | 0.88 | – | 48 | 85 / 4 / – | 0.42 | alias_ambiguous | 544 | False | not_converged |
-| TIC26543048.01_pg | B | 12.1 [12.1, 12.1] | 0.93 [0.86, 0.95] | 3.23 [2.31, 3.88] | 93 [88, 97] | 2 [178, 7] | 648.08 [235.38, 1000.00] | – | – | – | 48 | 12 / 167 / 17 | 0.56 | e_grid_edge;gaia_acceleration | 765 | True | e_at_limit;one_group |
+| TIC26543048.01_pg | B | 12.1 [12.1, 12.1] | 0.93 [0.86, 0.95] | 3.23 [2.31, 3.88] | 93 [88, 97] | 2 [178, 7] | 648.08 [235.38, 1000.00] | – | – | – | 48 | 12 / 167 / 17 | 0.56 | e_grid_edge | 765 | True | e_at_limit;one_group |
 | TIC404123632.01_pg | A | 102.6 [102.5, 102.8] | 0.92 [0.81, 0.94] | – | – | – | – | 10 [8, 12] | 0.14 | 884.7 [290.6, 1324.7] | 47 | 37 / 10 / 124 | 0.45 |  | 1219 | True | e_at_limit |
 | TIC247145147.01_pg | T | 255.1 [240.3, 258.1] | 0.88 [0.63, 0.94] | – | – | – | – | 352 [302, 414] | 9.57 | – | 47 | 276 / – / 1 | 0.29 | e_grid_edge;alias_ambiguous | 428 | False | not_converged;e_at_limit |
-| TIC251858265.01_pg | B | 8.7 [8.7, 8.7] | 0.92 [0.87, 0.94] | 0.98 [0.77, 1.38] | 102 [97, 108] | 104 [97, 111] | 7.45 [4.65, 16.40] | – | – | – | 47 | 8 / 121 / 0 | 0.38 | e_grid_edge;gaia_acceleration | 421 | False | not_converged;e_at_limit |
-| TIC41896812.01_pg | B | 56.2 [56.2, 56.3] | 0.94 [0.91, 0.95] | 0.93 [0.77, 1.08] | 87 [82, 90] | 81 [72, 89] | 4.55 [3.21, 6.09] | – | – | – | 47 | 4 / 113 / 9 | 0.27 | e_grid_edge;gaia_acceleration | 1233 | True | e_at_limit |
+| TIC251858265.01_pg | B | 8.7 [8.7, 8.7] | 0.92 [0.87, 0.94] | 0.98 [0.77, 1.38] | 102 [97, 108] | 104 [97, 111] | 7.45 [4.65, 16.40] | – | – | – | 47 | 8 / 121 / 0 | 0.38 | e_grid_edge | 421 | False | not_converged;e_at_limit |
+| TIC41896812.01_pg | B | 56.2 [56.2, 56.3] | 0.94 [0.91, 0.95] | 0.93 [0.77, 1.08] | 87 [82, 90] | 81 [72, 89] | 4.55 [3.21, 6.09] | – | – | – | 47 | 4 / 113 / 9 | 0.27 | e_grid_edge | 1233 | True | e_at_limit |
 | TIC468997317.01_gaia | G | 131.7 [128.4, 132.8] | 0.93 [0.87, 0.95] | – | – | – | – | – | 1000.00 | 20653.3 [9147.2, 31575.2] | 47 | 0 / 11 / 3810 | 0.52 | gaia_scan_alias | 440 | False | not_converged;e_at_limit;one_group |
-| TIC35101462.01_pg | B | 24.6 [24.6, 24.6] | 0.93 [0.88, 0.94] | 2.49 [2.00, 3.14] | 71 [63, 77] | 7 [178, 16] | 50.11 [26.80, 99.55] | – | – | – | 47 | 1 / 129 / 1 | 0.32 | e_grid_edge;gaia_acceleration;alias_ambiguous | 746 | True | e_at_limit |
+| TIC35101462.01_pg | B | 24.6 [24.6, 24.6] | 0.93 [0.88, 0.94] | 2.49 [2.00, 3.14] | 71 [63, 77] | 7 [178, 16] | 50.11 [26.80, 99.55] | – | – | – | 47 | 1 / 129 / 1 | 0.32 | e_grid_edge;alias_ambiguous | 746 | True | e_at_limit |
 | TIC138256675.01_pg | T | 1030.0 [987.4, 1069.7] | 0.93 [0.88, 0.95] | – | – | – | – | 28 [22, 52] | 0.13 | – | 47 | 88 / 19 / 5 | 0.96 | e_grid_edge;alias_ambiguous | 601 | False | not_converged;e_at_limit;one_group |
 | TIC359987981.01_pg | T | 646.7 [623.4, 695.7] | 0.91 [0.80, 0.94] | – | – | – | – | 137 [90, 370] | 0.71 | – | 46 | 83 / 9 / 21 | 0.50 |  | 349 | False | not_converged;e_at_limit;one_group |
 | TIC388196465.01_pg | T | 324.8 [314.8, 330.4] | 0.69 [0.20, 0.94] | – | – | – | – | 97 [75, 127] | 0.75 | – | 45 | 94 / 2 / 10 | 0.54 | alias_ambiguous | 617 | False | not_converged;one_group |
@@ -2444,71 +2442,71 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC307488184.01_pg | A | 99.1 [98.9, 99.4] | 0.10 [0.03, 0.20] | 1.02 [0.89, 1.16] | 141 [135, 149] | 51 [39, 68] | 0.73 [0.61, 0.85] | – | – | – | 44 | 10 / 112 / 1 | 0.31 |  | 1771 | True | clean |
 | TIC141148940.01_pg | T | 228.4 [227.4, 233.4] | 0.90 [0.77, 0.94] | – | – | – | – | 316 [185, 485] | 3.87 | 76.7 [36.9, 164.8] | 44 | 58 / – / 52 | 0.74 | alias_ambiguous | 524 | False | not_converged;e_at_limit;one_group |
 | TIC156380098.01_pg | T | 378.9 [372.8, 386.3] | 0.89 [0.66, 0.94] | – | – | – | – | 538 [427, 646] | 9.64 | – | 44 | 80 / 6 / – | 0.43 | alias_ambiguous | 524 | False | not_converged;e_at_limit |
-| TIC301741193.01_pg | B | 3732.0 [3527.9, 3860.3] | 0.92 [0.87, 0.94] | 4.07 [2.22, 6.54] | 87 [83, 91] | 1 [151, 29] | 0.25 [0.13, 0.43] | – | – | – | 44 | – / 124 / 0 | 0.34 | longer_than_data;beyond_gaia_baseline;gaia_acceleration | 454 | False | not_converged;e_at_limit |
-| TIC114819301.01_pg | B | 198.2 [194.9, 200.7] | 0.90 [0.78, 0.94] | 3.37 [2.36, 4.63] | 92 [87, 96] | 49 [43, 55] | 0.87 [0.52, 1.44] | – | – | – | 44 | – / 117 / 8 | 0.35 | gaia_acceleration | 533 | False | not_converged;e_at_limit |
+| TIC301741193.01_pg | B | 3732.0 [3527.9, 3860.3] | 0.92 [0.87, 0.94] | 4.07 [2.22, 6.54] | 87 [83, 91] | 1 [151, 29] | 0.25 [0.13, 0.43] | – | – | – | 44 | – / 124 / 0 | 0.34 | longer_than_data;beyond_gaia_baseline | 454 | False | not_converged;e_at_limit |
+| TIC114819301.01_pg | B | 198.2 [194.9, 200.7] | 0.90 [0.78, 0.94] | 3.37 [2.36, 4.63] | 92 [87, 96] | 49 [43, 55] | 0.87 [0.52, 1.44] | – | – | – | 44 | – / 117 / 8 | 0.35 |  | 533 | False | not_converged;e_at_limit |
 | TIC446872386.01_pg | B | 1924.6 [1673.3, 2124.1] | 0.77 [0.45, 0.93] | 0.19 [0.15, 0.26] | 88 [85, 91] | 179 [174, 5] | 0.01 [0.01, 0.02] | – | – | – | 44 | 10 / 97 / 10 | 0.35 |  | 970 | True | clean |
 | TIC167005326.01_pg | T | 397.2 [394.6, 399.9] | 0.89 [0.65, 0.94] | – | – | – | – | 86 [75, 98] | 0.64 | 562.2 [174.8, 2044.5] | 44 | 64 / 4 / 101 | 0.86 |  | 515 | False | not_converged;e_at_limit;one_group |
 | TIC252949892.01_pg | T | 2.1 [2.1, 2.1] | 0.79 [0.24, 0.93] | – | – | – | – | 39 [34, 46] | 38.83 | – | 44 | 80 / 8 / – | 0.62 | alias_ambiguous | 623 | False | not_converged;one_group |
-| TIC142262969.01_pg | B | 161.7 [161.1, 162.4] | 0.91 [0.79, 0.94] | 0.15 [0.11, 0.22] | 96 [89, 105] | 95 [82, 109] | 0.23 [0.16, 0.34] | – | 21.70 | 237.1 [96.5, 443.8] | 43 | – / 54 / 125 | 0.41 | e_grid_edge;gaia_acceleration;alias_ambiguous | 666 | True | e_at_limit |
+| TIC142262969.01_pg | B | 161.7 [161.1, 162.4] | 0.91 [0.79, 0.94] | 0.15 [0.11, 0.22] | 96 [89, 105] | 95 [82, 109] | 0.23 [0.16, 0.34] | – | 21.70 | 237.1 [96.5, 443.8] | 43 | – / 54 / 125 | 0.41 | e_grid_edge;alias_ambiguous | 666 | True | e_at_limit |
 | TIC199662929.01_pg | B | 100.2 [99.4, 100.5] | 0.82 [0.16, 0.94] | 0.59 [0.41, 0.93] | 57 [42, 70] | 13 [178, 25] | 2.22 [1.32, 5.01] | – | – | – | 43 | 17 / 112 / 1 | 0.28 |  | 724 | True | clean |
 | TIC157999789.01_pg | B | 154.0 [153.2, 156.0] | 0.92 [0.83, 0.94] | 0.45 [0.33, 0.60] | 100 [95, 109] | 69 [62, 78] | 0.19 [0.14, 0.26] | – | – | – | 43 | 3 / 105 / 2 | 0.47 | e_grid_edge | 547 | False | not_converged;e_at_limit |
 | TIC456905229.01_pg | T | 170.2 [168.5, 171.7] | 0.41 [0.09, 0.91] | – | – | – | – | 43 [36, 52] | 0.29 | – | 43 | 82 / – / 22 | 0.40 | alias_ambiguous | 702 | True | clean |
-| TIC189814368.01_pg | B | 49.3 [49.2, 49.4] | 0.93 [0.88, 0.95] | 1.37 [1.00, 2.14] | 91 [82, 98] | 37 [27, 44] | 1.52 [1.01, 3.07] | – | – | – | 43 | 3 / 120 / 5 | 0.36 | e_grid_edge;gaia_acceleration | 784 | True | e_at_limit |
+| TIC189814368.01_pg | B | 49.3 [49.2, 49.4] | 0.93 [0.88, 0.95] | 1.37 [1.00, 2.14] | 91 [82, 98] | 37 [27, 44] | 1.52 [1.01, 3.07] | – | – | – | 43 | 3 / 120 / 5 | 0.36 | e_grid_edge | 784 | True | e_at_limit |
 | TIC293066086.01_pg | B | 7.9 [7.9, 7.9] | 0.92 [0.81, 0.94] | 19.65 [13.18, 24.41] | 91 [87, 94] | 15 [10, 20] | 1000.00 [360.41, 1000.00] | – | – | – | 42 | 0 / 110 / 1 | 0.34 | e_grid_edge | 566 | False | not_converged;e_at_limit |
 | TIC290035575.01_pg | T | 7.7 [7.7, 7.7] | 0.93 [0.88, 0.94] | – | – | – | – | 7 [6, 8] | 0.46 | – | 41 | 77 / 8 / 3 | 0.18 | e_grid_edge | 1475 | True | e_at_limit |
 | TIC121122016.01_pg | B | 99.4 [99.3, 100.3] | 0.94 [0.90, 0.95] | 1.21 [0.78, 1.42] | 77 [73, 81] | 14 [179, 21] | 66.51 [25.76, 104.12] | – | – | – | 41 | 4 / 101 / 1 | 0.20 |  | 420 | False | not_converged;e_at_limit |
 | TIC441694629.01_pg | B | 99.3 [99.0, 99.5] | 0.86 [0.61, 0.94] | 0.34 [0.24, 0.50] | 53 [41, 65] | 32 [15, 67] | 0.07 [0.05, 0.10] | – | – | – | 41 | 4 / 98 / 2 | 0.33 |  | 893 | True | e_at_limit |
-| TIC428257299.01_pg | B | 9.0 [9.0, 9.0] | 0.93 [0.84, 0.94] | 0.59 [0.48, 0.72] | 101 [95, 107] | 103 [96, 111] | 58.43 [32.68, 102.44] | – | – | – | 41 | 1 / 135 / 4 | 0.43 | gaia_acceleration | 476 | False | not_converged;e_at_limit |
-| TIC664915372.01_pg | A | 74.6 [74.4, 74.9] | 0.69 [0.35, 0.93] | 0.22 [0.17, 0.32] | 99 [94, 113] | 68 [59, 80] | 0.02 [0.01, 0.03] | – | 666.08 | 580.9 [367.3, 4399.3] | 41 | – / 60 / 54 | 0.57 | gaia_acceleration;alias_ambiguous | 792 | True | one_group |
+| TIC428257299.01_pg | B | 9.0 [9.0, 9.0] | 0.93 [0.84, 0.94] | 0.59 [0.48, 0.72] | 101 [95, 107] | 103 [96, 111] | 58.43 [32.68, 102.44] | – | – | – | 41 | 1 / 135 / 4 | 0.43 |  | 476 | False | not_converged;e_at_limit |
+| TIC664915372.01_pg | A | 74.6 [74.4, 74.9] | 0.69 [0.35, 0.93] | 0.22 [0.17, 0.32] | 99 [94, 113] | 68 [59, 80] | 0.02 [0.01, 0.03] | – | 666.08 | 580.9 [367.3, 4399.3] | 41 | – / 60 / 54 | 0.57 | alias_ambiguous | 792 | True | one_group |
 | TIC151300352.01_pg | T | 84.6 [84.4, 84.8] | 0.92 [0.84, 0.94] | – | – | – | – | 255 [211, 310] | 15.91 | 83.6 [49.3, 163.2] | 40 | 35 / 16 / 240 | 0.68 | e_grid_edge;alias_ambiguous | 837 | True | e_at_limit;one_group |
 | TIC331201939.01_pg | T | 82.2 [81.9, 82.4] | 0.92 [0.84, 0.94] | – | – | – | – | 10 [9, 12] | 0.23 | – | 40 | 76 / 16 / 5 | 0.39 | alias_ambiguous | 675 | True | e_at_limit |
-| TIC299032481.01_pg | B | 19.7 [19.7, 19.7] | 0.89 [0.69, 0.94] | 0.52 [0.40, 0.72] | 95 [85, 102] | 55 [45, 63] | 33.27 [16.89, 80.87] | – | – | – | 40 | – / 110 / 5 | 0.31 | e_grid_edge;gaia_acceleration | 595 | False | not_converged;e_at_limit |
+| TIC299032481.01_pg | B | 19.7 [19.7, 19.7] | 0.89 [0.69, 0.94] | 0.52 [0.40, 0.72] | 95 [85, 102] | 55 [45, 63] | 33.27 [16.89, 80.87] | – | – | – | 40 | – / 110 / 5 | 0.31 | e_grid_edge | 595 | False | not_converged;e_at_limit |
 | TIC197887879.01_pg | B | 257.7 [254.8, 259.8] | 0.92 [0.86, 0.94] | 0.31 [0.23, 0.39] | 74 [68, 79] | 113 [104, 121] | 0.21 [0.15, 0.27] | – | 0.87 | 34.1 [21.9, 61.6] | 39 | – / 78 / 27 | 0.86 | e_grid_edge | 679 | True | e_at_limit;one_group |
-| TIC286923464.01_pg | B | 3226.7 [3042.4, 3309.5] | 0.93 [0.88, 0.95] | 5.14 [2.95, 7.54] | 88 [85, 90] | 151 [133, 171] | 0.18 [0.10, 0.27] | – | – | – | 39 | 4 / 95 / 4 | 0.36 | beyond_gaia_baseline;gaia_acceleration | 426 | False | not_converged;e_at_limit |
+| TIC286923464.01_pg | B | 3226.7 [3042.4, 3309.5] | 0.93 [0.88, 0.95] | 5.14 [2.95, 7.54] | 88 [85, 90] | 151 [133, 171] | 0.18 [0.10, 0.27] | – | – | – | 39 | 4 / 95 / 4 | 0.36 | beyond_gaia_baseline | 426 | False | not_converged;e_at_limit |
 | TIC303427297.01_pg | B | 69.0 [68.9, 69.2] | 0.88 [0.74, 0.94] | – | – | – | – | – | 0.45 | 33.1 [14.2, 69.1] | 39 | 0 / – / 222 | 0.31 | e_grid_edge;alias_ambiguous | 824 | True | e_at_limit |
-| TIC28359831.01_pg | B | 19.7 [19.7, 19.7] | 0.92 [0.82, 0.94] | 0.64 [0.50, 0.90] | 113 [103, 130] | 142 [127, 155] | 26.83 [14.86, 70.68] | – | – | – | 38 | 5 / 109 / 0 | 0.26 | gaia_acceleration | 903 | True | e_at_limit |
+| TIC28359831.01_pg | B | 19.7 [19.7, 19.7] | 0.92 [0.82, 0.94] | 0.64 [0.50, 0.90] | 113 [103, 130] | 142 [127, 155] | 26.83 [14.86, 70.68] | – | – | – | 38 | 5 / 109 / 0 | 0.26 |  | 903 | True | e_at_limit |
 | TIC33742428.01_pg | B | 26.4 [26.3, 26.4] | 0.91 [0.80, 0.94] | 2.97 [2.13, 4.08] | 58 [44, 69] | 129 [85, 154] | 16.86 [7.14, 39.10] | – | – | – | 38 | 1 / 89 / 6 | 0.35 |  | 394 | False | not_converged;e_at_limit |
 | TIC25226885.01_pg | B | 10.5 [10.5, 10.5] | 0.79 [0.42, 0.93] | 1.30 [0.93, 2.21] | 79 [75, 83] | 61 [55, 68] | 377.14 [145.04, 1000.00] | – | – | – | 38 | 8 / 111 / 5 | 0.24 |  | 953 | True | clean |
-| TIC265139391.01_pg | B | 210.6 [209.7, 211.5] | 0.92 [0.78, 0.94] | 0.89 [0.65, 1.22] | 113 [102, 125] | 138 [117, 148] | 0.52 [0.36, 0.76] | – | – | – | 38 | 4 / 101 / 1 | 0.24 | gaia_acceleration | 376 | False | not_converged;e_at_limit |
+| TIC265139391.01_pg | B | 210.6 [209.7, 211.5] | 0.92 [0.78, 0.94] | 0.89 [0.65, 1.22] | 113 [102, 125] | 138 [117, 148] | 0.52 [0.36, 0.76] | – | – | – | 38 | 4 / 101 / 1 | 0.24 |  | 376 | False | not_converged;e_at_limit |
 | TIC290170195.01_pg | B | 4.0 [4.0, 4.0] | 0.88 [0.34, 0.94] | 5.90 [3.61, 8.78] | 70 [61, 77] | 87 [73, 106] | 1000.00 [1000.00, 1000.00] | – | 0.21 | 28.9 [9.8, 135.0] | 38 | – / 55 / 55 | 0.75 | alias_ambiguous | 366 | False | not_converged;e_at_limit;one_group |
-| TIC34145330.01_pg | B | 5.5 [5.5, 5.5] | 0.92 [0.86, 0.94] | 0.45 [0.37, 0.55] | 124 [114, 137] | 40 [14, 60] | 12.48 [7.98, 19.17] | – | – | – | 38 | 0 / 107 / 1 | 0.37 | e_grid_edge;gaia_acceleration;alias_ambiguous | 882 | True | e_at_limit |
+| TIC34145330.01_pg | B | 5.5 [5.5, 5.5] | 0.92 [0.86, 0.94] | 0.45 [0.37, 0.55] | 124 [114, 137] | 40 [14, 60] | 12.48 [7.98, 19.17] | – | – | – | 38 | 0 / 107 / 1 | 0.37 | e_grid_edge;alias_ambiguous | 882 | True | e_at_limit |
 | TIC159202185.01_pg | B | 16.0 [16.0, 16.0] | 0.90 [0.56, 0.94] | 3.27 [2.53, 4.38] | 84 [78, 90] | 107 [100, 114] | 2.69 [1.60, 5.17] | – | 0.09 | 20.1 [7.3, 54.6] | 38 | 5 / 77 / 41 | 0.45 |  | 625 | False | not_converged;e_at_limit |
 | TIC99028319.01_pg | A | 195.4 [194.4, 196.6] | 0.10 [0.02, 0.20] | 0.43 [0.37, 0.50] | 86 [80, 91] | 122 [116, 129] | 0.02 [0.02, 0.02] | – | 0.85 | 23.1 [19.7, 26.8] | 38 | – / 53 / 50 | 0.34 |  | 1906 | True | clean |
-| TIC364186197.01_pg | B | 99.6 [99.2, 100.3] | 0.22 [0.07, 0.54] | 0.21 [0.17, 0.26] | 36 [26, 46] | 126 [94, 168] | 0.13 [0.10, 0.16] | – | – | – | 37 | 3 / 94 / 5 | 0.37 | gaia_acceleration | 1042 | True | clean |
+| TIC364186197.01_pg | B | 99.6 [99.2, 100.3] | 0.22 [0.07, 0.54] | 0.21 [0.17, 0.26] | 36 [26, 46] | 126 [94, 168] | 0.13 [0.10, 0.16] | – | – | – | 37 | 3 / 94 / 5 | 0.37 |  | 1042 | True | clean |
 | TIC370134610.01_pg | A | 112.0 [111.6, 112.4] | 0.11 [0.03, 0.26] | 0.09 [0.08, 0.10] | 87 [79, 96] | 96 [88, 104] | 0.13 [0.11, 0.15] | – | 1.25 | 27.1 [22.9, 31.9] | 37 | – / 72 / 26 | 0.36 | alias_ambiguous | 1892 | True | clean |
-| TIC259006174.01_pg | B | 1266.6 [1225.8, 1382.9] | 0.92 [0.65, 0.94] | 0.11 [0.06, 0.14] | 123 [113, 136] | 69 [38, 88] | 0.00 [0.00, 0.01] | – | – | – | 37 | 2 / 94 / 6 | 0.24 | gaia_acceleration;alias_ambiguous | 877 | True | e_at_limit |
+| TIC259006174.01_pg | B | 1266.6 [1225.8, 1382.9] | 0.92 [0.65, 0.94] | 0.11 [0.06, 0.14] | 123 [113, 136] | 69 [38, 88] | 0.00 [0.00, 0.01] | – | – | – | 37 | 2 / 94 / 6 | 0.24 | alias_ambiguous | 877 | True | e_at_limit |
 | TIC201747686.01_pg | B | 26.4 [26.4, 26.5] | 0.92 [0.81, 0.94] | 0.96 [0.67, 1.33] | 88 [83, 95] | 14 [4, 23] | 3.34 [1.87, 6.10] | – | – | – | 37 | 5 / 99 / 1 | 0.42 | e_grid_edge | 450 | False | not_converged;e_at_limit |
 | TIC170735592.01_gaia | G | 122.9 [122.5, 123.3] | 0.31 [0.11, 0.83] | 0.11 [0.10, 0.15] | 79 [71, 86] | 1 [174, 10] | 1.51 [1.27, 2.20] | – | – | – | 36 | 3 / 101 / 3 | 0.24 | gaia_scan_alias;alias_ambiguous | 1602 | True | clean |
 | TIC1449640.01_pg | B | 25.1 [25.0, 25.1] | 0.33 [0.15, 0.55] | 0.12 [0.11, 0.13] | 94 [87, 100] | 80 [73, 87] | 1.08 [0.95, 1.24] | – | – | – | 36 | 2 / 88 / 10 | 0.19 | alias_ambiguous | 1547 | True | clean |
-| TIC219707463.01_pg | B | 23.4 [23.4, 23.5] | 0.91 [0.80, 0.94] | – | – | – | – | 21 [16, 24] | 1.36 | – | 36 | 87 / 11 / 2 | 0.30 | gaia_acceleration;alias_ambiguous | 471 | False | not_converged;e_at_limit |
+| TIC219707463.01_pg | B | 23.4 [23.4, 23.5] | 0.91 [0.80, 0.94] | – | – | – | – | 21 [16, 24] | 1.36 | – | 36 | 87 / 11 / 2 | 0.30 | alias_ambiguous | 471 | False | not_converged;e_at_limit |
 | TIC16805617.01_pg | B | 45.2 [45.1, 45.3] | 0.67 [0.16, 0.92] | 0.28 [0.23, 0.45] | 93 [88, 101] | 60 [51, 68] | 0.04 [0.03, 0.06] | – | – | – | 36 | – / 99 / 1 | 0.28 |  | 677 | True | clean |
 | TIC266845051.01_gaia | G | 2406.4 [2291.6, 2454.6] | 0.93 [0.88, 0.94] | 1.80 [0.88, 3.06] | 89 [79, 97] | 35 [11, 60] | 0.36 [0.17, 0.63] | – | – | – | 35 | 1 / 96 / 1 | 0.35 | e_grid_edge;alias_ambiguous | 628 | False | not_converged;e_at_limit |
 | TIC458479571.01_pg | B | 225.2 [223.5, 225.9] | 0.92 [0.82, 0.94] | 0.18 [0.12, 0.24] | 99 [90, 110] | 44 [33, 58] | 0.08 [0.05, 0.11] | – | – | – | 34 | 0 / 88 / 8 | 0.31 | e_grid_edge | 513 | False | not_converged;e_at_limit |
 | TIC177631209.01_gaia | G | 59.9 [59.9, 59.9] | 0.93 [0.89, 0.95] | – | – | – | – | 90 [73, 109] | 6.86 | 1569.5 [887.5, 2189.6] | 34 | 38 / 11 / 57 | 0.65 | alias_ambiguous | 1336 | True | e_at_limit;one_group |
 | TIC142852841.01_pg | B | 205.2 [204.7, 205.8] | 0.92 [0.87, 0.94] | 0.27 [0.19, 0.35] | 80 [71, 85] | 11 [1, 23] | 0.11 [0.08, 0.15] | – | – | – | 34 | 7 / 87 / 8 | 0.30 | e_grid_edge | 933 | True | e_at_limit |
-| TIC293689267.01_pg | B | 100.5 [100.0, 100.9] | 0.80 [0.38, 0.93] | 0.30 [0.22, 0.44] | 133 [122, 144] | 59 [20, 122] | 0.03 [0.02, 0.04] | – | – | – | 33 | – / 88 / 4 | 0.33 | gaia_acceleration;alias_ambiguous | 1067 | True | clean |
-| TIC117516791.01_pg | B | 3368.6 [3139.9, 3492.2] | 0.92 [0.85, 0.94] | 2.26 [0.91, 4.70] | 92 [86, 101] | 117 [81, 154] | 0.88 [0.32, 2.32] | – | – | – | 33 | – / 83 / 5 | 0.46 | longer_than_data;e_grid_edge;beyond_gaia_baseline;gaia_acceleration | 416 | False | not_converged;e_at_limit |
+| TIC293689267.01_pg | B | 100.5 [100.0, 100.9] | 0.80 [0.38, 0.93] | 0.30 [0.22, 0.44] | 133 [122, 144] | 59 [20, 122] | 0.03 [0.02, 0.04] | – | – | – | 33 | – / 88 / 4 | 0.33 | alias_ambiguous | 1067 | True | clean |
+| TIC117516791.01_pg | B | 3368.6 [3139.9, 3492.2] | 0.92 [0.85, 0.94] | 2.26 [0.91, 4.70] | 92 [86, 101] | 117 [81, 154] | 0.88 [0.32, 2.32] | – | – | – | 33 | – / 83 / 5 | 0.46 | longer_than_data;e_grid_edge;beyond_gaia_baseline | 416 | False | not_converged;e_at_limit |
 | TIC307084982.01_pg | B | 739.6 [719.6, 776.2] | 0.92 [0.83, 0.94] | 0.31 [0.22, 0.42] | 88 [78, 94] | 154 [145, 162] | 0.09 [0.06, 0.12] | – | – | – | 33 | 1 / 85 / 0 | 0.37 | e_grid_edge;alias_ambiguous | 551 | False | not_converged;e_at_limit |
 | TIC292321872.01_pg | A | 50.3 [50.2, 50.4] | 0.65 [0.15, 0.92] | 0.11 [0.08, 0.17] | 96 [88, 109] | 149 [128, 171] | 0.36 [0.27, 0.62] | – | 0.94 | 30.2 [21.2, 207.9] | 33 | – / 36 / 63 | 0.54 |  | 529 | False | not_converged;one_group |
 | TIC405387285.01_pg | B | 7.7 [7.7, 7.7] | 0.84 [0.69, 0.93] | – | – | – | – | – | 0.42 | 43.8 [29.8, 94.2] | 33 | – / 5 / 90 | 0.41 |  | 1118 | True | clean |
 | TIC202134374.01_pg | T | 130.9 [129.4, 131.6] | 0.68 [0.30, 0.93] | – | – | – | – | 4048 [3281, 7514] | 1000.00 | – | 33 | 151 / 15 / 2 | 0.47 | alias_ambiguous | 467 | False | not_converged |
 | TIC256640561.01_pg | B | 11.4 [11.4, 11.4] | 0.42 [0.10, 0.93] | 3.64 [2.99, 6.23] | 81 [73, 86] | 22 [14, 30] | 1000.00 [1000.00, 1000.00] | – | – | – | 33 | 1 / 106 / 0 | 0.34 |  | 741 | True | clean |
 | TIC270517432.01_pg | B | 228.9 [227.9, 229.8] | 0.92 [0.86, 0.94] | 0.24 [0.18, 0.30] | 105 [100, 113] | 56 [49, 65] | 0.62 [0.44, 0.83] | – | – | – | 33 | – / 85 / 17 | 0.25 | e_grid_edge | 1381 | True | e_at_limit |
-| TIC260703820.01_pg | B | 194.7 [193.5, 220.5] | 0.92 [0.86, 0.94] | 2.18 [1.60, 3.17] | 103 [76, 124] | 67 [49, 88] | 1.04 [0.67, 1.74] | – | – | – | 32 | – / 80 / 16 | 0.29 | e_grid_edge;gaia_acceleration | 408 | False | not_converged;e_at_limit |
-| TIC288882010.01_pg | B | 19.7 [19.7, 19.7] | 0.90 [0.78, 0.94] | 0.90 [0.62, 1.17] | 99 [94, 104] | 72 [64, 80] | 17.39 [7.49, 35.40] | – | – | – | 32 | 2 / 85 / 2 | 0.24 | gaia_acceleration | 534 | False | not_converged;e_at_limit |
+| TIC260703820.01_pg | B | 194.7 [193.5, 220.5] | 0.92 [0.86, 0.94] | 2.18 [1.60, 3.17] | 103 [76, 124] | 67 [49, 88] | 1.04 [0.67, 1.74] | – | – | – | 32 | – / 80 / 16 | 0.29 | e_grid_edge | 408 | False | not_converged;e_at_limit |
+| TIC288882010.01_pg | B | 19.7 [19.7, 19.7] | 0.90 [0.78, 0.94] | 0.90 [0.62, 1.17] | 99 [94, 104] | 72 [64, 80] | 17.39 [7.49, 35.40] | – | – | – | 32 | 2 / 85 / 2 | 0.24 |  | 534 | False | not_converged;e_at_limit |
 | TIC229143092.01_pg | T | 66.8 [66.7, 66.9] | 0.63 [0.35, 0.91] | – | – | – | – | 55 [47, 63] | 0.77 | 239.7 [142.5, 1194.2] | 32 | 58 / 5 / 38 | 0.41 | alias_ambiguous | 1133 | True | clean |
 | TIC389525208.01_pg | B | 41.8 [41.8, 41.9] | 0.91 [0.76, 0.94] | 3.07 [2.16, 4.25] | 85 [79, 89] | 71 [65, 78] | 117.25 [43.35, 302.33] | – | – | – | 32 | – / 87 / 6 | 0.39 | e_grid_edge | 1011 | True | e_at_limit |
 | TIC11286209.01_pg | B | 9.8 [9.8, 9.9] | 0.92 [0.86, 0.94] | 0.66 [0.49, 0.89] | 88 [83, 91] | 42 [33, 48] | 49.13 [26.86, 93.67] | – | 14.03 | 393.0 [140.4, 2061.2] | 32 | 9 / 36 / 90 | 0.58 | e_grid_edge;alias_ambiguous | 367 | False | not_converged;e_at_limit;one_group |
-| TIC407147727.01_pg | B | 101.7 [101.4, 102.0] | 0.88 [0.65, 0.94] | 0.47 [0.34, 0.64] | 121 [112, 132] | 6 [167, 26] | 0.17 [0.12, 0.24] | – | – | – | 32 | 3 / 83 / 6 | 0.36 | e_grid_edge;gaia_acceleration | 878 | True | e_at_limit |
+| TIC407147727.01_pg | B | 101.7 [101.4, 102.0] | 0.88 [0.65, 0.94] | 0.47 [0.34, 0.64] | 121 [112, 132] | 6 [167, 26] | 0.17 [0.12, 0.24] | – | – | – | 32 | 3 / 83 / 6 | 0.36 | e_grid_edge | 878 | True | e_at_limit |
 | TIC193537392.01_pg | T | 6.5 [6.5, 6.5] | 0.87 [0.47, 0.93] | – | – | – | – | 37 [31, 43] | 4.67 | – | 32 | 69 / 8 / – | 0.30 | e_grid_edge;alias_ambiguous | 872 | True | e_at_limit |
 | TIC99784331.01_pg | A | 88.2 [88.0, 88.5] | 0.92 [0.85, 0.94] | 0.75 [0.53, 1.00] | 93 [83, 105] | 158 [145, 172] | 0.64 [0.44, 0.91] | 23 [18, 29] | 0.27 | – | 32 | 46 / 43 / 2 | 1.00 | e_grid_edge;alias_ambiguous | 773 | True | e_at_limit;one_group |
 | TIC119327278.01_gaia | G | 7.4 [7.4, 7.4] | 0.29 [0.17, 0.42] | – | – | – | – | – | 0.17 | 8.2 [7.3, 9.3] | 32 | 2 / 4 / 111 | 0.25 | gaia_scan_alias | 1406 | True | clean |
-| TIC451211626.01_pg | B | 2129.5 [1902.9, 2234.0] | 0.90 [0.53, 0.94] | 0.87 [0.39, 2.17] | 97 [87, 111] | 98 [71, 112] | 0.10 [0.04, 0.25] | – | – | – | 31 | 1 / 85 / – | 0.30 | gaia_acceleration | 512 | False | not_converged;e_at_limit |
+| TIC451211626.01_pg | B | 2129.5 [1902.9, 2234.0] | 0.90 [0.53, 0.94] | 0.87 [0.39, 2.17] | 97 [87, 111] | 98 [71, 112] | 0.10 [0.04, 0.25] | – | – | – | 31 | 1 / 85 / – | 0.30 |  | 512 | False | not_converged;e_at_limit |
 | TIC399253092.01_pg | A | 463.4 [456.9, 474.9] | 0.92 [0.88, 0.94] | 0.24 [0.18, 0.32] | 83 [76, 89] | 164 [155, 174] | 0.16 [0.12, 0.21] | 24 [15, 40] | 0.14 | – | 31 | 26 / 64 / 1 | 0.44 | e_grid_edge;alias_ambiguous | 504 | False | not_converged;e_at_limit |
 | TIC381857817.01_pg | T | 15.4 [15.4, 15.4] | 0.38 [0.12, 0.83] | – | – | – | – | 50 [43, 56] | 1.79 | – | 31 | 65 / 6 / – | 0.31 | alias_ambiguous | 1469 | True | clean |
 | TIC423387084.01_pg | B | 4.3 [4.3, 4.3] | 0.92 [0.82, 0.94] | 4.30 [3.10, 6.68] | 70 [54, 82] | 100 [87, 111] | 1000.00 [1000.00, 1000.00] | – | – | – | 31 | 11 / 108 / 7 | 0.24 | alias_ambiguous | 382 | False | not_converged;e_at_limit |
 | TIC300293197.01_pg | B | 67.5 [67.3, 67.8] | 0.25 [0.09, 0.42] | – | – | – | – | – | 0.24 | 8.1 [7.0, 9.5] | 31 | 2 / – / 110 | 0.20 |  | 1169 | True | clean |
-| TIC164554097.01_pg | B | 100.0 [99.6, 101.3] | 0.19 [0.04, 0.89] | 0.09 [0.08, 0.13] | 42 [32, 62] | 174 [154, 14] | 0.22 [0.19, 0.33] | – | – | – | 31 | 2 / 79 / 0 | 0.31 | gaia_acceleration | 559 | False | not_converged |
+| TIC164554097.01_pg | B | 100.0 [99.6, 101.3] | 0.19 [0.04, 0.89] | 0.09 [0.08, 0.13] | 42 [32, 62] | 174 [154, 14] | 0.22 [0.19, 0.33] | – | – | – | 31 | 2 / 79 / 0 | 0.31 |  | 559 | False | not_converged |
 | TIC138333980.01_pg | B | 326.5 [324.5, 328.9] | 0.92 [0.86, 0.94] | 0.66 [0.54, 0.81] | 80 [74, 84] | 94 [89, 100] | 0.08 [0.06, 0.10] | – | – | – | 31 | – / 89 / 20 | 0.42 | e_grid_edge | 1229 | True | e_at_limit |
 | TIC257648522.01_pg | B | 25.2 [25.1, 25.2] | 0.92 [0.85, 0.94] | 3.35 [2.45, 4.54] | 97 [90, 103] | 10 [4, 15] | 28.29 [12.30, 63.77] | – | – | – | 31 | 3 / 80 / 0 | 0.36 | e_grid_edge | 438 | False | not_converged;e_at_limit |
 | TIC371839073.01_gaia | G | 126.9 [125.9, 127.2] | 0.90 [0.67, 0.94] | – | – | – | – | 107 [90, 122] | 2.10 | – | 30 | 78 / 10 / 2 | 0.39 | e_grid_edge | 580 | False | not_converged;e_at_limit |
@@ -2520,17 +2518,17 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC347448707.01_pg | B | 16.1 [16.0, 16.1] | 0.92 [0.83, 0.94] | – | – | – | – | – | 0.57 | 69.4 [29.1, 138.3] | 29 | 13 / 1 / 290 | 0.41 | alias_ambiguous | 369 | False | not_converged;e_at_limit |
 | TIC1003831.01_pg | B | 23.8 [23.8, 23.8] | 0.90 [0.74, 0.94] | 0.24 [0.16, 0.30] | 98 [93, 105] | 133 [126, 142] | 0.50 [0.32, 0.66] | – | – | – | 29 | – / 77 / 11 | 0.32 |  | 1195 | True | e_at_limit |
 | TIC141809359.01_pg | T | 1301.9 [1200.8, 1332.2] | 0.91 [0.77, 0.94] | – | – | – | – | 209 [175, 249] | 0.29 | – | 29 | 63 / 11 / 13 | 0.19 | e_grid_edge | 376 | False | not_converged;e_at_limit |
-| TIC410418820.01_pg | B | 99.4 [99.1, 99.8] | 0.31 [0.14, 0.54] | 0.21 [0.18, 0.24] | 133 [124, 142] | 97 [87, 110] | 0.18 [0.15, 0.21] | – | 1.09 | 16.4 [11.2, 22.0] | 29 | 0 / 57 / 28 | 0.48 | gaia_acceleration | 1837 | True | clean |
+| TIC410418820.01_pg | B | 99.4 [99.1, 99.8] | 0.31 [0.14, 0.54] | 0.21 [0.18, 0.24] | 133 [124, 142] | 97 [87, 110] | 0.18 [0.15, 0.21] | – | 1.09 | 16.4 [11.2, 22.0] | 29 | 0 / 57 / 28 | 0.48 |  | 1837 | True | clean |
 | TIC286355915.01_pg | B | 130.0 [129.1, 130.5] | 0.91 [0.61, 0.94] | 0.21 [0.15, 0.40] | 95 [90, 102] | 40 [32, 46] | 0.28 [0.20, 0.58] | – | – | – | 29 | 17 / 86 / 2 | 0.36 | alias_ambiguous | 432 | False | not_converged;e_at_limit |
 | TIC119058688.01_pg | B | 12.6 [12.6, 12.6] | 0.91 [0.74, 0.94] | 3.16 [2.30, 4.12] | 91 [78, 98] | 19 [4, 30] | 21.67 [9.89, 44.16] | – | – | – | 29 | 19 / 81 / 5 | 0.46 | e_grid_edge;alias_ambiguous | 399 | False | not_converged;e_at_limit |
-| TIC201293780.01_pg | B | 101.4 [101.2, 101.6] | 0.91 [0.80, 0.94] | 0.79 [0.58, 1.00] | 129 [117, 142] | 164 [126, 20] | 0.54 [0.38, 0.72] | 142 [112, 171] | 2.06 | – | 29 | 30 / 75 / 1 | 0.47 | e_grid_edge;gaia_acceleration | 768 | True | e_at_limit |
+| TIC201293780.01_pg | B | 101.4 [101.2, 101.6] | 0.91 [0.80, 0.94] | 0.79 [0.58, 1.00] | 129 [117, 142] | 164 [126, 20] | 0.54 [0.38, 0.72] | 142 [112, 171] | 2.06 | – | 29 | 30 / 75 / 1 | 0.47 | e_grid_edge | 768 | True | e_at_limit |
 | TIC25354620.01_pg | B | 56.3 [56.3, 56.6] | 0.75 [0.34, 0.93] | – | – | – | – | – | 2.86 | 83.0 [43.7, 522.5] | 28 | – / 8 / 80 | 0.56 | alias_ambiguous | 704 | True | one_group |
 | TIC139378835.01_pg | B | 13.1 [13.1, 13.1] | 0.92 [0.86, 0.94] | 7.96 [5.79, 9.99] | 101 [96, 107] | 155 [144, 166] | 1000.00 [1000.00, 1000.00] | – | – | – | 28 | 7 / 79 / 14 | 0.39 | e_grid_edge;alias_ambiguous | 606 | False | not_converged;e_at_limit |
 | TIC231833204.01_pg | T | 610.5 [574.9, 628.8] | 0.92 [0.87, 0.94] | – | – | – | – | 909 [605, 1379] | 9.85 | – | 28 | 64 / 3 / 2 | 0.29 | e_grid_edge;alias_ambiguous | 421 | False | not_converged;e_at_limit |
 | TIC97833468.01_pg | B | 12.6 [12.5, 12.6] | 0.92 [0.86, 0.94] | – | – | – | – | – | 108.99 | 1083.5 [415.0, 2568.4] | 28 | 3 / 11 / 245 | 0.42 | alias_ambiguous | 321 | False | not_converged;e_at_limit |
 | TIC191965113.01_pg | B | 205.1 [200.2, 207.2] | 0.87 [0.50, 0.94] | 0.31 [0.19, 0.46] | 73 [62, 82] | 83 [73, 97] | 0.71 [0.42, 1.15] | – | – | – | 28 | – / 77 / 3 | 0.42 | e_grid_edge;alias_ambiguous | 409 | False | not_converged;e_at_limit |
 | TIC459809633.01_pg | B | 6.7 [6.6, 6.7] | 0.89 [0.65, 0.94] | 2.43 [1.53, 3.39] | 83 [77, 87] | 75 [64, 80] | 3.15 [1.23, 7.10] | – | – | – | 27 | 14 / 88 / – | 0.20 | alias_ambiguous | 558 | False | not_converged;e_at_limit |
-| TIC184246521.01_pg | A | 100.7 [100.4, 100.9] | 0.66 [0.35, 0.90] | 0.31 [0.24, 0.52] | 59 [43, 71] | 71 [54, 87] | 2.40 [1.68, 5.31] | – | – | – | 27 | 22 / 74 / – | 0.45 | gaia_acceleration | 1161 | True | clean |
+| TIC184246521.01_pg | A | 100.7 [100.4, 100.9] | 0.66 [0.35, 0.90] | 0.31 [0.24, 0.52] | 59 [43, 71] | 71 [54, 87] | 2.40 [1.68, 5.31] | – | – | – | 27 | 22 / 74 / – | 0.45 |  | 1161 | True | clean |
 | TIC343667351.01_pg | B | 14.3 [14.3, 14.3] | 0.91 [0.82, 0.94] | 0.68 [0.48, 0.91] | 93 [85, 102] | 57 [43, 69] | 243.00 [91.59, 641.62] | – | 1.39 | 90.9 [36.9, 203.3] | 27 | 0 / 39 / 56 | 0.41 | e_grid_edge;alias_ambiguous | 570 | False | not_converged;e_at_limit |
 | TIC307433122.01_pg | B | 237.7 [235.7, 239.4] | 0.91 [0.80, 0.94] | 0.44 [0.29, 0.62] | 100 [93, 107] | 45 [35, 54] | 0.06 [0.04, 0.08] | – | – | – | 27 | 3 / 73 / 3 | 0.22 |  | 495 | False | not_converged;e_at_limit |
 | TIC382425148.01_pg | T | 39.4 [39.3, 39.4] | 0.91 [0.78, 0.94] | 0.08 [0.05, 0.11] | 115 [99, 131] | 102 [55, 164] | 0.23 [0.15, 0.34] | 22 [18, 27] | 0.54 | 1583.9 [477.7, 3444.6] | 27 | 43 / 26 / 66 | 0.41 | alias_ambiguous | 579 | False | not_converged;e_at_limit |
@@ -2545,13 +2543,13 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC138650903.01_pg | B | 19.1 [19.0, 19.1] | 0.92 [0.83, 0.94] | 5.39 [3.84, 6.56] | 84 [80, 88] | 1 [173, 8] | 66.05 [27.84, 119.17] | – | – | – | 25 | 1 / 71 / 3 | 0.44 | e_grid_edge | 1077 | True | e_at_limit |
 | TIC123153249.01_pg | A | 72.5 [72.3, 72.7] | 0.90 [0.51, 0.94] | 0.91 [0.48, 1.37] | 92 [80, 98] | 102 [95, 111] | 0.47 [0.22, 0.77] | – | – | – | 25 | – / 77 / 13 | 0.28 | alias_ambiguous | 450 | False | not_converged;e_at_limit |
 | TIC8245065.01_pg | A | 55.9 [55.8, 56.2] | 0.92 [0.82, 0.94] | 1.88 [1.30, 2.58] | 108 [99, 119] | 105 [88, 118] | 7.57 [3.69, 15.65] | 7 [5, 9] | 0.16 | – | 24 | 30 / 59 / 1 | 0.95 |  | 402 | False | not_converged;e_at_limit;one_group |
-| TIC229808144.01_pg | B | 99.8 [99.6, 100.1] | 0.91 [0.73, 0.94] | 0.45 [0.30, 0.63] | 115 [107, 128] | 100 [87, 114] | 0.98 [0.60, 1.54] | – | – | – | 24 | 4 / 69 / 6 | 0.28 | e_grid_edge;gaia_acceleration | 842 | True | e_at_limit |
+| TIC229808144.01_pg | B | 99.8 [99.6, 100.1] | 0.91 [0.73, 0.94] | 0.45 [0.30, 0.63] | 115 [107, 128] | 100 [87, 114] | 0.98 [0.60, 1.54] | – | – | – | 24 | 4 / 69 / 6 | 0.28 | e_grid_edge | 842 | True | e_at_limit |
 | TIC233169434.01_pg | T | 6.0 [6.0, 6.0] | 0.93 [0.86, 0.94] | – | – | – | – | 76 [66, 87] | 162.02 | – | 24 | 61 / 2 / 1 | 0.18 | alias_ambiguous | 586 | False | not_converged;e_at_limit |
 | TIC441804674.01_pg | T | 583.6 [566.4, 598.7] | 0.93 [0.87, 0.94] | – | – | – | – | 9431 [7613, 11322] | 1000.00 | – | 24 | 62 / 8 / 7 | 0.50 | e_grid_edge;alias_ambiguous | 398 | False | not_converged;e_at_limit |
-| TIC60658382.01_pg | B | 41.2 [41.0, 41.3] | 0.92 [0.85, 0.94] | 1.64 [1.24, 2.18] | 93 [89, 101] | 121 [112, 128] | 1.87 [1.31, 2.74] | – | – | – | 24 | – / 68 / 1 | 0.28 | e_grid_edge;gaia_acceleration | 421 | False | not_converged;e_at_limit |
-| TIC96106862.01_pg | B | 49.9 [49.8, 50.0] | 0.92 [0.81, 0.94] | 0.31 [0.22, 0.41] | 113 [104, 126] | 14 [172, 32] | 0.43 [0.29, 0.60] | – | – | – | 23 | 1 / 68 / 0 | 0.39 | e_grid_edge;gaia_acceleration | 343 | False | not_converged;e_at_limit |
+| TIC60658382.01_pg | B | 41.2 [41.0, 41.3] | 0.92 [0.85, 0.94] | 1.64 [1.24, 2.18] | 93 [89, 101] | 121 [112, 128] | 1.87 [1.31, 2.74] | – | – | – | 24 | – / 68 / 1 | 0.28 | e_grid_edge | 421 | False | not_converged;e_at_limit |
+| TIC96106862.01_pg | B | 49.9 [49.8, 50.0] | 0.92 [0.81, 0.94] | 0.31 [0.22, 0.41] | 113 [104, 126] | 14 [172, 32] | 0.43 [0.29, 0.60] | – | – | – | 23 | 1 / 68 / 0 | 0.39 | e_grid_edge | 343 | False | not_converged;e_at_limit |
 | TIC252791409.01_pg | B | 507.9 [496.0, 537.5] | 0.83 [0.66, 0.93] | – | – | – | – | – | 0.72 | 17.4 [10.1, 46.6] | 23 | – / 7 / 62 | 0.38 | alias_ambiguous | 401 | False | not_converged |
-| TIC269701147.01_pg | B | 2310.1 [2216.2, 2352.7] | 0.93 [0.86, 0.95] | 1.36 [0.69, 1.93] | 91 [90, 93] | 25 [12, 35] | 0.03 [0.02, 0.04] | – | – | – | 23 | 3 / 67 / 1 | 0.34 | gaia_acceleration | 575 | False | not_converged;e_at_limit |
+| TIC269701147.01_pg | B | 2310.1 [2216.2, 2352.7] | 0.93 [0.86, 0.95] | 1.36 [0.69, 1.93] | 91 [90, 93] | 25 [12, 35] | 0.03 [0.02, 0.04] | – | – | – | 23 | 3 / 67 / 1 | 0.34 |  | 575 | False | not_converged;e_at_limit |
 | TIC267195931.01_pg | B | 78.1 [77.8, 78.4] | 0.19 [0.07, 0.39] | – | – | – | – | – | 0.35 | 9.3 [8.1, 10.7] | 23 | 1 / – / 90 | 0.24 |  | 1676 | True | clean |
 | TIC258826816.01_pg | A | 389.7 [387.2, 392.0] | 0.93 [0.90, 0.95] | 0.33 [0.26, 0.39] | 73 [66, 77] | 75 [65, 84] | 0.07 [0.06, 0.09] | – | – | – | 23 | 1 / 67 / 23 | 0.31 | e_grid_edge | 1076 | True | e_at_limit |
 | TIC124199788.01_pg | A | 12.6 [12.6, 12.6] | 0.44 [0.14, 0.89] | 0.18 [0.15, 0.27] | 83 [71, 94] | 51 [41, 61] | 0.04 [0.03, 0.06] | – | 0.35 | 34.6 [26.5, 117.3] | 23 | 4 / 36 / 46 | 0.38 | alias_ambiguous | 784 | True | clean |
@@ -2561,17 +2559,17 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC365070128.01_pg | B | 41.5 [41.4, 41.6] | 0.87 [0.61, 0.94] | 0.45 [0.32, 0.68] | 70 [59, 77] | 94 [84, 105] | 0.83 [0.54, 1.44] | – | – | – | 23 | – / 69 / 0 | 0.32 | alias_ambiguous | 835 | True | e_at_limit |
 | TIC90836525.01_pg | T | 160.6 [159.8, 161.2] | 0.39 [0.17, 0.84] | – | – | – | – | 213 [169, 265] | 2.02 | – | 23 | 55 / 6 / – | 0.78 | alias_ambiguous | 940 | True | one_group |
 | TIC98828631.01_pg | A | 20.9 [20.9, 20.9] | 0.34 [0.12, 0.59] | – | – | – | – | 41 [36, 47] | 1.36 | – | 23 | 62 / 3 / 15 | 0.68 | alias_ambiguous | 1237 | True | one_group |
-| TIC323292655.01_pg | B | 100.2 [99.6, 100.7] | 0.30 [0.08, 0.88] | 0.37 [0.32, 0.59] | 115 [108, 124] | 103 [96, 111] | 0.21 [0.18, 0.34] | – | – | – | 22 | 3 / 66 / 10 | 0.32 | gaia_acceleration;alias_ambiguous | 1053 | True | clean |
+| TIC323292655.01_pg | B | 100.2 [99.6, 100.7] | 0.30 [0.08, 0.88] | 0.37 [0.32, 0.59] | 115 [108, 124] | 103 [96, 111] | 0.21 [0.18, 0.34] | – | – | – | 22 | 3 / 66 / 10 | 0.32 | alias_ambiguous | 1053 | True | clean |
 | TIC14826027.01_gaia | G | 5.4 [5.4, 5.4] | 0.93 [0.88, 0.94] | – | – | – | – | – | 1.99 | 257.6 [148.7, 448.0] | 22 | 2 / 5 / 78 | 0.43 | e_grid_edge;alias_ambiguous | 433 | False | not_converged;e_at_limit |
-| TIC57297550.01_gaia | G | 272.1 [264.9, 285.9] | 0.90 [0.41, 0.94] | – | – | – | – | – | 37.24 | 234.8 [24.4, 608.5] | 22 | 3 / 1 / 115 | 0.60 | gaia_acceleration;alias_ambiguous | 363 | False | not_converged;e_at_limit;one_group |
+| TIC57297550.01_gaia | G | 272.1 [264.9, 285.9] | 0.90 [0.41, 0.94] | – | – | – | – | – | 37.24 | 234.8 [24.4, 608.5] | 22 | 3 / 1 / 115 | 0.60 | alias_ambiguous | 363 | False | not_converged;e_at_limit;one_group |
 | TIC162035117.01_pg | B | 200.5 [198.9, 201.7] | 0.88 [0.72, 0.94] | 0.27 [0.20, 0.38] | 71 [56, 81] | 161 [148, 174] | 0.08 [0.06, 0.11] | – | – | – | 22 | – / 64 / 6 | 0.30 | e_grid_edge | 702 | True | e_at_limit |
 | TIC356641568.01_pg | B | 1752.9 [1496.8, 1942.1] | 0.90 [0.75, 0.94] | – | – | – | – | – | 0.18 | 6.7 [2.9, 16.4] | 22 | – / 13 / 56 | 0.31 | alias_ambiguous | 370 | False | not_converged;e_at_limit |
 | TIC302668828.01_pg | B | 189.2 [187.3, 191.2] | 0.93 [0.88, 0.94] | 0.67 [0.49, 1.04] | 93 [84, 103] | 150 [139, 164] | 0.20 [0.15, 0.33] | – | – | – | 21 | 5 / 64 / 2 | 0.35 | e_grid_edge;alias_ambiguous | 374 | False | not_converged;e_at_limit |
-| TIC270219706.01_pg | B | 4.5 [4.5, 4.5] | 0.91 [0.81, 0.94] | 0.32 [0.26, 0.40] | 97 [90, 108] | 110 [104, 118] | 29.42 [16.24, 54.49] | – | – | – | 21 | – / 64 / 3 | 0.38 | e_grid_edge;gaia_acceleration;alias_ambiguous | 1033 | True | e_at_limit |
-| TIC142677613.01_pg | A | 1749.4 [1536.4, 1883.9] | 0.87 [0.51, 0.94] | 0.11 [0.09, 0.15] | 74 [58, 94] | 104 [83, 121] | 0.01 [0.01, 0.02] | – | 0.33 | 5.3 [1.5, 13.9] | 21 | 1 / 37 / 40 | 0.41 | gaia_acceleration;alias_ambiguous | 725 | True | e_at_limit |
+| TIC270219706.01_pg | B | 4.5 [4.5, 4.5] | 0.91 [0.81, 0.94] | 0.32 [0.26, 0.40] | 97 [90, 108] | 110 [104, 118] | 29.42 [16.24, 54.49] | – | – | – | 21 | – / 64 / 3 | 0.38 | e_grid_edge;alias_ambiguous | 1033 | True | e_at_limit |
+| TIC142677613.01_pg | A | 1749.4 [1536.4, 1883.9] | 0.87 [0.51, 0.94] | 0.11 [0.09, 0.15] | 74 [58, 94] | 104 [83, 121] | 0.01 [0.01, 0.02] | – | 0.33 | 5.3 [1.5, 13.9] | 21 | 1 / 37 / 40 | 0.41 | alias_ambiguous | 725 | True | e_at_limit |
 | TIC61120063.01_pg | T | 886.0 [884.6, 889.6] | 0.00 [0.00, 0.04] | – | – | – | – | 8995678 [7789996, 10410135] | 1000.00 | – | 21 | 55 / 13 / 1 | 1.00 |  | 430 | False | not_converged;one_group |
 | TIC343127696.01_pg | B | 24.9 [24.9, 25.0] | 0.89 [0.71, 0.94] | 0.38 [0.27, 0.56] | 95 [80, 108] | 38 [16, 60] | 800.33 [286.19, 1000.00] | – | – | – | 21 | 1 / 64 / – | 0.29 | e_grid_edge;alias_ambiguous | 419 | False | not_converged;e_at_limit |
-| TIC300161053.01_pg | B | 99.3 [98.9, 99.7] | 0.17 [0.05, 0.45] | 0.14 [0.12, 0.17] | 137 [127, 146] | 148 [132, 168] | 0.31 [0.26, 0.39] | – | – | – | 21 | 4 / 62 / 1 | 0.30 | gaia_acceleration;alias_ambiguous | 1529 | True | clean |
+| TIC300161053.01_pg | B | 99.3 [98.9, 99.7] | 0.17 [0.05, 0.45] | 0.14 [0.12, 0.17] | 137 [127, 146] | 148 [132, 168] | 0.31 [0.26, 0.39] | – | – | – | 21 | 4 / 62 / 1 | 0.30 | alias_ambiguous | 1529 | True | clean |
 | TIC297701617.01_pg | A | 326.1 [322.7, 330.1] | 0.90 [0.74, 0.94] | 0.24 [0.17, 0.34] | 92 [80, 100] | 114 [103, 125] | 0.06 [0.05, 0.09] | – | 11.10 | 132.8 [55.0, 283.5] | 20 | – / 41 / 32 | 0.65 | alias_ambiguous | 469 | False | not_converged;e_at_limit;one_group |
 | TIC229741985.01_gaia | G | 47.9 [47.7, 48.0] | 0.91 [0.77, 0.94] | 0.18 [0.14, 0.25] | 108 [92, 125] | 89 [66, 107] | 0.43 [0.32, 0.61] | – | – | – | 20 | 2 / 61 / 2 | 0.33 | beyond_gaia_baseline | 542 | False | not_converged;e_at_limit |
 | TIC173077938.01_pg | B | 11.6 [11.6, 11.6] | 0.93 [0.89, 0.94] | 1.93 [1.56, 2.40] | 64 [47, 78] | 100 [73, 133] | 64.32 [35.44, 114.79] | – | – | – | 20 | 6 / 62 / 24 | 0.46 | e_grid_edge;alias_ambiguous | 809 | True | e_at_limit |
@@ -2590,17 +2588,17 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC129810365.01_pg | B | 101.0 [100.2, 101.6] | 0.85 [0.27, 0.94] | 4.23 [3.00, 6.64] | 112 [101, 125] | 139 [123, 156] | 1.76 [1.04, 3.74] | – | – | – | 18 | 17 / 55 / 4 | 0.35 |  | 715 | True | e_at_limit |
 | TIC136317809.01_pg | B | 38.6 [38.4, 38.7] | 0.25 [0.09, 0.84] | – | – | – | – | – | 0.53 | 18.8 [15.3, 61.0] | 17 | 2 / – / 53 | 0.30 |  | 767 | True | clean |
 | TIC390632932.01_gaia | G | 2.0 [2.0, 2.0] | 0.92 [0.84, 0.94] | – | – | – | – | – | 222.63 | 2573.8 [580.2, 6741.9] | 17 | 0 / 11 / 77 | 0.57 | alias_ambiguous | 327 | False | not_converged;e_at_limit;one_group |
-| TIC386431674.01_pg | B | 160.2 [158.7, 161.3] | 0.91 [0.78, 0.94] | 1.92 [1.29, 2.67] | 92 [87, 101] | 127 [120, 134] | 5.53 [2.78, 11.50] | – | – | – | 17 | – / 56 / 0 | 0.41 | e_grid_edge;gaia_acceleration | 550 | False | not_converged;e_at_limit |
+| TIC386431674.01_pg | B | 160.2 [158.7, 161.3] | 0.91 [0.78, 0.94] | 1.92 [1.29, 2.67] | 92 [87, 101] | 127 [120, 134] | 5.53 [2.78, 11.50] | – | – | – | 17 | – / 56 / 0 | 0.41 | e_grid_edge | 550 | False | not_converged;e_at_limit |
 | TIC224607716.01_gaia | G | 73.8 [73.7, 73.9] | 0.93 [0.86, 0.95] | 0.66 [0.47, 0.81] | 57 [42, 67] | 162 [102, 22] | 2.05 [1.35, 2.74] | 21 [15, 26] | 0.52 | – | 17 | 29 / 111 / 4 | 0.25 |  | 364 | False | not_converged;e_at_limit |
-| TIC13070701.01_pg | B | 5.5 [5.5, 5.5] | 0.91 [0.75, 0.94] | 0.60 [0.36, 0.83] | 78 [68, 86] | 127 [106, 141] | 95.56 [22.66, 237.62] | – | 0.33 | 44.0 [22.7, 151.0] | 17 | 1 / 33 / 32 | 0.49 | e_grid_edge;gaia_acceleration | 358 | False | not_converged;e_at_limit |
+| TIC13070701.01_pg | B | 5.5 [5.5, 5.5] | 0.91 [0.75, 0.94] | 0.60 [0.36, 0.83] | 78 [68, 86] | 127 [106, 141] | 95.56 [22.66, 237.62] | – | 0.33 | 44.0 [22.7, 151.0] | 17 | 1 / 33 / 32 | 0.49 | e_grid_edge | 358 | False | not_converged;e_at_limit |
 | TIC357358259.01_pg | A | 19.1 [19.1, 19.1] | 0.71 [0.51, 0.90] | – | – | – | – | – | 3.00 | 101.2 [72.7, 187.9] | 17 | – / 21 / 48 | 0.47 | alias_ambiguous | 1035 | True | clean |
 | TIC53059882.01_pg | B | 63.6 [63.4, 63.7] | 0.46 [0.11, 0.89] | – | – | – | – | – | 0.13 | 3.8 [2.7, 25.1] | 17 | 1 / – / 49 | 0.38 | e_grid_edge | 621 | False | not_converged |
 | TIC278826516.01_pg | T | 3154.1 [3040.8, 3233.9] | 0.93 [0.89, 0.95] | – | – | – | – | 34 [29, 40] | 0.04 | – | 16 | 46 / 3 / 2 | 0.20 | e_grid_edge;beyond_gaia_baseline;alias_ambiguous | 677 | True | e_at_limit |
 | TIC43712632.01_pg | A | 94.7 [94.6, 94.9] | 0.93 [0.87, 0.94] | – | – | – | – | 50 [41, 58] | 0.72 | – | 16 | 45 / 15 / 22 | 0.55 |  | 732 | True | e_at_limit;one_group |
-| TIC141622065.01_pg | T | 36.0 [35.9, 36.0] | 0.91 [0.75, 0.94] | – | – | – | – | 20 [16, 24] | 0.74 | – | 16 | 50 / 10 / 2 | 0.10 | e_grid_edge;gaia_acceleration;alias_ambiguous | 454 | False | not_converged;e_at_limit |
+| TIC141622065.01_pg | T | 36.0 [35.9, 36.0] | 0.91 [0.75, 0.94] | – | – | – | – | 20 [16, 24] | 0.74 | – | 16 | 50 / 10 / 2 | 0.10 | e_grid_edge;alias_ambiguous | 454 | False | not_converged;e_at_limit |
 | TIC407824089.01_pg | B | 196.0 [192.0, 197.4] | 0.91 [0.77, 0.94] | 0.31 [0.22, 0.44] | 79 [62, 107] | 66 [51, 84] | 0.09 [0.06, 0.12] | – | – | – | 16 | 13 / 54 / 2 | 0.31 | e_grid_edge | 419 | False | not_converged;e_at_limit |
 | TIC153742549.01_pg | T | 279.3 [276.5, 288.7] | 0.92 [0.85, 0.94] | – | – | – | – | 59 [44, 83] | 0.50 | 135.6 [46.0, 250.3] | 16 | 27 / 5 / 30 | 0.59 | alias_ambiguous | 411 | False | not_converged;e_at_limit;one_group |
-| TIC122446076.01_pg | B | 100.6 [100.0, 101.3] | 0.91 [0.72, 0.94] | 0.11 [0.08, 0.15] | 57 [43, 71] | 84 [50, 132] | 0.22 [0.15, 0.30] | – | – | – | 16 | 0 / 54 / 3 | 0.24 | e_grid_edge;gaia_acceleration;alias_ambiguous | 445 | False | not_converged;e_at_limit |
+| TIC122446076.01_pg | B | 100.6 [100.0, 101.3] | 0.91 [0.72, 0.94] | 0.11 [0.08, 0.15] | 57 [43, 71] | 84 [50, 132] | 0.22 [0.15, 0.30] | – | – | – | 16 | 0 / 54 / 3 | 0.24 | e_grid_edge;alias_ambiguous | 445 | False | not_converged;e_at_limit |
 | TIC295804815.01_gaia | G | 9.3 [9.3, 9.3] | 0.83 [0.59, 0.92] | – | – | – | – | 5683 [4623, 6886] | 1000.00 | – | 15 | 44 / – / – | 0.29 | nan | 1041 | True | clean |
 | TIC219738202.01_pg | T | 191.8 [190.7, 193.0] | 0.89 [0.57, 0.94] | – | – | – | – | 7 [6, 8] | 0.07 | – | 15 | 54 / 3 / 1 | 0.17 |  | 577 | False | not_converged;e_at_limit |
 | TIC1129452.01_pg | B | 57.6 [57.3, 57.8] | 0.91 [0.79, 0.94] | – | – | – | – | – | 15.91 | 305.0 [72.2, 634.1] | 14 | 10 / 10 / 59 | 0.41 | e_grid_edge;alias_ambiguous | 412 | False | not_converged;e_at_limit |
@@ -2613,26 +2611,26 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC24935204.01_pg | B | 2638.3 [2487.5, 2707.1] | 0.92 [0.87, 0.94] | 1.34 [0.56, 2.56] | 91 [84, 104] | 21 [166, 59] | 0.16 [0.07, 0.33] | – | – | – | 13 | – / 51 / 1 | 0.32 | longer_than_data;e_grid_edge;beyond_gaia_baseline | 436 | False | not_converged;e_at_limit |
 | TIC120826158.01_pg | T | 1175.5 [1144.9, 1240.8] | 0.92 [0.86, 0.94] | – | – | – | – | 11773 [5836, 17639] | 1000.00 | – | 13 | 45 / 9 / 9 | 0.39 | e_grid_edge;alias_ambiguous | 632 | False | not_converged;e_at_limit |
 | TIC14709809.01_pg | B | 766.8 [753.7, 782.0] | 0.06 [0.02, 0.16] | – | – | – | – | – | 9.17 | 40.8 [36.3, 46.7] | 13 | – / 24 / 49 | 0.41 |  | 742 | True | clean |
-| TIC120893542.01_pg | B | 333.1 [330.0, 341.8] | 0.92 [0.85, 0.94] | 0.19 [0.13, 0.25] | 102 [97, 114] | 177 [164, 8] | 0.85 [0.53, 1.24] | – | – | – | 13 | 4 / 48 / 4 | 0.43 | e_grid_edge;gaia_acceleration;alias_ambiguous | 412 | False | not_converged;e_at_limit |
+| TIC120893542.01_pg | B | 333.1 [330.0, 341.8] | 0.92 [0.85, 0.94] | 0.19 [0.13, 0.25] | 102 [97, 114] | 177 [164, 8] | 0.85 [0.53, 1.24] | – | – | – | 13 | 4 / 48 / 4 | 0.43 | e_grid_edge;alias_ambiguous | 412 | False | not_converged;e_at_limit |
 | TIC173077938.01_gaia | G | 10.6 [10.6, 10.7] | 0.92 [0.82, 0.94] | – | – | – | – | – | 6.22 | 329.5 [95.9, 913.3] | 13 | 6 / 3 / 47 | 0.61 | e_grid_edge;alias_ambiguous | 394 | False | not_converged;e_at_limit;one_group |
 | TIC101547609.01_pg | B | 109.1 [108.6, 110.0] | 0.91 [0.82, 0.94] | 0.39 [0.27, 0.54] | 84 [71, 94] | 75 [67, 83] | 0.43 [0.27, 0.64] | – | – | – | 13 | – / 50 / 8 | 0.20 | e_grid_edge;alias_ambiguous | 480 | False | not_converged;e_at_limit |
-| TIC92594505.01_pg | B | 678.7 [668.9, 687.4] | 0.91 [0.82, 0.94] | – | – | – | – | – | 464.46 | 456.8 [167.6, 794.7] | 13 | – / 18 / 44 | 0.46 | e_grid_edge;gaia_acceleration;alias_ambiguous | 615 | False | not_converged;e_at_limit |
+| TIC92594505.01_pg | B | 678.7 [668.9, 687.4] | 0.91 [0.82, 0.94] | – | – | – | – | – | 464.46 | 456.8 [167.6, 794.7] | 13 | – / 18 / 44 | 0.46 | e_grid_edge;alias_ambiguous | 615 | False | not_converged;e_at_limit |
 | TIC311925584.01_gaia | G | 22.4 [22.4, 22.5] | 0.90 [0.57, 0.94] | 0.22 [0.16, 0.29] | 81 [72, 91] | 176 [166, 6] | 0.13 [0.09, 0.19] | – | – | – | 13 | 1 / 49 / 17 | 0.33 | alias_ambiguous | 740 | True | e_at_limit |
 | TIC322650462.01_pg | B | 46.3 [46.2, 46.3] | 0.13 [0.03, 0.30] | – | – | – | – | – | 0.01 | 0.7 [0.6, 0.8] | 12 | – / 8 / 40 | 0.24 |  | 1835 | True | clean |
 | TIC402107145.01_pg | T | 6.0 [6.0, 6.1] | 0.84 [0.44, 0.93] | – | – | – | – | – | 2.48 | 225.3 [27.2, 703.1] | 12 | 11 / – / 49 | 0.36 | alias_ambiguous | 422 | False | not_converged |
 | TIC283390331.01_pg | B | 20.0 [20.0, 20.0] | 0.92 [0.85, 0.94] | 0.16 [0.11, 0.21] | 103 [92, 116] | 105 [92, 115] | 0.78 [0.52, 1.14] | – | – | – | 12 | 15 / 48 / 2 | 0.34 | e_grid_edge;alias_ambiguous | 671 | True | e_at_limit |
-| TIC120896927.01_pg | B | 58.6 [58.4, 58.7] | 0.92 [0.68, 0.94] | 0.12 [0.09, 0.16] | 87 [77, 97] | 69 [52, 82] | 0.02 [0.02, 0.03] | – | 0.04 | 4.2 [0.8, 8.5] | 12 | 4 / 36 / 30 | 0.47 | e_grid_edge;gaia_acceleration;alias_ambiguous | 453 | False | not_converged;e_at_limit |
+| TIC120896927.01_pg | B | 58.6 [58.4, 58.7] | 0.92 [0.68, 0.94] | 0.12 [0.09, 0.16] | 87 [77, 97] | 69 [52, 82] | 0.02 [0.02, 0.03] | – | 0.04 | 4.2 [0.8, 8.5] | 12 | 4 / 36 / 30 | 0.47 | e_grid_edge;alias_ambiguous | 453 | False | not_converged;e_at_limit |
 | TIC406336313.01_pg | T | 91.6 [91.3, 91.9] | 0.92 [0.82, 0.94] | – | – | – | – | 1692 [1346, 2006] | 1000.00 | – | 12 | 40 / 19 / 2 | 0.27 | e_grid_edge;alias_ambiguous | 467 | False | not_converged;e_at_limit |
 | TIC311925584.01_pg | A | 176.3 [174.9, 177.3] | 0.41 [0.16, 0.87] | 0.15 [0.12, 0.21] | 92 [82, 102] | 176 [165, 7] | 0.02 [0.02, 0.03] | – | 0.57 | 19.6 [15.4, 36.1] | 12 | 0 / 35 / 25 | 0.34 | alias_ambiguous | 1123 | True | clean |
 | TIC159444225.01_pg | T | 113.7 [112.9, 114.3] | 0.89 [0.59, 0.94] | – | – | – | – | 15 [13, 18] | 0.13 | – | 12 | 50 / 8 / 11 | 0.30 | alias_ambiguous | 458 | False | not_converged;e_at_limit |
 | TIC34236395.01_pg | A | 15.0 [15.0, 15.0] | 0.92 [0.79, 0.94] | 0.18 [0.09, 0.25] | 91 [82, 98] | 111 [100, 120] | 0.70 [0.31, 1.09] | – | 47.38 | 751.8 [236.2, 1773.0] | 12 | 0 / 29 / 29 | 0.53 | e_grid_edge;alias_ambiguous | 446 | False | not_converged;e_at_limit;one_group |
 | TIC445924091.01_pg | T | 4.4 [4.4, 4.4] | 0.48 [0.11, 0.93] | – | – | – | – | 11 [9, 13] | 1.00 | – | 12 | 45 / 3 / 20 | 0.40 | alias_ambiguous | 674 | True | clean |
 | TIC117234769.01_pg | B | 11.6 [11.6, 11.8] | 0.91 [0.80, 0.94] | – | – | – | – | – | 0.08 | 14.3 [3.7, 38.4] | 11 | 2 / 16 / 43 | 0.71 | alias_ambiguous | 337 | False | not_converged;e_at_limit;one_group |
-| TIC362043085.01_pg | B | 55.7 [55.4, 55.9] | 0.87 [0.55, 0.94] | – | – | – | – | – | 0.06 | 3.9 [1.7, 14.7] | 11 | – / 25 / 43 | 0.55 | gaia_acceleration;alias_ambiguous | 452 | False | not_converged;e_at_limit;one_group |
+| TIC362043085.01_pg | B | 55.7 [55.4, 55.9] | 0.87 [0.55, 0.94] | – | – | – | – | – | 0.06 | 3.9 [1.7, 14.7] | 11 | – / 25 / 43 | 0.55 | alias_ambiguous | 452 | False | not_converged;e_at_limit;one_group |
 | TIC157774304.01_pg | B | 237.6 [233.7, 240.5] | 0.85 [0.39, 0.93] | – | – | – | – | – | 0.69 | 20.7 [9.3, 84.8] | 11 | – / 8 / 38 | 0.46 | alias_ambiguous | 458 | False | not_converged;e_at_limit |
 | TIC231860752.01_pg | B | 23.8 [23.7, 23.8] | 0.92 [0.81, 0.94] | 0.33 [0.24, 0.45] | 94 [87, 102] | 63 [54, 73] | 3.19 [2.17, 4.98] | – | – | – | 11 | 8 / 45 / 15 | 0.39 | alias_ambiguous | 388 | False | not_converged;e_at_limit |
 | TIC229864787.01_gaia | G | 6.6 [6.5, 6.6] | 0.92 [0.88, 0.95] | 1.19 [0.82, 2.31] | 87 [69, 94] | 137 [124, 148] | 10.59 [4.82, 59.09] | – | – | – | 11 | 22 / 46 / 4 | 0.38 | alias_ambiguous | 393 | False | not_converged;e_at_limit |
-| TIC193994472.01_pg | B | 100.4 [99.0, 101.0] | 0.91 [0.76, 0.94] | – | – | – | – | 59 [46, 84] | 0.78 | – | 11 | 38 / 23 / 1 | 0.44 | e_grid_edge;gaia_acceleration;alias_ambiguous | 385 | False | not_converged;e_at_limit |
+| TIC193994472.01_pg | B | 100.4 [99.0, 101.0] | 0.91 [0.76, 0.94] | – | – | – | – | 59 [46, 84] | 0.78 | – | 11 | 38 / 23 / 1 | 0.44 | e_grid_edge;alias_ambiguous | 385 | False | not_converged;e_at_limit |
 | TIC255806138.01_pg | B | 129.1 [127.0, 129.9] | 0.86 [0.48, 0.93] | 0.41 [0.28, 0.61] | 98 [90, 107] | 173 [163, 4] | 0.22 [0.15, 0.34] | – | – | – | 11 | – / 46 / 5 | 0.25 | e_grid_edge | 434 | False | not_converged;e_at_limit |
 | TIC453012065.01_pg | B | 1086.1 [970.3, 1215.7] | 0.65 [0.20, 0.93] | 2.03 [1.39, 4.52] | 92 [86, 96] | 143 [139, 148] | 0.45 [0.28, 1.27] | – | – | – | 11 | – / 40 / 10 | 0.41 | alias_ambiguous | 668 | True | clean |
 | TIC61285257.01_pg | T | 15.6 [15.6, 15.6] | 0.80 [0.28, 0.93] | – | – | – | – | 33 [27, 40] | 1.63 | – | 11 | 42 / 19 / – | 0.37 | alias_ambiguous | 834 | True | clean |
@@ -2641,7 +2639,7 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC1981434198.01_pg | T | 68.1 [67.9, 68.3] | 0.77 [0.37, 0.92] | – | – | – | – | 19 [16, 22] | 0.25 | – | 10 | 50 / 5 / – | 0.36 |  | 579 | False | not_converged;dBIC<=10 |
 | TIC329248002.01_pg | T | 20.8 [20.7, 20.8] | 0.88 [0.58, 0.94] | – | – | – | – | 21 [17, 25] | 0.87 | – | 10 | 43 / 4 / 6 | 0.09 |  | 571 | False | not_converged;dBIC<=10;e_at_limit |
 | TIC233205987.01_gaia | G | 41.0 [40.9, 41.2] | 0.92 [0.83, 0.94] | – | – | – | – | – | 0.20 | 17.8 [5.1, 38.9] | 10 | 2 / 0 / 36 | 0.49 | e_grid_edge | 405 | False | not_converged;dBIC<=10;e_at_limit |
-| TIC202291965.01_pg | B | 13.0 [12.9, 13.0] | 0.91 [0.79, 0.94] | 0.47 [0.33, 0.63] | 85 [72, 98] | 83 [67, 98] | 1.24 [0.81, 1.84] | – | – | – | 10 | 5 / 40 / 5 | 0.35 | e_grid_edge;gaia_acceleration;alias_ambiguous | 422 | False | not_converged;dBIC<=10;e_at_limit |
+| TIC202291965.01_pg | B | 13.0 [12.9, 13.0] | 0.91 [0.79, 0.94] | 0.47 [0.33, 0.63] | 85 [72, 98] | 83 [67, 98] | 1.24 [0.81, 1.84] | – | – | – | 10 | 5 / 40 / 5 | 0.35 | e_grid_edge;alias_ambiguous | 422 | False | not_converged;dBIC<=10;e_at_limit |
 | TIC64608449.01_gaia | G | 24.8 [24.7, 24.8] | 0.90 [0.55, 0.94] | – | – | – | – | 867 [699, 1033] | 1000.00 | – | 9 | 36 / 2 / 11 | 0.40 | tess_systematics;alias_ambiguous | 427 | False | not_converged;dBIC<=10;e_at_limit |
 | TIC14948284.01_gaia | G | 54.6 [54.5, 54.8] | 0.92 [0.87, 0.95] | – | – | – | – | 3917 [3060, 4942] | 1000.00 | – | 9 | 34 / 11 / 10 | 0.79 | alias_ambiguous | 493 | False | not_converged;dBIC<=10;e_at_limit;one_group |
 | TIC172517058.01_pg | T | 1286.0 [1055.4, 1367.3] | 0.92 [0.83, 0.94] | – | – | – | – | 21 [13, 33] | 0.02 | – | 9 | 37 / 4 / 1 | 0.38 | e_grid_edge;alias_ambiguous | 337 | False | not_converged;dBIC<=10;e_at_limit |
@@ -2654,7 +2652,7 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC396059992.01_pg | B | 72.1 [71.8, 72.3] | 0.88 [0.63, 0.94] | 0.16 [0.12, 0.23] | 88 [81, 93] | 165 [158, 173] | 0.13 [0.10, 0.19] | – | – | – | 9 | – / 42 / 12 | 0.28 | e_grid_edge;alias_ambiguous | 628 | False | not_converged;dBIC<=10;e_at_limit |
 | TIC93000166.01_pg | T | 191.5 [187.4, 192.8] | 0.92 [0.84, 0.94] | – | – | – | – | 1968 [1597, 2353] | 1000.00 | – | 8 | 35 / 6 / 18 | 0.32 | e_grid_edge;alias_ambiguous | 440 | False | not_converged;dBIC<=10;e_at_limit |
 | TIC263925187.01_pg | T | 4.1 [4.1, 4.1] | 0.92 [0.82, 0.94] | – | – | – | – | – | 1.37 | 249.4 [87.8, 733.6] | 8 | 21 / 17 / 33 | 0.56 | e_grid_edge;alias_ambiguous | 410 | False | not_converged;dBIC<=10;e_at_limit;one_group |
-| TIC454855280.01_pg | B | 100.6 [100.1, 101.1] | 0.92 [0.81, 0.94] | – | – | – | – | 21 [10, 37] | 0.44 | – | 8 | 33 / 12 / 1 | 0.82 | e_grid_edge;gaia_acceleration;alias_ambiguous | 376 | False | not_converged;dBIC<=10;e_at_limit;one_group |
+| TIC454855280.01_pg | B | 100.6 [100.1, 101.1] | 0.92 [0.81, 0.94] | – | – | – | – | 21 [10, 37] | 0.44 | – | 8 | 33 / 12 / 1 | 0.82 | e_grid_edge;alias_ambiguous | 376 | False | not_converged;dBIC<=10;e_at_limit;one_group |
 | TIC186942457.01_pg | B | 99.4 [98.7, 100.1] | 0.92 [0.83, 0.94] | – | – | – | – | – | 1.55 | 63.0 [27.7, 125.6] | 8 | – / 21 / 32 | 0.59 | e_grid_edge;alias_ambiguous | 804 | True | dBIC<=10;e_at_limit;one_group |
 | TIC271773721.01_pg | B | 239.3 [235.5, 243.6] | 0.78 [0.24, 0.93] | – | – | – | – | – | 0.68 | 17.6 [6.2, 56.8] | 8 | – / 19 / 32 | 0.39 | e_grid_edge | 533 | False | not_converged;dBIC<=10 |
 | TIC47831368.01_gaia | G | 3.2 [3.2, 3.2] | 0.92 [0.82, 0.94] | – | – | – | – | – | 0.72 | 133.9 [36.0, 269.1] | 7 | 1 / 21 / 30 | 0.52 | alias_ambiguous | 327 | False | not_converged;dBIC<=10;e_at_limit;one_group |
@@ -2667,49 +2665,49 @@ Only a data set with the signal (Delta chi^2 >= 25 in the fit) gives quantities:
 | TIC408618999.01_pg | A | 576.8 [559.9, 590.2] | 0.58 [0.33, 0.91] | 0.14 [0.11, 0.19] | 89 [77, 102] | 22 [10, 36] | 0.01 [0.01, 0.02] | – | 0.02 | 0.5 [0.4, 2.1] | 6 | – / 27 / 28 | 0.40 | alias_ambiguous | 748 | True | dBIC<=10 |
 | TIC267542728.01_pg | A | 1232.6 [1165.5, 1323.6] | 0.89 [0.70, 0.94] | – | – | – | – | 4083 [3313, 5067] | 121.54 | – | 6 | 29 / 23 / 5 | 0.34 |  | 623 | False | not_converged;dBIC<=10;e_at_limit |
 | TIC420962954.01_pg | B | 143.3 [141.5, 145.6] | 0.90 [0.18, 0.94] | – | – | – | – | – | 1000.00 | 1096.2 [184.5, 3458.5] | 5 | 6 / 4 / 27 | 0.23 | alias_ambiguous | 457 | False | not_converged;dBIC<=10;e_at_limit |
-| TIC63126950.01_pg | B | 453.3 [440.7, 463.3] | 0.89 [0.73, 0.94] | 0.30 [0.22, 0.42] | 117 [105, 133] | 69 [34, 108] | 0.19 [0.14, 0.28] | – | – | – | 5 | – / 38 / 4 | 0.43 | e_grid_edge;gaia_acceleration | 371 | False | not_converged;dBIC<=10;e_at_limit |
+| TIC63126950.01_pg | B | 453.3 [440.7, 463.3] | 0.89 [0.73, 0.94] | 0.30 [0.22, 0.42] | 117 [105, 133] | 69 [34, 108] | 0.19 [0.14, 0.28] | – | – | – | 5 | – / 38 / 4 | 0.43 | e_grid_edge | 371 | False | not_converged;dBIC<=10;e_at_limit |
 | TIC296780789.01_pg | B | 83.9 [83.6, 84.2] | 0.90 [0.81, 0.94] | 0.25 [0.19, 0.32] | 78 [67, 87] | 51 [35, 65] | 0.05 [0.04, 0.07] | – | – | – | 5 | – / 39 / 1 | 0.29 | e_grid_edge;alias_ambiguous | 353 | False | not_converged;dBIC<=10;e_at_limit |
 | TIC157018051.01_pg | B | 114.4 [114.0, 115.0] | 0.89 [0.75, 0.94] | 0.21 [0.15, 0.31] | 89 [81, 95] | 72 [62, 81] | 0.09 [0.06, 0.14] | – | – | – | 5 | – / 36 / 16 | 0.38 | e_grid_edge;alias_ambiguous | 511 | False | not_converged;dBIC<=10;e_at_limit |
 | TIC272532173.01_pg | B | 2708.9 [2558.7, 2791.2] | 0.92 [0.77, 0.94] | 0.40 [0.09, 1.11] | 88 [75, 98] | 81 [47, 117] | 1.84 [0.39, 6.28] | – | – | – | 5 | 0 / 39 / 5 | 0.32 | beyond_gaia_baseline | 456 | False | not_converged;dBIC<=10;e_at_limit |
 | TIC121048789.01_pg | A | 8.9 [8.9, 8.9] | 0.92 [0.84, 0.94] | – | – | – | – | – | 0.33 | 54.1 [18.9, 91.7] | 5 | 4 / 18 / 28 | 0.38 | alias_ambiguous | 361 | False | not_converged;dBIC<=10;e_at_limit |
 | TIC39018208.01_pg | A | 494.6 [482.0, 504.0] | 0.88 [0.52, 0.94] | 0.05 [0.04, 0.08] | 72 [56, 84] | 109 [91, 136] | 0.03 [0.02, 0.04] | 37 [27, 49] | 0.14 | – | 5 | 25 / 27 / 5 | 0.51 | alias_ambiguous | 427 | False | not_converged;dBIC<=10;e_at_limit;one_group |
 | TIC422844353.01_pg | A | 173.1 [172.1, 174.4] | 0.93 [0.89, 0.95] | 0.27 [0.19, 0.34] | 102 [93, 113] | 105 [91, 124] | 0.22 [0.16, 0.29] | – | – | – | 5 | 4 / 36 / 19 | 0.44 | e_grid_edge | 795 | True | dBIC<=10;e_at_limit |
-| TIC248074315.01_pg | B | 163.4 [162.2, 164.4] | 0.90 [0.78, 0.94] | 0.23 [0.16, 0.31] | 87 [71, 100] | 38 [24, 54] | 0.37 [0.25, 0.51] | – | – | – | 5 | – / 37 / 8 | 0.38 | e_grid_edge;gaia_acceleration | 689 | True | dBIC<=10;e_at_limit |
-| TIC27845677.01_pg | B | 800.8 [773.2, 822.0] | 0.91 [0.80, 0.94] | 0.26 [0.17, 0.37] | 101 [92, 112] | 107 [95, 120] | 0.34 [0.23, 0.51] | – | – | – | 5 | – / 39 / 0 | 0.38 | e_grid_edge;gaia_acceleration | 897 | True | dBIC<=10;e_at_limit |
-| TIC4247738.01_pg | B | 2411.3 [2210.8, 2500.6] | 0.91 [0.80, 0.94] | 2.15 [0.78, 4.70] | 98 [89, 110] | 138 [97, 6] | 0.15 [0.05, 0.36] | – | – | – | 4 | 9 / 38 / – | 0.25 | e_grid_edge;beyond_gaia_baseline;gaia_acceleration;alias_ambiguous | 491 | False | not_converged;dBIC<=10;e_at_limit |
-| TIC161840630.01_pg | T | 540.3 [529.1, 550.4] | 0.92 [0.80, 0.94] | – | – | – | – | 6030 [4373, 8004] | 1000.00 | – | 4 | 31 / 16 / 6 | 0.40 | gaia_acceleration;alias_ambiguous | 468 | False | not_converged;dBIC<=10;e_at_limit |
+| TIC248074315.01_pg | B | 163.4 [162.2, 164.4] | 0.90 [0.78, 0.94] | 0.23 [0.16, 0.31] | 87 [71, 100] | 38 [24, 54] | 0.37 [0.25, 0.51] | – | – | – | 5 | – / 37 / 8 | 0.38 | e_grid_edge | 689 | True | dBIC<=10;e_at_limit |
+| TIC27845677.01_pg | B | 800.8 [773.2, 822.0] | 0.91 [0.80, 0.94] | 0.26 [0.17, 0.37] | 101 [92, 112] | 107 [95, 120] | 0.34 [0.23, 0.51] | – | – | – | 5 | – / 39 / 0 | 0.38 | e_grid_edge | 897 | True | dBIC<=10;e_at_limit |
+| TIC4247738.01_pg | B | 2411.3 [2210.8, 2500.6] | 0.91 [0.80, 0.94] | 2.15 [0.78, 4.70] | 98 [89, 110] | 138 [97, 6] | 0.15 [0.05, 0.36] | – | – | – | 4 | 9 / 38 / – | 0.25 | e_grid_edge;beyond_gaia_baseline;alias_ambiguous | 491 | False | not_converged;dBIC<=10;e_at_limit |
+| TIC161840630.01_pg | T | 540.3 [529.1, 550.4] | 0.92 [0.80, 0.94] | – | – | – | – | 6030 [4373, 8004] | 1000.00 | – | 4 | 31 / 16 / 6 | 0.40 | alias_ambiguous | 468 | False | not_converged;dBIC<=10;e_at_limit |
 | TIC19271382.01_pg | B | 34.7 [34.6, 34.8] | 0.92 [0.84, 0.94] | 0.42 [0.26, 0.57] | 89 [84, 95] | 25 [18, 31] | 7.49 [3.18, 13.87] | – | – | – | 3 | 17 / 35 / 0 | 0.33 | e_grid_edge;alias_ambiguous | 426 | False | not_converged;dBIC<=10;e_at_limit |
-| TIC279918206.01_pg | T | 2547.8 [2459.9, 2584.9] | 0.92 [0.86, 0.94] | – | – | – | – | 69 [53, 86] | 0.12 | – | 3 | 35 / 20 / 1 | 0.30 | beyond_gaia_baseline;gaia_acceleration | 564 | False | not_converged;dBIC<=10;e_at_limit |
-| TIC443055162.01_pg | B | 60.7 [60.5, 61.2] | 0.89 [0.65, 0.94] | 0.14 [0.10, 0.19] | 104 [82, 124] | 161 [142, 2] | 0.04 [0.03, 0.05] | – | – | – | 3 | – / 35 / 4 | 0.31 | e_grid_edge;gaia_acceleration;alias_ambiguous | 505 | False | not_converged;dBIC<=10;e_at_limit |
+| TIC279918206.01_pg | T | 2547.8 [2459.9, 2584.9] | 0.92 [0.86, 0.94] | – | – | – | – | 69 [53, 86] | 0.12 | – | 3 | 35 / 20 / 1 | 0.30 | beyond_gaia_baseline | 564 | False | not_converged;dBIC<=10;e_at_limit |
+| TIC443055162.01_pg | B | 60.7 [60.5, 61.2] | 0.89 [0.65, 0.94] | 0.14 [0.10, 0.19] | 104 [82, 124] | 161 [142, 2] | 0.04 [0.03, 0.05] | – | – | – | 3 | – / 35 / 4 | 0.31 | e_grid_edge;alias_ambiguous | 505 | False | not_converged;dBIC<=10;e_at_limit |
 | TIC35349987.01_pg | B | 1806.6 [1641.5, 1984.8] | 0.93 [0.87, 0.94] | 0.36 [0.25, 0.45] | 88 [82, 94] | 64 [55, 71] | 0.01 [0.01, 0.01] | – | – | – | 3 | – / 36 / 17 | 0.32 | e_grid_edge;alias_ambiguous | 712 | True | dBIC<=10;e_at_limit |
-| TIC288507910.01_pg | B | 2300.1 [2209.0, 2346.3] | 0.92 [0.86, 0.94] | 0.78 [0.25, 1.28] | 95 [92, 103] | 111 [84, 134] | 0.23 [0.07, 0.38] | – | – | – | 3 | 1 / 35 / 1 | 0.44 | gaia_acceleration;alias_ambiguous | 464 | False | not_converged;dBIC<=10;e_at_limit |
+| TIC288507910.01_pg | B | 2300.1 [2209.0, 2346.3] | 0.92 [0.86, 0.94] | 0.78 [0.25, 1.28] | 95 [92, 103] | 111 [84, 134] | 0.23 [0.07, 0.38] | – | – | – | 3 | 1 / 35 / 1 | 0.44 | alias_ambiguous | 464 | False | not_converged;dBIC<=10;e_at_limit |
 | TIC106055469.01_gaia | G | 31.6 [31.4, 31.7] | 0.89 [0.69, 0.93] | 0.08 [0.05, 0.11] | 110 [99, 124] | 101 [77, 121] | 0.16 [0.10, 0.24] | – | – | – | 2 | – / 34 / 8 | 0.26 | alias_ambiguous | 389 | False | not_converged;dBIC<=10;e_at_limit |
-| TIC422920321.01_pg | B | 270.4 [265.4, 276.0] | 0.91 [0.80, 0.94] | 0.12 [0.08, 0.16] | 93 [86, 99] | 117 [106, 127] | 0.05 [0.03, 0.06] | – | – | – | 2 | – / 31 / 22 | 0.33 | e_grid_edge;gaia_acceleration;alias_ambiguous | 879 | True | dBIC<=10;e_at_limit |
+| TIC422920321.01_pg | B | 270.4 [265.4, 276.0] | 0.91 [0.80, 0.94] | 0.12 [0.08, 0.16] | 93 [86, 99] | 117 [106, 127] | 0.05 [0.03, 0.06] | – | – | – | 2 | – / 31 / 22 | 0.33 | e_grid_edge;alias_ambiguous | 879 | True | dBIC<=10;e_at_limit |
 | TIC274039489.01_pg | T | 3.5 [3.5, 3.5] | 0.89 [0.70, 0.94] | – | – | – | – | 59 [46, 72] | 76.41 | – | 1 | 27 / 11 / – | 0.39 | e_grid_edge;alias_ambiguous | 395 | False | not_converged;dBIC<=10;e_at_limit |
-| TIC257691369.01_pg | B | 2296.4 [2025.5, 2359.9] | 0.89 [0.56, 0.94] | 0.30 [0.07, 0.74] | 103 [96, 122] | 87 [48, 149] | 0.01 [0.00, 0.04] | – | – | – | 1 | – / 32 / 3 | 0.30 | gaia_acceleration | 558 | False | not_converged;dBIC<=10;e_at_limit |
-| TIC356978132.01_pg | B | 861.8 [839.5, 883.3] | 0.92 [0.84, 0.94] | 0.55 [0.40, 0.74] | 83 [68, 95] | 13 [178, 29] | 0.11 [0.08, 0.15] | – | – | – | 1 | – / 33 / 2 | 0.39 | e_grid_edge;gaia_acceleration;alias_ambiguous | 713 | True | dBIC<=10;e_at_limit |
-| TIC262758522.01_pg | B | 205.0 [202.5, 207.2] | 0.88 [0.64, 0.94] | 0.35 [0.24, 0.53] | 107 [98, 119] | 95 [85, 105] | 0.65 [0.43, 1.12] | – | – | – | -0 | – / 31 / 12 | 0.40 | e_grid_edge;gaia_acceleration;alias_ambiguous | 505 | False | not_converged;dBIC<=10;e_at_limit |
+| TIC257691369.01_pg | B | 2296.4 [2025.5, 2359.9] | 0.89 [0.56, 0.94] | 0.30 [0.07, 0.74] | 103 [96, 122] | 87 [48, 149] | 0.01 [0.00, 0.04] | – | – | – | 1 | – / 32 / 3 | 0.30 |  | 558 | False | not_converged;dBIC<=10;e_at_limit |
+| TIC356978132.01_pg | B | 861.8 [839.5, 883.3] | 0.92 [0.84, 0.94] | 0.55 [0.40, 0.74] | 83 [68, 95] | 13 [178, 29] | 0.11 [0.08, 0.15] | – | – | – | 1 | – / 33 / 2 | 0.39 | e_grid_edge;alias_ambiguous | 713 | True | dBIC<=10;e_at_limit |
+| TIC262758522.01_pg | B | 205.0 [202.5, 207.2] | 0.88 [0.64, 0.94] | 0.35 [0.24, 0.53] | 107 [98, 119] | 95 [85, 105] | 0.65 [0.43, 1.12] | – | – | – | -0 | – / 31 / 12 | 0.40 | e_grid_edge;alias_ambiguous | 505 | False | not_converged;dBIC<=10;e_at_limit |
 | TIC89045042.01_pg | B | 1275.7 [1148.0, 1590.4] | 0.93 [0.88, 0.94] | 0.18 [0.13, 0.24] | 83 [78, 88] | 171 [162, 1] | 0.02 [0.01, 0.03] | – | – | – | -1 | 11 / 34 / 20 | 0.24 | e_grid_edge | 407 | False | not_converged;dBIC<=10;e_at_limit |
 | TIC401926767.01_pg | B | 70.1 [69.7, 70.5] | 0.87 [0.50, 0.94] | 0.11 [0.07, 0.16] | 100 [86, 112] | 64 [50, 83] | 0.04 [0.03, 0.06] | – | – | – | -1 | – / 26 / 15 | 0.45 | e_grid_edge;alias_ambiguous | 489 | False | not_converged;dBIC<=10;e_at_limit |
 | TIC63451547.01_pg | T | 5.0 [5.0, 5.0] | 0.67 [0.15, 0.93] | – | – | – | – | 77 [64, 93] | 31.34 | – | -1 | 30 / 10 / 9 | 0.25 | alias_ambiguous | 851 | True | dBIC<=10 |
 | TIC103573024.01_pg | B | 2873.5 [2750.8, 2954.6] | 0.92 [0.86, 0.94] | 1.02 [0.53, 1.93] | 95 [85, 102] | 34 [156, 90] | 0.16 [0.08, 0.31] | – | – | – | -2 | – / 27 / 2 | 0.31 | longer_than_data;e_grid_edge;beyond_gaia_baseline | 691 | True | dBIC<=10;e_at_limit |
 | TIC461662295.01_pg | B | 116.3 [115.5, 116.8] | 0.86 [0.48, 0.94] | 0.09 [0.06, 0.15] | 91 [83, 98] | 61 [49, 72] | 0.03 [0.02, 0.05] | – | – | – | -2 | – / 28 / 18 | 0.35 |  | 526 | False | not_converged;dBIC<=10;e_at_limit |
-| TIC350618622.01_pg | B | 896.5 [871.6, 932.5] | 0.92 [0.87, 0.94] | 0.26 [0.19, 0.36] | 96 [80, 114] | 23 [3, 43] | 0.03 [0.02, 0.04] | – | – | – | -3 | 2 / 26 / 5 | 0.52 | e_grid_edge;gaia_acceleration | 453 | False | not_converged;dBIC<=10;e_at_limit;one_group |
+| TIC350618622.01_pg | B | 896.5 [871.6, 932.5] | 0.92 [0.87, 0.94] | 0.26 [0.19, 0.36] | 96 [80, 114] | 23 [3, 43] | 0.03 [0.02, 0.04] | – | – | – | -3 | 2 / 26 / 5 | 0.52 | e_grid_edge | 453 | False | not_converged;dBIC<=10;e_at_limit;one_group |
 | TIC373693175.01_gaia | G | 13.4 [13.4, 13.5] | 0.91 [0.83, 0.94] | 0.07 [0.05, 0.09] | 88 [78, 96] | 46 [37, 59] | 0.29 [0.19, 0.41] | – | – | – | -4 | 1 / 29 / 8 | 0.31 | e_grid_edge;alias_ambiguous | 436 | False | not_converged;dBIC<=10;e_at_limit |
 | TIC99746674.01_pg | T | 6.5 [6.5, 6.5] | 0.92 [0.83, 0.94] | – | – | – | – | – | – | – | nan | 12 / 12 / 15 | nan | e_grid_edge;alias_ambiguous | 394 | False | not_converged;dBIC<=10;e_at_limit;no_signal |
 | TIC396953669.01_pg | T | 2.5 [2.4, 2.5] | 0.92 [0.72, 0.94] | – | – | – | – | – | – | – | nan | 16 / 8 / 19 | nan | e_grid_edge;alias_ambiguous | 333 | False | not_converged;dBIC<=10;e_at_limit;no_signal |
 | TIC396934949.01_pg | T | 5.0 [5.0, 5.0] | 0.92 [0.82, 0.94] | – | – | – | – | – | – | – | nan | 11 / 7 / 20 | nan | alias_ambiguous | 410 | False | not_converged;dBIC<=10;e_at_limit;no_signal |
-| TIC57297550.01_pg | B | 16.7 [16.7, 16.7] | 0.90 [0.68, 0.94] | – | – | – | – | – | – | – | nan | 18 / 24 / 7 | nan | gaia_acceleration;alias_ambiguous | 401 | False | not_converged;dBIC<=10;e_at_limit;no_signal |
+| TIC57297550.01_pg | B | 16.7 [16.7, 16.7] | 0.90 [0.68, 0.94] | – | – | – | – | – | – | – | nan | 18 / 24 / 7 | nan | alias_ambiguous | 401 | False | not_converged;dBIC<=10;e_at_limit;no_signal |
 | TIC286169068.01_pg | B | 326.8 [288.1, 331.4] | 0.91 [0.67, 0.94] | – | – | – | – | – | – | – | nan | 24 / 24 / 0 | nan | alias_ambiguous | 374 | False | not_converged;dBIC<=10;e_at_limit;no_signal |
 | TIC409469477.01_pg | T | 3.5 [3.5, 3.5] | 0.93 [0.86, 0.94] | – | – | – | – | – | – | – | nan | 13 / 11 / 11 | nan | e_grid_edge;alias_ambiguous | 455 | False | not_converged;dBIC<=10;e_at_limit;no_signal |
 | TIC345835653.01_pg | T | 130.3 [127.3, 133.1] | 0.92 [0.85, 0.94] | – | – | – | – | – | – | – | nan | 7 / 10 / – | nan | e_grid_edge | 421 | False | not_converged;dBIC<=10;e_at_limit;no_signal |
 | TIC233282561.01_pg | B | 17.4 [17.4, 17.5] | 0.92 [0.84, 0.94] | – | – | – | – | – | – | – | nan | 22 / 11 / 22 | nan | e_grid_edge;alias_ambiguous | 584 | False | not_converged;dBIC<=10;e_at_limit;no_signal |
 | TIC9209932.01_pg | T | 25.9 [25.8, 26.0] | 0.90 [0.54, 0.94] | – | – | – | – | – | – | – | nan | 24 / 22 / 8 | nan | alias_ambiguous | 376 | False | not_converged;dBIC<=10;e_at_limit;no_signal |
 | TIC317839169.01_pg | B | 72.2 [71.8, 72.6] | 0.70 [0.24, 0.93] | – | – | – | – | – | – | – | nan | 13 / 16 / 16 | nan | alias_ambiguous | 457 | False | not_converged;dBIC<=10;no_signal |
-| TIC13062697.01_pg | B | 24.8 [24.8, 24.9] | 0.83 [0.22, 0.93] | – | – | – | – | – | – | – | nan | – / 18 / 13 | nan | gaia_acceleration;alias_ambiguous | 607 | False | not_converged;dBIC<=10;no_signal |
+| TIC13062697.01_pg | B | 24.8 [24.8, 24.9] | 0.83 [0.22, 0.93] | – | – | – | – | – | – | – | nan | – / 18 / 13 | nan | alias_ambiguous | 607 | False | not_converged;dBIC<=10;no_signal |
 | TIC176874060.01_pg | B | 53.0 [52.6, 53.1] | 0.92 [0.76, 0.94] | – | – | – | – | – | – | – | nan | 21 / 20 / 24 | nan | alias_ambiguous | 345 | False | not_converged;dBIC<=10;e_at_limit;no_signal |
 | TIC252914221.01_pg | B | 3771.1 [3576.0, 3861.4] | 0.92 [0.87, 0.94] | – | – | – | – | – | – | – | nan | – / 13 / 14 | nan | longer_than_data;beyond_gaia_baseline;alias_ambiguous | 547 | False | not_converged;dBIC<=10;e_at_limit;no_signal |
-| TIC259373684.01_pg | B | 865.9 [844.6, 879.0] | 0.92 [0.86, 0.94] | – | – | – | – | – | – | – | nan | 3 / 25 / 7 | nan | e_grid_edge;gaia_acceleration;alias_ambiguous | 935 | True | dBIC<=10;e_at_limit;no_signal |
+| TIC259373684.01_pg | B | 865.9 [844.6, 879.0] | 0.92 [0.86, 0.94] | – | – | – | – | – | – | – | nan | 3 / 25 / 7 | nan | e_grid_edge;alias_ambiguous | 935 | True | dBIC<=10;e_at_limit;no_signal |
 | TIC362104293.01_pg | B | 261.5 [256.7, 264.9] | 0.92 [0.85, 0.94] | – | – | – | – | – | – | – | nan | 2 / 24 / 7 | nan | e_grid_edge | 446 | False | not_converged;dBIC<=10;e_at_limit;no_signal |
 | TIC95525590.01_gaia | G | 2.6 [2.6, 2.6] | 0.91 [0.81, 0.94] | – | – | – | – | – | – | – | nan | 7 / 18 / 15 | nan | alias_ambiguous | 380 | False | not_converged;dBIC<=10;e_at_limit;no_signal |
 | TIC240706234.01_gaia | G | 1.2 [1.2, 1.2] | 0.92 [0.85, 0.94] | – | – | – | – | – | – | – | nan | 1 / 18 / 9 | nan | alias_ambiguous | 305 | False | not_converged;dBIC<=10;e_at_limit;no_signal |
