@@ -294,3 +294,45 @@ Summarised from the Repo Guide's change notes; see docs/Repo_Guide.md for each s
   only a Gaia-start fit shows (EBs with one data set are never searched) no longer counts as without one (the Dec 17
   report counted 5 such fits as new). tests/test_joint_fit.py: a test for joint_vetting.py.
 
+## 2026-12-17 (later): the by-eye vetting of step 20
+- **Verdicts (Dom, commit "vetting").** 680 fits marked: new 81 good / 25 unsure / 56 bad; gaia 243 / 77 / 14;
+  disagree 19 / 16 / 25 (13 noted CBTS, 'could be the same' orbit as Gaia's: the coverage cannot tell them
+  apart); near 56 / 44 / 24. 'unsure' often means the signal is too small to judge on the page, not a conflict.
+- **Per EB (scripts/joint_vetting_summary.py, best-judged fit):** 364 good on 598 vetted EBs: 230 seen by TESS
+  and Gaia together (45 new), 91 by Gaia data only (12 new), 43 by eclipse times only (all new); 135 unsure, 99
+  bad. 49 good EBs come from fits that did not converge: periods hold, uncertainties not.
+- **What predicted the verdicts:** physical model 80% good against Keplerian 40%; all three data sets 88%,
+  eclipse times + astrometry 78%, astrometry + RVs 73%, eclipse times alone 51%, astrometry alone 21% (90 of
+  174 unsure); Delta BIC < 30: 1 good of 29; > 1000: 83%; alias_ambiguous 32% against 62%. The 15 fits led
+  by astrometry alone at P2 = 99.0-101.3 d are 9 bad and 6 unsure, none good: a Gaia systematic near 100 d not on the
+  scanning-law alias list (which has 96.1 d, the precession beat with 2/yr, +-3%). Bad fits sit at short P2,
+  along fixed P2/P1 (40 of 99 bad have P2/P1 < 50, against 32 of 364 good) and at high e for short P2.
+- **Good fits whose period differs from Gaia's by more than 25%:** 16, 14 of them with Gaia's P2 longer than
+  the DR4 baseline (arcs); two with a much shorter P2 than Gaia's (TIC345482340: 44 d against 2,006 d;
+  TIC461662516: 21.6 d against 904 d) could be a second companion (2+1+1) and need a closer look.
+- **Figures** redrawn by verdict (atlas/tebc/joint/figures/vetted_*): without the bad fits the P1-P2 and P2-e
+  planes lose their short-P2, high-e and fixed-ratio streaks; the good fits show the expected rise of the
+  largest e with P2; the Gaia comparison is a clean diagonal; M3-P2 barely changes. The e axis stops at 0.85
+  because clean fits need e < 0.85: a selection, to be said in the paper.
+- **Changes:** scripts/joint_vetting_summary.py (new), tests/test_joint_fit.py (its test), the docs.
+
+
+## 2026-12-17 (latest): masses and inclinations from the vetted sample
+
+scripts/joint_vetting_summary.py now also reports masses and inclinations for the fits judged good.
+
+- Masses (226 good physical-model fits with M3 measured): M12 from SB2 RVs in 15 (12 Gaia inner SB2, 3 our step-12
+  fit), pinned by the fit with Gaia's RVs of a known star in 10 (all the third star's RVs), assumed in 198 (only
+  M3 measured). Three fits pull M12 more than 3 prior widths from the Teff guess and are set aside as model
+  trouble: TIC99013269 (0.11 Msun from a 2.1 prior, RVs of the EB), TIC435715608 (0.39), TIC33862174 (8.0). The
+  first pass called 16 'dynamical'; the 6 dropped had RVs of unknown star (no velocity scale, so the narrow M12
+  came from the priors) or were these tension cases. SB2 posteriors sit on their priors (|z| < 0.15): the fit
+  takes the SB2 mass, as it should. The dynamical ones have M3/M12 0.65-1.3 (the third star has to dominate
+  Gaia's spectra); the SB2 ones near 0.15-0.4 (the EB dominates). TIC231922417: dynamical, M12 2.96 (prior 1.67,
+  +1.9 widths), M3 2.23.
+- M3 does not pile up at the 1.2-1.6 Msun luminous-floor ramp (no tight clump there).
+- Outer inclinations: 307 good fits, median |cos i| 0.27, 43% below 0.2 (random 20%), KS p 5e-18; the 81 found
+  without eclipse times (no light-time bias towards edge-on): 41%, p 4.5e-4. The excess of near-coplanar orbits
+  is not a selection effect of the eclipse timing.
+- Mutual inclinations: 26 from step 20 (median 26 deg, 31% below 20 deg against 6% for random, KS p 2e-9). Step 18's
+  mutual.csv is not in git, so the merge with step 18 happens when the summary is run where step 18 has run.

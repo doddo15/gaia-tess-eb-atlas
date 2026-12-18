@@ -629,3 +629,86 @@ def test_joint_vetting_samples_and_kept_marks(tmp_path):
     again = {r["key"]: r for r in csv.DictReader(open(sheet))}
     assert again["TIC2.01_pg"]["verdict"] == "good" and again["TIC6.01_gaia"]["notes"] == "arc only"
     assert again["TIC9.01_pg"]["verdict"] == "bad" and again["TIC9.01_pg"]["sample"] == "gaia (no longer in sample)"
+
+
+def test_joint_vetting_summary_dispositions(tmp_path):
+    """scripts/joint_vetting_summary.py: one disposition per EB from the sheets (the best-judged fit, a
+    periodogram start before a Gaia start), the evidence behind good fits (physical model or eclipse times at
+    Gaia's period: tess+gaia; Gaia data only; eclipse times only), CBTS counting as agreeing with Gaia, the
+    report and the figures."""
+    import csv
+    import subprocess
+    import sys
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("s20", ROOT / "scripts" / "20_joint_search.py")
+    s20 = importlib.util.module_from_spec(spec); spec.loader.exec_module(s20)
+    joint = tmp_path / "atlas" / "tebc" / "joint"
+    joint.mkdir(parents=True)
+    vdir = tmp_path / "vetting" / "tebc"
+    vdir.mkdir(parents=True)
+    base = dict(status="ok", converged=True, dBIC=100.0, e=0.3, M3=0.8, M3_lo=0.7, M3_hi=0.9, P1=2.0, P_lo=1.0, P_hi=2.0)
+    fits = [dict(base, key="TIC1.01_pg", eb_id="TIC1.01", start="periodogram", P=400.0, model="physical",
+                 model_basis="timing+astrometry"),                                  # good, new, tess+gaia
+            dict(base, key="TIC2.01_pg", eb_id="TIC2.01", start="periodogram", P=300.0, model="kepler",
+                 model_basis="timing"),                                             # good, new, tess
+            dict(base, key="TIC3.01_pg", eb_id="TIC3.01", start="periodogram", P=1500.0, model="kepler",
+                 model_basis="timing"),                                             # good + CBTS: tess+gaia, known
+            dict(base, key="TIC4.01_pg", eb_id="TIC4.01", start="periodogram", P=500.0, model="kepler",
+                 model_basis="astrometry"),                                         # bad
+            dict(base, key="TIC4.01_gaia", eb_id="TIC4.01", start="gaia", P=800.0, model="kepler",
+                 model_basis="astrometry"),                                         # good: the EB's disposition
+            dict(base, key="TIC5.01_pg", eb_id="TIC5.01", start="periodogram", P=200.0, model="kepler",
+                 model_basis="astrometry")]                                         # unsure
+    rows = [dict(eb_id="TIC1.01", gaia_P2=np.nan, flags=""), dict(eb_id="TIC2.01", gaia_P2=np.nan, flags=""),
+            dict(eb_id="TIC3.01", gaia_P2=2400.0, flags=""), dict(eb_id="TIC4.01", gaia_P2=800.0, flags=""),
+            dict(eb_id="TIC5.01", gaia_P2=np.nan, flags="alias_ambiguous")]
+    s20.write_rows(fits, joint / "fits.csv")
+    s20.write_rows(rows, joint / "periodogram.csv")
+    sheets = dict(new=[("TIC1.01_pg", "good", ""), ("TIC2.01_pg", "good", ""), ("TIC5.01_pg", "unsure", "")],
+                  disagree=[("TIC3.01_pg", "Good", "CBTS"), ("TIC4.01_pg", "bad", "")],
+                  gaia=[("TIC4.01_gaia", "good", "")])
+    for s, marks in sheets.items():
+        with open(vdir / f"joint_{s}_dom.csv", "w", newline="") as fh:
+            w = csv.writer(fh); w.writerow(["key", "verdict", "notes"]); w.writerows(marks)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "joint_vetting_summary.py")], cwd=tmp_path, check=True,
+                   capture_output=True, text=True)
+    d = {r["eb_id"]: r for r in csv.DictReader(open(vdir / "joint_dispositions_dom.csv"))}
+    assert (d["TIC1.01"]["verdict"], d["TIC1.01"]["evidence"], d["TIC1.01"]["known"]) == ("good", "tess+gaia", "False")
+    assert (d["TIC2.01"]["evidence"], d["TIC2.01"]["known"]) == ("tess", "False")
+    assert (d["TIC3.01"]["evidence"], d["TIC3.01"]["known"]) == ("tess+gaia", "True")
+    assert (d["TIC4.01"]["key"], d["TIC4.01"]["verdict"], d["TIC4.01"]["evidence"]) == ("TIC4.01_gaia", "good", "gaia")
+    assert (d["TIC5.01"]["verdict"], d["TIC5.01"]["evidence"]) == ("unsure", "")
+    rep = (vdir / "joint_vetting_report.md").read_text()
+    assert "| good, tess+gaia | 2 | 1 | 1 |" in rep and "| bad (rejected) | 0 |" in rep and "1 fits noted CBTS" in rep
+    assert (joint / "figures" / "vetted_p1_p2_nobad.png").exists() and (joint / "figures" / "vetted_gaia_p2_good.pdf").exists()
+
+
+def test_joint_vetting_summary_masses_and_mutual_inclinations():
+    """Mass classes (SB2 RVs, pinned by RVs of a known star, assumed, in tension with the prior) and one
+    mutual inclination per EB: step 20's for good fits, else step 18's by method order, none for EBs judged bad."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("jvs", ROOT / "scripts" / "joint_vetting_summary.py")
+    jvs = importlib.util.module_from_spec(spec); spec.loader.exec_module(jvs)
+    base = dict(model="physical", prior_dominated="", M3=1.0, M12=1.5, M12_lo=1.45, M12_hi=1.55, m12_prior=1.6)
+    assert jvs.mass_class(dict(base, m12_source="Gaia inner SB2", m12_prior=1.5)) == "sb2"
+    assert jvs.mass_class(dict(base, m12_source="Teff guess", rv_star="tertiary")) == "dynamical"
+    assert jvs.mass_class(dict(base, m12_source="Teff guess", rv_star="free")) == "assumed"      # no velocity scale
+    assert jvs.mass_class(dict(base, m12_source="Teff guess", rv_star="tertiary", M12_lo=1.0, M12_hi=2.2)) == "assumed"
+    assert jvs.mass_class(dict(base, m12_source="Teff guess", rv_star="eb", M12=0.11, M12_lo=0.10, M12_hi=0.12)) == "tension"
+    assert jvs.mass_class(dict(base, prior_dominated="i;M3", m12_source="Gaia inner SB2")) == ""
+    assert jvs.mass_class(dict(base, model="kepler")) == ""
+    d = [dict(eb_id="A", verdict="good", i_m_deg=12.0, i_m_lo_deg=8.0, i_m_hi_deg=16.0, P2_d=500.0),
+         dict(eb_id="B", verdict="bad", i_m_deg=np.nan, i_m_lo_deg=np.nan, i_m_hi_deg=np.nan, P2_d=300.0),
+         dict(eb_id="C", verdict="unsure", i_m_deg=np.nan, i_m_lo_deg=np.nan, i_m_hi_deg=np.nan, P2_d=900.0)]
+    s18 = [dict(eb_id="A", method="epoch_fit", i_m_deg=30.0, i_m_lo=25.0, i_m_hi=35.0, P2=500.0, physical="True"),
+           dict(eb_id="B", method="multiple", i_m_deg=5.0, i_m_lo=5.0, i_m_hi=5.0, P2=300.0, physical="True"),
+           dict(eb_id="C", method="epoch_fit", i_m_deg=50.0, i_m_lo=40.0, i_m_hi=60.0, P2=900.0, physical="True"),
+           dict(eb_id="C", method="multiple", i_m_deg=20.0, i_m_lo=20.0, i_m_hi=20.0, P2=900.0, physical="True"),
+           dict(eb_id="D", method="gaia_pair", i_m_deg=7.0, i_m_lo=4.0, i_m_hi=10.0, P2=131.0, physical="True"),
+           dict(eb_id="E", method="epoch_fit", i_m_deg=40.0, i_m_lo=30.0, i_m_hi=50.0, P2=700.0, physical="False")]
+    m = {r["eb_id"]: r for r in jvs.mutual_inclinations(d, s18)}
+    assert set(m) == {"A", "C", "D"}
+    assert (m["A"]["source"], m["A"]["i_m_deg"], m["A"]["step18_i_m_deg"]) == ("step 20", 12.0, 30.0)
+    assert (m["C"]["method"], m["C"]["i_m_deg"], m["C"]["verdict"]) == ("multiple", 20.0, "unsure")
+    assert m["D"]["verdict"] == "not vetted"
+    assert jvs.mass_class(dict(base, M12=np.nan)) == ""                  # no M12 written: no class, no NaN axis limits

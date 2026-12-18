@@ -358,7 +358,14 @@ python scripts/joint_vetting.py --sample disagree --copy-pages  # clean, but Gai
 ```
 
 Flip through runs/tebc/joint_vetting/<sample>/ (pages numbered in the sheet's order), fill 'verdict' (good / bad /
-unsure) and 'notes' in a spreadsheet, save as CSV. A rerun after a new step-20 run keeps the marks. Worth checking
+unsure) and 'notes' in a spreadsheet, save as CSV. A rerun after a new step-20 run keeps the marks. Once the
+sheets are marked and committed, `python scripts/joint_vetting_summary.py` turns them into one disposition per
+EB (vetting/tebc/joint_dispositions_dom.csv), a report (vetting/tebc/joint_vetting_report.md) and the outer-orbit
+figures redrawn by verdict (atlas/tebc/joint/figures/vetted_*); it takes seconds and can be rerun after every
+round of marking. It also gives the masses (the good physical-model fits by how the EB's mass is known: SB2 RVs,
+pinned by Gaia's RVs of a known star, or assumed), the outer inclinations against random orientations, and one
+mutual inclination per EB, step 20's or else step 18's (atlas/tebc/mutual_inclinations/mutual.csv, if step 18 has
+run; run it first to have both), in vetting/tebc/joint_mutual_inclinations_dom.csv and the report. Mark 'CBTS' in the notes for a fit whose period may be Gaia's orbit's after all. Worth checking
 on each page: the eclipse O-C follows the curve over many sectors, primary and secondary move together, the
 astrometric offsets follow the orbit across the Gaia span, and for P2 > 1900 d whether a full cycle is covered.
 
